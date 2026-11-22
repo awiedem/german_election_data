@@ -929,6 +929,8 @@ Shared blocks apply: identifiers, turnout, harmonization.
 | `other`                                                                                               | numeric   | Combined share of all remaining lists — local voter groups, joint nominations, independents, minor parties. In many small municipalities this is the largest column.                                                                                                                                                                                                                                      |
 | `npd_heimat`, `freie_sachsen`, `iii_weg`                                                              | numeric   | Vote shares of NPD / Die Heimat (one party, renamed in 2023, one column), Freie Sachsen and Der III. Weg, as proportions of `valid_votes`, wherever the source reports the party as a list of its own; elsewhere their votes are part of `other`. See below.                                                                                                                                              |
 | `seats_*`                                                                                             | numeric   | Council seats won, thirteen columns matching the party columns. Not harmonized; in the harmonized files filled only for the pass-through years — see below.                                                                                                                                                                                                                                               |
+| `seats_total`                                                                                         | numeric   | Council size: the seats of the council elected at that election, excluding the mayor; overhang and balancing seats included. Not a party column, so leave it out when summing party seats. Not harmonized; see below.                                                                                                                                                                                     |
+| `seats_total_source`                                                                                  | character | Source of `seats_total`: a `source_id` of `data/municipal_elections/metadata/council_seats_sources.csv`. `NA` where `seats_total` is `NA`.                                                                                                                                                                                                                                                                |
 | `replaced_0_with_na_*`                                                                                | numeric   | Thirteen flags (1/0) recording zero-to-`NA` recoding — see below.                                                                                                                                                                                                                                                                                                                                         |
 | `flag_majority_vote`                                                                                  | integer   | 1 where the council was elected by majority vote (no party shares or seats; `other` = 1), 0 for a list election, `NA` where the source does not say (all states except Thüringen and Rheinland-Pfalz). Harmonized files: 1 if any predecessor voted by majority. See above.                                                                                                                               |
 
@@ -1015,7 +1017,45 @@ data for Berlin or Sachsen.
 **Party seats do not sum to council size.** Only the thirteen named
 parties have seat columns, while local voter groups, joint nominations
 and independents hold a substantial share of German local seats. The row
-sum is a lower bound on council size, not the total.
+sum is a lower bound on council size, not the total; `seats_total` below gives the total.
+
+**Council size (`seats_total`).** Added in November 2026. It is the size
+of the council elected at that election, excluding the mayor, as the
+statistical office reports it: the total where the source prints one,
+otherwise the sum of the seats of all lists (Brandenburg 2008 and 2014,
+Mecklenburg-Vorpommern 2019 and 2024, Schleswig-Holstein 2023). Overhang
+and balancing seats are included (Nordrhein-Westfalen,
+Schleswig-Holstein, the Ausgleichssitze of Baden-Württemberg). Sources
+differ on seats that stay empty because a list won more seats than it
+had candidates: Niedersachsen and Thüringen count them, while
+Brandenburg, Sachsen-Anhalt and the sums of list seats count only the
+seats filled. A small council can therefore come out below its legal
+size; Sachsen-Anhalt 1994–2004 has 57 councils with fewer than six
+seats. Like the party seats, `seats_total` is not harmonized and is
+filled in the harmonized files only for their pass-through years.
+`seats_total_source` names the source document; the sources are listed
+in `data/municipal_elections/metadata/council_seats_sources.csv`, and
+`data/municipal_elections/processed/council_seats_total_sources.csv`
+keeps every value each source gives. The values come from GERDA's own
+raw files and, where those have no total, from a collection of
+statistical-office files contributed in November 2026. Where both give a
+total they agree, except in three Gemeinde-elections, where GERDA's file
+is used: Datteln 2009, Tauberbischofsheim 2019 and Rogätz 2019
+(`processed/council_seats_total_disagreements.csv`).
+
+Coverage of `seats_total`: Schleswig-Holstein 2018 and 2023,
+Niedersachsen 1991–2016 and the eight kreisfreie Städte plus Hannover in
+2021, Nordrhein-Westfalen 1994–2025 (kreisfreie Städte from 1999),
+Hessen 1993–2026, Rheinland-Pfalz 1994–2019, Baden-Württemberg
+1989–2024, Bayern 1990–2026, Saarland 2014 and 2019, Brandenburg
+2008–2024, Mecklenburg-Vorpommern 2014–2024, Sachsen 2004–2014, Sachsen-
+Anhalt 1994–2024 and Thüringen 1994–2024. In Sachsen-Anhalt, where 34
+codes held two council elections in 2009, each election has its own
+value. Sachsen 2004, 2009 and 2014
+and Saarland 2014 come from preliminary results (vorläufige Ergebnisse).
+Rheinland-Pfalz rows whose 2025 code covers several Gemeinden of the
+election year are `NA`, because the StaLA back-cast adds their councils.
+No council size for the city-states.
 
 # County elections
 

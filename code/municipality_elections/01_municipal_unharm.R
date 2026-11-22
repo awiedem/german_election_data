@@ -21507,6 +21507,70 @@ for (i in seq_len(nrow(voter_fix))) {
     voter_fix$corrected_voters[i] / kommunalwahlen_merge$eligible_voters[r]
 }
 
+# Council size: seats_total (November 2026) ------------------------------
+# The party seat columns cover the named parties only, so they do not add up
+# to the council. seats_total is the number of council seats filled at the
+# election (excluding the mayor), one value per Gemeinde-election, from
+# data/municipal_elections/processed/council_seats_total.csv. That table is
+# built by code/municipality_elections/00_council_seats_total.py from GERDA's
+# own raw files and from statistical-office files contributed in November
+# 2026; seats_total_source names the source document (one row per source in
+# data/municipal_elections/metadata/council_seats_sources.csv). Where both
+# give a total, GERDA's own raw file is used.
+# Key: (ags, election_year) outside Sachsen-Anhalt, where it is unique, and
+# (ags, election_date) in Sachsen-Anhalt, where 34 codes held two council
+# elections in 2009 (07.06.2009 and, enlarged, later in the year). The
+# table's election_date is filled for Sachsen-Anhalt rows only.
+seats_tot <- data.table::fread(
+  here::here("data/municipal_elections/processed/council_seats_total.csv"),
+  colClasses = list(character = c("ags", "election_date", "seats_total_source"))
+)
+seats_tot[is.na(election_date), election_date := ""]
+stopifnot(
+  !anyDuplicated(seats_tot[, .(ags, election_year, election_date)]),
+  all(nchar(seats_tot$ags) == 8),
+  all(seats_tot$seats_total > 0),
+  all((substr(seats_tot$ags, 1, 2) == "15") == (seats_tot$election_date != ""))
+)
+seats_src <- data.table::fread(
+  here::here("data/municipal_elections/metadata/council_seats_sources.csv")
+)
+stopifnot(all(seats_tot$seats_total_source %in% seats_src$source_id))
+kommunalwahlen_merge <- kommunalwahlen_merge |>
+  mutate(seats_date_key = if_else(state == "15", format(election_date, "%Y-%m-%d"), ""))
+stopifnot(
+  !anyNA(kommunalwahlen_merge$seats_date_key),
+  !anyDuplicated(with(kommunalwahlen_merge, paste(ags, election_year, seats_date_key)))
+)
+seats_join <- seats_tot |>
+  transmute(ags, election_year = as.integer(election_year), seats_date_key = election_date,
+            seats_total = as.numeric(seats_total), seats_total_source)
+# A Sachsen-Anhalt value must not miss its row because the dates differ.
+seats_date_miss <- seats_join |>
+  filter(substr(ags, 1, 2) == "15") |>
+  anti_join(kommunalwahlen_merge, by = c("ags", "election_year", "seats_date_key")) |>
+  semi_join(kommunalwahlen_merge, by = c("ags", "election_year"))
+if (nrow(seats_date_miss) > 0) print(seats_date_miss)
+stopifnot(nrow(seats_date_miss) == 0)
+n_before <- nrow(kommunalwahlen_merge)
+kommunalwahlen_merge <- kommunalwahlen_merge |>
+  left_join(seats_join, by = c("ags", "election_year", "seats_date_key")) |>
+  select(-seats_date_key)
+stopifnot(nrow(kommunalwahlen_merge) == n_before)
+# A council cannot be smaller than the seats of the named parties.
+named_party_seats <- kommunalwahlen_merge |>
+  select(starts_with("seats_"), -seats_total, -seats_total_source) |>
+  as.matrix() |>
+  rowSums(na.rm = TRUE)
+stopifnot(with(kommunalwahlen_merge, all(is.na(seats_total) | seats_total >= named_party_seats)))
+message("seats_total filled: ", sum(!is.na(kommunalwahlen_merge$seats_total)), " of ",
+        nrow(kommunalwahlen_merge), " rows")
+print(kommunalwahlen_merge |>
+        group_by(state) |>
+        summarise(rows = n(), with_seats_total = sum(!is.na(seats_total))), n = 20)
+kommunalwahlen_merge <- kommunalwahlen_merge |>
+  relocate(seats_total, seats_total_source, .after = seats_iii_weg)
+
 # Add state_name and relocate metadata to the front ---------------------
 kommunalwahlen_merge <- kommunalwahlen_merge |>
   mutate(state_name = haschaR::state_id_to_names(substr(as.character(ags), 1, 2))) |>
