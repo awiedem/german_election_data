@@ -15,6 +15,11 @@ pacman::p_load(
 # conflict filter dplyr, take dplyr::filter!
 conflict_prefer("filter", "dplyr")
 
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "proportional" (default) or
+# "raked" (writes federal_muni_unharm_raked). See code/shared/mailin_raking.R.
+source("code/shared/mailin_raking.R")
+mailin_suffix <- gerda_mailin_suffix()
+
 # Create dataframe to store mail-in descriptives --------------------------
 
 # Create df with election year column number of join mail-in districts
@@ -193,6 +198,7 @@ df83_long <- df83 |>
       ags_value
     )
   )
+df83_long <- apply_mailin_raking(df83_long, pool = c("county"))
 # works!
 
 # Bring back to wide format
@@ -341,6 +347,7 @@ df87_long <- df87 |>
       ags_value
     )
   )
+df87_long <- apply_mailin_raking(df87_long, pool = c("county"))
 # works!
 
 # Bring back to wide format
@@ -507,6 +514,7 @@ df90_long <- df90 |>
       ags_value
     )
   )
+df90_long <- apply_mailin_raking(df90_long, pool = c("county"))
 # works!
 
 # Bring back to wide format
@@ -681,6 +689,7 @@ df94_long <- df94 |>
       ags_value
     )
   )
+df94_long <- apply_mailin_raking(df94_long, pool = c("county"))
 # works!
 
 # Bring back to wide format
@@ -841,6 +850,7 @@ df98_long <- df98 |>
       ags_value
     )
   )
+df98_long <- apply_mailin_raking(df98_long, pool = c("county"))
 # works!
 
 # Bring back to wide format
@@ -1041,6 +1051,7 @@ df02_long <- df02 |>
       ags_value
     )
   )
+df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"))
 # # Inspect
 # inspect <- df02_long |> filter(county == "01053")
 # # works!
@@ -1230,6 +1241,7 @@ df05_long <- df05 |>
       ags_value
     )
   )
+df05_long <- apply_mailin_raking(df05_long, pool = c("county", "BWBez"))
 # # Inspect
 # inspect <- df05_long |> filter(county == "01053")
 # # works!
@@ -1441,6 +1453,7 @@ df09_long <- df09 |>
       ags_value
     )
   )
+df09_long <- apply_mailin_raking(df09_long, pool = c("county", "BWBez"))
 # Inspect
 inspect <- df09_long |> filter(county == "01053")
 # works!
@@ -1671,6 +1684,7 @@ df13_long <- df13 |>
       ags_value
     )
   )
+df13_long <- apply_mailin_raking(df13_long, pool = c("county", "BWBez"))
 # # Inspect
 # inspect <- df13_long |> filter(county == "01053")
 # # works!
@@ -1903,6 +1917,7 @@ df17_long <- df17 |>
       ags_value
     )
   )
+df17_long <- apply_mailin_raking(df17_long, pool = c("county", "BWBez"))
 # # Inspect
 # inspect <- df17_long |> filter(county == "01053")
 # # works!
@@ -2135,6 +2150,7 @@ df21_long <- df21 |>
       ags_value
     )
   )
+df21_long <- apply_mailin_raking(df21_long, pool = c("county", "BWBez"))
 # Inspect
 inspect_dupls <- df21_long |> filter(ags == "01053010")
 # works!
@@ -2357,6 +2373,7 @@ df25_long <- df25 |>
       ags_value
     )
   )
+df25_long <- apply_mailin_raking(df25_long, pool = c("county", "BWBez"))
 # Inspect
 inspect_dupls <- df25_long |> filter(ags == "01053010")
 # works!
@@ -2834,8 +2851,8 @@ stopifnot(!anyDuplicated(paste(df$election_year, df$ags)))
 
 # Write unharmonized df ---------------------------------------------------
 
-write_rds(df, file = "data/federal_elections/municipality_level/final/federal_muni_unharm.rds", compress = "gz")
-fwrite(df, file = "data/federal_elections/municipality_level/final/federal_muni_unharm.csv")
+write_rds(df, file = paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds"), compress = "gz")
+fwrite(df, file = paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".csv"))
 
 write_rds <- mailin_df |>
   write_rds("data/federal_elections/municipality_level/additional/mailin_df.rds", compress = "gz")
@@ -2845,7 +2862,7 @@ write_rds <- mailin_df |>
 pacman::p_load(kableExtra)
 
 mailin_df <- read_rds("data/federal_elections/municipality_level/additional/mailin_df.rds")
-df <- read_rds("data/federal_elections/municipality_level/final/federal_muni_unharm.rds")
+df <- read_rds(paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds"))
 
 # number of ags with unique_mailin == 0 in each election
 n_joint <- df |>
@@ -2915,7 +2932,7 @@ mailin_df %>%
 
 # Inspect -----------------------------------------------------------------
 
-df <- read_rds("data/federal_elections/municipality_level/final/federal_muni_unharm.rds")
+df <- read_rds(paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds"))
 
 ## number of municipalities per election-year -----------------------------------
 df |>
