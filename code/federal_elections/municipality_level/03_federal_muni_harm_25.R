@@ -8,6 +8,12 @@ rm(list = ls())
 # Disallow scientific notation: leads to errors when loading data
 source("code/shared/harmonization_audit.R")
 
+# Mail-in allocation variant: GERDA_MAILIN_METHOD = "proportional" (default) or
+# "raked" (reads and writes the _raked files). See code/shared/mailin_raking.R.
+source("code/shared/mailin_raking.R")
+mailin_suffix <- gerda_mailin_suffix()
+if (mailin_suffix != "" && is.null(getOption("gerda.audit_dir"))) options(gerda.audit_dir = "data/data_checks/harmonization/raked")
+
 options(scipen = 999)
 pacman::p_load(
   "tidyverse",
@@ -45,7 +51,7 @@ cw_info_ever_merged_ags_25 <- cw %>%
 
 # Read unharmonized election data -----------------------------------------
 
-df <- gerda_read_election_source("data/federal_elections/municipality_level/final/federal_muni_unharm.rds") |>
+df <- gerda_read_election_source(paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds")) |>
   as_tibble() |>
   # remove population & area that were used for weighting multi mail-in districts
   dplyr::select(-c(pop, area)) |>
@@ -620,7 +626,7 @@ df_harm <- df_harm |>
 # For harm_25, ags_name comes from the 2021 crosswalk (ags_name_21 column)
 
 fed_date_lookup <- read_rds(
-  "data/federal_elections/municipality_level/final/federal_muni_unharm.rds"
+  paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds")
 ) |>
   dplyr::distinct(election_year, election_date)
 
@@ -654,14 +660,14 @@ df_harm <- df_harm |>
 ## Save this now:
 
 # Write .csv file
-fwrite(df_harm, file = "data/federal_elections/municipality_level/final/federal_muni_harm_25.csv")
-write_rds(df_harm, "data/federal_elections/municipality_level/final/federal_muni_harm_25.rds", compress = "gz")
+fwrite(df_harm, file = paste0("data/federal_elections/municipality_level/final/federal_muni_harm_25", mailin_suffix, ".csv"))
+write_rds(df_harm, paste0("data/federal_elections/municipality_level/final/federal_muni_harm_25", mailin_suffix, ".rds"), compress = "gz")
 
 
 
 # Inspect -----------------------------------------------------------------
 
-df_harm <- read_rds("data/federal_elections/municipality_level/final/federal_muni_harm_25.rds") |>
+df_harm <- read_rds(paste0("data/federal_elections/municipality_level/final/federal_muni_harm_25", mailin_suffix, ".rds")) |>
   arrange(ags, election_year)
 
 ## Inspect turnout ---------------------------------------------------------

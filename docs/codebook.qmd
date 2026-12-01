@@ -294,6 +294,34 @@ allocation.
 | `perc_total_votes_incogruence` | numeric | The same discrepancy as a share of `valid_votes`. |
 | `flag_total_votes_incongruent` | integer | 1 where the discrepancy is non-zero. |
 
+**Raked mail-in allocation (`_raked` files).** `federal_muni_unharm_raked`,
+`federal_muni_harm_21_raked` and `federal_muni_harm_25_raked` have the same
+rows and columns as the default files and differ only in how a shared mail-in
+district's votes are split across parties among its member municipalities
+(`unique_mailin == 0`). The default files, described in the GERDA data paper,
+give every member the district's mail-in party shares, which pulls small
+municipalities' vote shares toward the district average. The raked files keep
+each member's number of mail-in voters and split those votes by iterative
+proportional fitting: each member's party votes add up to its mail-in votes,
+and each party's votes add up to the district's mail-in votes for that party.
+Starting values are the member's in-person party shares, shrunk toward the
+district's in-person shares with a weight of 300 votes. Votes are rounded so
+that both totals hold up to a few votes per district. Eligible voters, voters,
+valid and invalid votes and turnout are identical in both versions.
+
+In a validation on municipalities with their own mail-in district, grouped
+into pseudo-districts, the raked rule lowers the mean absolute error of
+municipal vote shares by about 15--25% and removes most of the pull toward
+the district average (GitHub issue #10). Compared with the default files,
+party shares of members change by 0.14--0.27 percentage points on average in
+1983--2017 and by 0.42 (2021) and 0.34 (2025); 15--17% of municipalities
+change by more than 1 point in 2021 and 2025. `flag_total_votes_incongruent`
+is set for under 0.5% of rows instead of 29--38%. Per-year results are in
+`data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv`
+(`code/checks/checks_federal_mailin_raking.R`). The files are built by running
+the three federal municipality scripts with the environment variable
+`GERDA_MAILIN_METHOD=raked`.
+
 **Gemeinden counted inside a neighbour (2021, 2025).** In these two elections
 the ballot-district statistics count some small Gemeinden inside a neighbour:
 the source lists the donor as "X (in Y enthalten)" or names it only in the
