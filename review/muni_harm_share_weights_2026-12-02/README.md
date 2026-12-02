@@ -1,9 +1,9 @@
 # Municipal council harm: party shares of merged municipalities (2 December 2026)
 
 Branch `claude/modest-lamarr-30847b`, cut from the Sachsen-Anhalt council branch
-(`claude/st-council-2009-75bcbd`, ea5b8c3). Not merged, not pushed. Needs
-Vincent's sign-off on the numbers below before it goes into the December
-release.
+(`claude/st-council-2009-75bcbd`, ea5b8c3). Commits 3ef122c (code, check,
+codebook, this folder) and bed097c (rebuilt outputs). Not merged, not pushed.
+Vincent signed off on the numbers below on 2 December 2026.
 
 ## The defect
 
@@ -61,8 +61,9 @@ three places).
 
 ## What changed (2021 boundaries, `municipal_harm`)
 
-2,930 rows are built from more than one predecessor (4 % of the file); 2,836
-change. In the median such row the most affected party moves by 11.0 pp (p90
+2,930 rows are built from more than one predecessor (4 % of the file); 2,835
+change (a 2,836th, 13076167 in 2014, differs by 1e-16, a rounding difference
+of the arithmetic). In the median such row the most affected party moves by 11.0 pp (p90
 34 pp, max 76 pp; 1,558 rows by more than 10 pp). 94 % are in East Germany and
 almost all before 2015. `municipal_harm_25` is the same picture (2,996 merged
 rows, 2,902 changed). Per state-year (pp; "other before/after" = statewide
@@ -178,7 +179,13 @@ two quick rounds on the changes ($0.02 each). No data files were shared.
 
 ## For Vincent and the release
 
-- **Sign-off** on the numbers above (this version of the code: see the commit).
+- **Sign-off: given.** Vincent signed off on the before/after numbers of
+  3ef122c/bed097c on 2 December 2026, together with the Sachsen-Anhalt council
+  numbers of ea5b8c3 ("Yes, sign off both", in the parent session, relayed by
+  it). The parent session checked bed097c independently: only the shares of
+  2,835 merged rows change, and Raguhn-Jeßnitz 2009 equals its pooled members.
+  The sign-off covers this version of the code; a later change to 02, 03 or
+  `pool_party_shares.R` needs the check and a new sign-off.
 - **Paper:** the Scientific Data paper describes a population-weighted mean;
   the data never did that and now pools by voters. The paper cannot change, so
   the release note should say this in one sentence.
