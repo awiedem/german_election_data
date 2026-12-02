@@ -627,23 +627,17 @@ sums <- df_cw |>
     turnout = number_voters / eligible_voters
   )
 
-# Weighted mean
-means <- df_cw %>%
+# Party shares: pooled over the predecessors' voters, pop_cw * number_voters
+# (see pool_party_shares.R). Until December 2026 this was
+# weighted.mean(share, w = pop_cw), which gave every whole municipality that
+# merged the same weight whatever its size.
+source("code/municipality_elections/pool_party_shares.R")
+share_cols <- names(df)[which(names(df) == "cdu_csu"):which(names(df) == "other")]
+means <- df_cw |>
   filter(election_year < 2021) |>  # Only harmonize years before 2021
-  # replace NAs with 0
-  mutate(across(cdu_csu:other, ~ ifelse(is.na(.), 0, .))) %>%
-  group_by(ags_21, election_year) %>%
-  summarize_at(
-    # 4: Weighted mean
-    vars(cdu_csu:other),
-    ~ weighted.mean(.x, w = pop_cw, na.rm = TRUE)
-  ) %>%
-  rename(
-    ags = ags_21, year = election_year
-  ) %>%
-  ungroup() %>%
-  # replace 0 with NA for all replaced_ variables
-  mutate(across(cdu_csu:other, ~ ifelse(. == 0, NA, .)))
+  pool_party_shares("ags_21", "pop_cw", share_cols) |>
+  select(-share_weight_base) |>
+  rename(ags = ags_21, year = election_year)
 
 # flags
 flags <- df_cw |>
@@ -705,8 +699,7 @@ area_pop <- df_cw |>
 
 # Post-2021 harmonization (mapping to 2021 boundaries) --------------------
 
-# Get column names for party shares and flags
-share_cols <- names(df)[which(names(df) == "cdu_csu"):which(names(df) == "other")]
+# Column names of the flags (share_cols is defined above, with the means)
 flag_cols  <- names(df)[grepl("^replaced_", names(df))]
 
 # --- Map 2023/2024 data to ags_25 via ags_1990_to_2025_crosswalk ---
@@ -817,21 +810,13 @@ sums_post21 <- sums_post21 |>
   left_join(ags_names_21, by = "ags_21") |>
   rename(ags = ags_21, year = election_year, ags_name = ags_name_21)
 
-# Weighted means for vote shares
+# Party shares, pooled over the voters as above
 means_post21 <- df_post21_cw |>
   filter(!is.na(ags_21)) |>
-  mutate(
-    ags_21 = as.character(ags_21),
-    across(all_of(share_cols), ~ ifelse(is.na(.), 0, .))
-  ) |>
-  group_by(ags_21, election_year) |>
-  summarize_at(
-    vars(all_of(share_cols)),
-    ~ weighted.mean(.x, w = final_pop_cw, na.rm = TRUE)
-  ) |>
-  rename(ags = ags_21, year = election_year) |>
-  ungroup() |>
-  mutate(across(all_of(share_cols), ~ ifelse(. == 0, NA, .)))
+  mutate(ags_21 = as.character(ags_21)) |>
+  pool_party_shares("ags_21", "final_pop_cw", share_cols) |>
+  select(-share_weight_base) |>
+  rename(ags = ags_21, year = election_year)
 
 # Flags
 flags_post21 <- df_post21_cw |>

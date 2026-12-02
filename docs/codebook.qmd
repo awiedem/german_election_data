@@ -197,10 +197,12 @@ across successors by population weight.
 
 The method used to harmonize votes differs by pipeline and is deliberate:
 federal, state, county and European results convert shares to counts, sum the
-counts with weights, then recompute shares; municipal elections use a hybrid
-(weighted sums for voter counts, weighted means for party shares) because their
-denominator is `valid_votes` under cumulative voting. Percentage columns are
-never summed directly across municipalities.
+counts with weights, then recompute shares; municipal elections sum the voter
+counts with weights and pool the party shares over the predecessors' voters
+(`number_voters` times `pop_cw`), because under cumulative voting `valid_votes`
+is not comparable across municipalities (see "Party shares of merged
+municipalities" in the municipal section). Percentage columns are never summed
+directly across municipalities.
 
 ## Multi-vote systems
 
@@ -676,6 +678,39 @@ council elections over several years (mostly 2009, some in 2010, a few in
 - Not available: the 1994 results of 16 Gemeinden that merged before 1999
   (the workbook lists the Gemeinden of 1999 only) and Rade 2004.
 
+**Party shares of merged municipalities (December 2026).** Where a harmonized
+row combines several predecessors, its party shares are the mean of the
+predecessors' shares weighted by their voters (`number_voters` times `pop_cw`,
+the same voters the row's counts add up), so every ballot counts once, however
+many votes it carries.
+
+- Voters (ballots), not `valid_votes`: under Kumulieren and Panaschieren the
+  number of votes per voter depends on the size of the council (see
+  "Multi-vote systems"), so pooling votes would let a town's voters outweigh a
+  village's. Voters, not population: the voters are counted at the election.
+- A party with no list in a predecessor counts as zero votes there.
+  Majority-vote predecessors (`other` = 1) are pooled like any other.
+- Where a predecessor has no voter count, the whole row is weighted by
+  `eligible_voters` instead, or by population where that is missing too. This
+  applies to 47 merged rows: 46 in Brandenburg 1993 and one in
+  Mecklenburg-Vorpommern 1994, all by population.
+- Until December 2026 the shares were averaged with weight `pop_cw` alone,
+  which is 1 for every whole municipality, so a village counted as much as the
+  town it merged with. This affected the rows built from more than one
+  predecessor: 2,930 in `municipal_harm` and 2,996 in `municipal_harm_25`,
+  94 % of them in East Germany, almost all before 2015. In the median such
+  row the most affected party's share moves by 11 percentage points
+  (Raguhn-Jeßnitz 2009: CDU 17.7 % before, 29.9 % now). Statewide, `other` was
+  8 to 21 points too high in Brandenburg 1993 and 1998, Sachsen 1994,
+  Sachsen-Anhalt 1994--2009 and Thüringen 1994--2014 (2 to 4 points in
+  Mecklenburg-Vorpommern 1994--2004), and SPD, PDS/Die Linke and CDU too low
+  by up to 9, 6 and 5 points. Every party's statewide share now equals the
+  voter-weighted share in `municipal_unharm` within 0.1 points, once
+  `municipal_unharm` gets the same two adjustments as the harmonized files
+  (Sachsen-Anhalt 2009 territory counted once; joint lists credited to a party,
+  see "Joint lists"). Counts, turnout and rows with a single predecessor are
+  unchanged.
+
 **Corrections, October 2026.**
 
 - Thüringen 2024 now includes the five kreisfreie Städte (Erfurt, Gera, Jena,
@@ -809,8 +844,9 @@ themselves distinguish "ran and received 0 votes" from "did not run", so that
 distinction cannot be recovered with certainty. The flags are present in all
 three municipal files and remain strictly 0/1 after harmonization, where a
 flag is 1 if it is 1 for any predecessor. A harmonized share is `NA` only if
-no predecessor had a list; where some did, the share averages them with zero
-for the others, as it should.
+no predecessor had a list; where some did, the share pools them with zero votes
+for the others, weighted by voters (see "Party shares of merged
+municipalities").
 
 ## Council seats (`seats_*`)
 

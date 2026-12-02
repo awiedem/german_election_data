@@ -112,6 +112,18 @@ This folder contains scripts to check data quality and diagnose issues in the Ge
   optional output directory. **Stops on any FAIL.** Fails on the build published until
   December 2026 (wrong dates, 687 Gemeinden of 07.06.2009 missing) and passes after.
 
+- **`check_muni_harm_pooled_shares.R`** - Party shares of merged municipalities in
+  `municipal_harm` and `municipal_harm_25`, rebuilt from `municipal_unharm` and the
+  crosswalks: every state-year of `municipal_unharm` from 1990 on is present; rows made
+  of two or more whole predecessors carry the shares pooled over the predecessors'
+  voters (about 2,600 rows tested per file), or over their electorate or population
+  where a predecessor has no voter count (47 rows, Brandenburg 1993 and
+  Mecklenburg-Vorpommern 1994); statewide voter-weighted shares equal those of
+  `municipal_unharm` within 0.25 points. Takes an optional output directory. **Stops on
+  any FAIL.** Fails on the build published until December 2026 (shares averaged with
+  weight `pop_cw` alone, so a merged village counted as much as a town; statewide
+  `other` up to 21 points too high) and passes after.
+
 ### Other Checks
 
 - **`checks_muni_incomplete_elections.R`** - Checks for incomplete election coverage

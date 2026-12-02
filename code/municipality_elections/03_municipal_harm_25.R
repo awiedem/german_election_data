@@ -500,23 +500,17 @@ sums <- df_cw |>
     turnout = number_voters / eligible_voters
   )
 
-# Weighted mean
-means <- df_cw %>%
+# Party shares: pooled over the predecessors' voters, pop_cw * number_voters
+# (see pool_party_shares.R; same as 02_municipal_harm.R). Until December 2026
+# this was weighted.mean(share, w = pop_cw), which gave every whole
+# municipality that merged the same weight whatever its size.
+source("code/municipality_elections/pool_party_shares.R")
+share_cols <- names(df)[which(names(df) == "cdu_csu"):which(names(df) == "other")]
+means <- df_cw |>
   filter(election_year < 2025) |>  # Only harmonize years before 2025
-  # replace NAs with 0
-  mutate(across(cdu_csu:other, ~ ifelse(is.na(.), 0, .))) %>%
-  group_by(ags_25, election_year) %>%
-  summarize_at(
-    # 4: Weighted mean
-    vars(cdu_csu:other),
-    ~ weighted.mean(.x, w = pop_cw, na.rm = TRUE)
-  ) %>%
-  rename(
-    ags = ags_25, year = election_year
-  ) %>%
-  ungroup() %>%
-  # replace 0 with NA for all replaced_ variables
-  mutate(across(cdu_csu:other, ~ ifelse(. == 0, NA, .)))
+  pool_party_shares("ags_25", "pop_cw", share_cols) |>
+  select(-share_weight_base) |>
+  rename(ags = ags_25, year = election_year)
 
 # flags
 flags <- df_cw |>
