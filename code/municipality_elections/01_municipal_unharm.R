@@ -8199,6 +8199,36 @@ sa_seat_at <- function(df, party_col) {
   suppressWarnings(as.numeric(df[[i[1] + 2]]))
 }
 
+# Election dates (December 2026). The StaLA workbook keeps, per period sheet,
+# one election per Gemeinde as of the end of the period: its most recent one.
+# The sheets "2001-2004" and "2005-2010" therefore mix the general elections
+# with merger and repeat elections held on other days, and the per-state date
+# table below (one date per state-year) dated all of them to the general
+# election: 98 rows of 2005-2010 had a wrong or missing date (e.g. Arendsee
+# 06.12.2009 as 07.06.2009). The sheet "2014-2015" has no date column; two of
+# its rows are Naumburg (15.06.2014) and Stendal (repeat election of
+# 21.06.2015). Each Sachsen-Anhalt row now carries the source's own date in
+# `sa_date`, which replaces the table's date after the join. Rows of sheets
+# without dates (1994, 1999, 2019) keep the date of the general election.
+# Official Landeswahlleitung data files (gw09dat1, gw14dat1), downloaded
+# 2026-12-01, manifest in raw/sachsen_anhalt/landeswahlleitung_gemeinderat/.
+sa_lwl_dir <- "raw/sachsen_anhalt/landeswahlleitung_gemeinderat"
+read_sa_lwl <- function(file) {
+  d <- as.data.table(read_delim(
+    file.path(sa_lwl_dir, file),
+    delim = ";", locale = locale(encoding = "ISO-8859-1"),
+    col_types = cols(.default = col_character()), trim_ws = TRUE
+  ))
+  setnames(d, trimws(names(d)))
+  d
+}
+# gw files leave a list that did not stand blank; the workbook writes 0
+sa_num0 <- function(x) {
+  x <- suppressWarnings(as.numeric(x))
+  x[is.na(x)] <- 0
+  x
+}
+
 ###### Sachsen-Anhalt 1994 Kommunalwahlen ----
 #### Load election data ----
 
@@ -8469,17 +8499,25 @@ names(sachsen_anhalt_2004_kommunalwahlen_data) <- str_replace_all(
 
 #### Recoding ----
 # Create new dataframe ----
+# The sheet holds the 13.06.2004 election (1,121 Gemeinden) and, for six
+# Gemeinden whose latest election of 2001-2004 came earlier (merger
+# elections), that earlier election. Until December 2026 only 13.06.2004 was
+# kept; the six now enter under their own year and date. Rows without a date
+# are the sheet's footer.
 sachsen_anhalt_2004_kommunalwahlen_data_sub <- sachsen_anhalt_2004_kommunalwahlen_data %>%
-  dplyr::filter(
-    Datum == as.Date("2004-06-13")
-  )
+  dplyr::filter(!is.na(Datum), !is.na(AGS))
+stopifnot(
+  nrow(sachsen_anhalt_2004_kommunalwahlen_data_sub) == 1127,
+  sum(as.Date(sachsen_anhalt_2004_kommunalwahlen_data_sub$Datum) == as.Date("2004-06-13")) == 1121
+)
 
 names(sachsen_anhalt_2004_kommunalwahlen_data_sub)
 
 # Creating non-existing variables ----
 sachsen_anhalt_2004_kommunalwahlen_data_sub[, AGS_8dig := ""] # 8 digits with leading zero
 sachsen_anhalt_2004_kommunalwahlen_data_sub[, Bundesland := "Sachsen-Anhalt"]
-sachsen_anhalt_2004_kommunalwahlen_data_sub[, election_year := "2004"]
+sachsen_anhalt_2004_kommunalwahlen_data_sub[, election_year := format(Datum, "%Y")]
+sachsen_anhalt_2004_kommunalwahlen_data_sub[, sa_date := format(Datum, "%Y-%m-%d")]
 sachsen_anhalt_2004_kommunalwahlen_data_sub[, Gebietsname := ""]
 sachsen_anhalt_2004_kommunalwahlen_data_sub[, election_type := "Kommunalwahlen"]
 sachsen_anhalt_2004_kommunalwahlen_data_sub[, IDIRB := ""]
@@ -8560,7 +8598,8 @@ sachsen_anhalt_2004_kommunalwahlen_data_sub <- sachsen_anhalt_2004_kommunalwahle
   sitze_PIRATEN,
   sitze_FDP,
   sitze_DiePARTEI,
-  sitze_FREIEWÄHLER
+  sitze_FREIEWÄHLER,
+  sa_date
 )]
 
 # Calculating vote shares ----
@@ -8598,10 +8637,17 @@ names(sachsen_anhalt_2009_kommunalwahlen_data) <- str_replace_all(
 
 #### Recoding ----
 # Create new dataframe ----
+# One row per Gemeinde of about 2011, its latest election of 2005-2010: 119 of
+# the 07.06.2009 election and 100 merger elections held on other days. The
+# other 687 Gemeinden of 07.06.2009 are added from gw09dat1 below.
 sachsen_anhalt_2009_kommunalwahlen_data_sub <- sachsen_anhalt_2009_kommunalwahlen_data %>%
+  dplyr::filter(!is.na(Datum), !is.na(AGS)) %>%
   dplyr::mutate(
-    election_year = lubridate::year(Datum)
+    election_year = lubridate::year(Datum),
+    sa_date = format(Datum, "%Y-%m-%d")
   )
+stopifnot(nrow(sachsen_anhalt_2009_kommunalwahlen_data_sub) == 219,
+          nrow(sachsen_anhalt_2009_kommunalwahlen_data) == 219)
 
 # Creating non-existing variables ----
 sachsen_anhalt_2009_kommunalwahlen_data_sub[, AGS_8dig := ""] # 8 digits with leading zero
@@ -8686,7 +8732,8 @@ sachsen_anhalt_2009_kommunalwahlen_data_sub <- sachsen_anhalt_2009_kommunalwahle
   sitze_PIRATEN,
   sitze_FDP,
   sitze_DiePARTEI,
-  sitze_FREIEWÄHLER
+  sitze_FREIEWÄHLER,
+  sa_date
 )]
 
 # Calculating vote shares ----
@@ -8708,6 +8755,100 @@ sachsen_anhalt_2009_kommunalwahlen_data_sub <-
 sachsen_anhalt_2009_kommunalwahlen_data_sub$Turnout <- sachsen_anhalt_2009_kommunalwahlen_data_sub$Wähler /
   sachsen_anhalt_2009_kommunalwahlen_data_sub$Wahlberechtigteinsgesamt
 
+###### Sachsen-Anhalt 07.06.2009 Gemeinderatswahl (Landeswahlleitung gw09dat1) ----
+# The sheet "2005-2010" above holds only 119 of the 806 Gemeinden that voted on
+# 07.06.2009: most others were merged in 2009-2011 and the sheet keeps each
+# merged Gemeinde's later election instead. gw09dat1 has all 806 under the
+# codes of election day. Its 119 rows that the sheet also has must agree with
+# the sheet in electorate, voters, valid votes and the five parties' votes and
+# seats; the other 687 are added. Party codes (DSB_GR_2009.pdf): D01 CDU,
+# D02 DIE LINKE, D03 SPD, D04 FDP, D05 GRÜNE; the other lists (NPD, DSU,
+# Wählergruppen, Einzelbewerber, ...) fall into `other`, as in the sheet's rows.
+# Note from DSB_GR_2009.pdf: Sandersdorf-Brehna includes the repeat elections
+# of 27.09.2009 in its Wahlbereiche 6 and 7.
+# Some Gemeinden thus have two council elections in 2009 (34 keep the same
+# code: e.g. Arendsee voted on 07.06.2009 and, enlarged, on 06.12.2009); the
+# key of municipal_unharm is (ags, election_date). The harmonised files count
+# such territory once (00_st_2009_same_territory.R).
+sa_gw09 <- read_sa_lwl("gw09dat1.csv")
+stopifnot(nrow(sa_gw09) == 806, !anyDuplicated(sa_gw09$NR),
+          all(sa_gw09$DATUM == "07.06.2009"), all(nchar(sa_gw09$NR) == 8))
+sachsen_anhalt_2009_gw09_data_sub <- sa_gw09[, .(
+  AGS_8dig = NR,
+  Bundesland = "Sachsen-Anhalt",
+  Gebietsname = NAME,
+  election_year = "2009",
+  election_type = "Kommunalwahlen",
+  IDIRB = "",
+  IDBA = "",
+  Wahlberechtigteinsgesamt = as.numeric(A),
+  Wähler = as.numeric(B),
+  GültigeStimmen = as.numeric(D),
+  abs_CDU = sa_num0(D01),
+  abs_SPD = sa_num0(D03),
+  abs_DIELINKE = sa_num0(D02),
+  abs_GRÜNE = sa_num0(D05),
+  abs_AfD = NA,
+  abs_PIRATEN = NA,
+  abs_FDP = sa_num0(D04),
+  abs_DiePARTEI = NA,
+  abs_FREIEWÄHLER = NA,
+  gew_CDU = NA,
+  gew_SPD = NA,
+  gew_DIELINKE = NA,
+  gew_GRÜNE = NA,
+  gew_AfD = NA,
+  gew_PIRATEN = NA,
+  gew_FDP = NA,
+  gew_DiePARTEI = NA,
+  gew_FREIEWÄHLER = NA,
+  sitze_CDU = sa_num0(S01),
+  sitze_SPD = sa_num0(S03),
+  sitze_DIELINKE = sa_num0(S02),
+  sitze_GRÜNE = sa_num0(S05),
+  sitze_AfD = NA,
+  sitze_PIRATEN = NA,
+  sitze_FDP = sa_num0(S04),
+  sitze_DiePARTEI = NA,
+  sitze_FREIEWÄHLER = NA,
+  sa_date = "2009-06-07"
+)]
+stopifnot(!anyNA(sachsen_anhalt_2009_gw09_data_sub$Wahlberechtigteinsgesamt),
+          !anyNA(sachsen_anhalt_2009_gw09_data_sub$GültigeStimmen))
+
+# The 119 rows in both sources must be the same election.
+sa_cmp_cols <- c("Wahlberechtigteinsgesamt", "Wähler", "GültigeStimmen",
+                 "abs_CDU", "abs_SPD", "abs_DIELINKE", "abs_GRÜNE", "abs_FDP",
+                 "sitze_CDU", "sitze_SPD", "sitze_DIELINKE", "sitze_GRÜNE", "sitze_FDP")
+sa_wb_june <- as.data.table(sachsen_anhalt_2009_kommunalwahlen_data_sub)[sa_date == "2009-06-07"]
+sa_wb_june_ags <- sprintf("%08d", as.integer(sa_wb_june$AGS_8dig))
+sa_gw_overlap <- sachsen_anhalt_2009_gw09_data_sub[match(sa_wb_june_ags, AGS_8dig)]
+stopifnot(
+  length(sa_wb_june_ags) == 119,
+  !anyNA(sa_gw_overlap$AGS_8dig),
+  all(vapply(sa_cmp_cols, function(cc) isTRUE(all.equal(
+    as.numeric(sa_wb_june[[cc]]), as.numeric(sa_gw_overlap[[cc]])
+  )), logical(1)))
+)
+sachsen_anhalt_2009_gw09_data_sub <-
+  sachsen_anhalt_2009_gw09_data_sub[!AGS_8dig %in% sa_wb_june_ags]
+stopifnot(nrow(sachsen_anhalt_2009_gw09_data_sub) == 687)
+
+sachsen_anhalt_2009_gw09_data_sub <-
+  sachsen_anhalt_2009_gw09_data_sub %>%
+  mutate_at(
+    vars(contains('abs')),
+    .funs = list(XXX = ~ . / as.numeric(GültigeStimmen))
+  ) %>%
+  rename_at(
+    vars(matches("abs") & matches("X")),
+    list(~ paste(sub("abs_", "prop_", .), sep = "_"))
+  ) %>%
+  rename_at(vars(matches("_XXX")), list(~ paste(sub("_XXX", "", .), sep = "")))
+
+sachsen_anhalt_2009_gw09_data_sub$Turnout <- sachsen_anhalt_2009_gw09_data_sub$Wähler /
+  sachsen_anhalt_2009_gw09_data_sub$Wahlberechtigteinsgesamt
+
 ###### Sachsen-Anhalt 2014 Kommunalwahlen ----
 #### Load election data ----
 sachsen_anhalt_2014_kommunalwahlen_data <- as.data.table(read_excel(
@@ -8722,7 +8863,18 @@ names(sachsen_anhalt_2014_kommunalwahlen_data) <- str_replace_all(
   ""
 )
 
-lubridate::year(sachsen_anhalt_2014_kommunalwahlen_data$Datum)
+# The sheet has no date column. The Landeswahlleitung file of the same
+# elections dates every Gemeinde: 216 voted on 25.05.2014, Naumburg (Saale) on
+# 15.06.2014, and Stendal's row is the repeat election of 21.06.2015 (filed
+# under 2015 since December 2026). Matched on code, electorate and voters.
+sa_gw14 <- read_sa_lwl("gw14dat1.csv")
+sa_gw14_i <- match(sachsen_anhalt_2014_kommunalwahlen_data$AGS, as.numeric(sa_gw14$NR))
+stopifnot(
+  nrow(sachsen_anhalt_2014_kommunalwahlen_data) == 218, nrow(sa_gw14) == 218,
+  !anyNA(sa_gw14_i), !anyDuplicated(sa_gw14_i),
+  all(sachsen_anhalt_2014_kommunalwahlen_data$Wahlberechtigteabsolut == as.numeric(sa_gw14$A[sa_gw14_i])),
+  all(sachsen_anhalt_2014_kommunalwahlen_data$Waehler == as.numeric(sa_gw14$B[sa_gw14_i]))
+)
 
 #### Recoding ----
 # Create new dataframe ----
@@ -8732,7 +8884,13 @@ sachsen_anhalt_2014_kommunalwahlen_data_sub <- sachsen_anhalt_2014_kommunalwahle
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, AGS_8dig := ""] # 8 digits with leading zero
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, Bundesland := "Sachsen-Anhalt"]
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, Gebietsname := ""]
-sachsen_anhalt_2014_kommunalwahlen_data_sub[, election_year := "2014"]
+sachsen_anhalt_2014_kommunalwahlen_data_sub[, sa_date := format(as.Date(sa_gw14$DATUM[sa_gw14_i], "%d.%m.%Y"))]
+sachsen_anhalt_2014_kommunalwahlen_data_sub[, election_year := substr(sa_date, 1, 4)]
+stopifnot(
+  sum(sachsen_anhalt_2014_kommunalwahlen_data_sub$sa_date == "2014-05-25") == 216,
+  sachsen_anhalt_2014_kommunalwahlen_data_sub[AGS == 15084355, sa_date] == "2014-06-15",
+  sachsen_anhalt_2014_kommunalwahlen_data_sub[AGS == 15090535, sa_date] == "2015-06-21"
+)
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, election_type := "Kommunalwahlen"]
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, IDIRB := ""]
 sachsen_anhalt_2014_kommunalwahlen_data_sub[, IDBA := ""]
@@ -8814,7 +8972,8 @@ sachsen_anhalt_2014_kommunalwahlen_data_sub <- sachsen_anhalt_2014_kommunalwahle
   sitze_PIRATEN,
   sitze_FDP,
   sitze_DiePARTEI,
-  sitze_FREIEWÄHLER
+  sitze_FREIEWÄHLER,
+  sa_date
 )]
 
 # Calculating vote shares ----
@@ -9136,10 +9295,21 @@ sachsen_anhalt_kommunalwahlen <- rbindlist(list(
   sachsen_anhalt_1999_kommunalwahlen_data_sub,
   sachsen_anhalt_2004_kommunalwahlen_data_sub,
   sachsen_anhalt_2009_kommunalwahlen_data_sub,
+  sachsen_anhalt_2009_gw09_data_sub,
   sachsen_anhalt_2014_kommunalwahlen_data_sub,
   sachsen_anhalt_2019_kommunalwahlen_data_sub,
   sachsen_anhalt_2024_kommunalwahlen_data_sub
 ), use.names = TRUE, fill = TRUE)
+# One row per election: (code, date) is unique; (code, year) is not for the
+# 34 Gemeinden that voted on 07.06.2009 and again later in 2009.
+sa_key <- paste(sprintf("%08d", as.integer(sachsen_anhalt_kommunalwahlen$AGS_8dig)),
+                sachsen_anhalt_kommunalwahlen$election_year,
+                sachsen_anhalt_kommunalwahlen$sa_date)
+stopifnot(
+  nrow(sachsen_anhalt_kommunalwahlen) == 4572 + 687 + 6,
+  !anyDuplicated(sa_key),
+  sum(sachsen_anhalt_kommunalwahlen$election_year == "2009") == 806 + 71
+)
 
 # Replace INF at Turnout
 sachsen_anhalt_kommunalwahlen$Turnout <- str_replace_all(
@@ -20921,6 +21091,7 @@ kommunalwahlen_merge <- kommunalwahlen_merge %>%
     starts_with('prop_') & !matches('^prop_OTHER$'),
     prop_OTHER,
     Turnout,
+    any_of("sa_date"),
     -contains('gemeinsame_wahlvorschläge'),
     -contains('wählergruppen')
   ) %>%
@@ -21189,6 +21360,19 @@ kommunalwahlen_merge <- kommunalwahlen_merge |>
 stopifnot(sum(kommunalwahlen_merge$state == "Sachsen-Anhalt" &
               kommunalwahlen_merge$election_year == "2024" &
               format(kommunalwahlen_merge$election_date, "%Y-%m-%d") == "2024-09-15") == 7)
+
+# Sachsen-Anhalt 2001-2015: the source's own date per row (sa_date, set in the
+# Sachsen-Anhalt blocks) replaces the one-date-per-state-year table.
+stopifnot(all(is.na(kommunalwahlen_merge$sa_date) |
+                kommunalwahlen_merge$state == "Sachsen-Anhalt"),
+          all(substr(kommunalwahlen_merge$sa_date, 1, 4) ==
+                kommunalwahlen_merge$election_year, na.rm = TRUE))
+kommunalwahlen_merge <- kommunalwahlen_merge |>
+  mutate(election_date = if_else(
+    !is.na(sa_date), as.POSIXct(sa_date, tz = "UTC"), election_date
+  )) |>
+  select(-sa_date)
+stopifnot(!anyNA(kommunalwahlen_merge$election_date[kommunalwahlen_merge$state == "Sachsen-Anhalt"]))
 
 # One label per kind of election. The state blocks wrote whatever their source
 # said ("Kommunalwahlen", "kommunalwahlen", "Kommunalwahl", "Gemeinderatswahlen",

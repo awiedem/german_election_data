@@ -104,6 +104,14 @@ This folder contains scripts to check data quality and diagnose issues in the Ge
   Landtagswahl. **Exits 1 on any ERROR.** Calibrated on the Sachsen-Anhalt 2024
   municipal and Sachsen 2024 Kreistag defects (2026-09).
 
+- **`check_st_council_elections.R`** - Sachsen-Anhalt council elections in
+  `municipal_*`: every election in the raw sources (StaLA workbook, Landeswahlleitung
+  files gw09/gw14, the 2024 file) is in `municipal_unharm` once with its own date,
+  07.06.2009 adds up to the Land totals of gw09dat1, and the harmonized files keep
+  each year's Land totals (territory that voted twice in 2009 counted once). Takes an
+  optional output directory. **Stops on any FAIL.** Fails on the build published until
+  December 2026 (wrong dates, 687 Gemeinden of 07.06.2009 missing) and passes after.
+
 ### Other Checks
 
 - **`checks_muni_incomplete_elections.R`** - Checks for incomplete election coverage

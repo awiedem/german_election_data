@@ -650,6 +650,32 @@ council results. Between 2005 and 2010 the Gemeindegebietsreform spread the
 council elections over several years (mostly 2009, some in 2010, a few in
 2005--2008), so a common election grid has to pool these years.
 
+**Sachsen-Anhalt dates and the election of 7 June 2009 (December 2026).**
+
+- Every Sachsen-Anhalt row now carries the date of its own election. Until
+  December 2026 the dates came from a table with one date per state and year,
+  so merger and repeat elections carried the date of the general election:
+  98 rows of 2005--2010 (e.g. Arendsee, 6 December 2009, was dated 7 June
+  2009), Naumburg (15 June 2014) and Stendal, whose row holds the repeat
+  election of 21 June 2015 and is now filed under 2015.
+- The general election of 7 June 2009 is complete: 806 Gemeinden, from the
+  Landeswahlleitung's file `gw09dat1`. Earlier releases had 119 of them,
+  because the Landesamt's workbook keeps one election per Gemeinde and period
+  (the latest). As in the workbook rows, NPD votes are in `other`.
+- Six council elections of 2001--2003 (merger elections in Gemeinden that did
+  not vote on 13 June 2004) are now included.
+- Some Gemeinden voted twice in 2009: on 7 June and, after a merger, again
+  between September and December. `municipal_unharm` has both elections, so
+  34 codes have two rows in 2009; the key is `(ags, election_date)`.
+- In the harmonized files such territory is counted once. Where all of it
+  voted on 7 June 2009, the harmonized files use those results (52 later
+  elections are left out); where only part of it did, they use the later
+  election (35 rows of 7 June are left out). The decision per election and
+  its evidence (Destatis Gebietsänderungen 2010, electorates) are in
+  `data/municipal_elections/metadata/st_2009_same_territory.csv`.
+- Not available: the 1994 results of 16 Gemeinden that merged before 1999
+  (the workbook lists the Gemeinden of 1999 only) and Rade 2004.
+
 **Corrections, October 2026.**
 
 - Thüringen 2024 now includes the five kreisfreie Städte (Erfurt, Gera, Jena,
@@ -733,7 +759,7 @@ Shared blocks apply: identifiers, turnout, harmonization.
 | Variable | Type | Description |
 | :------------------------------ | :-------- | :---------------------------------------------------- |
 | `election_type` | character | Type of council election: `Gemeinderatswahl` for the council of a Gemeinde or kreisfreie Stadt; the city-states carry `Bürgerschaftswahl` (Bremen), `Bürgerschaftswahl (Gesamtstimmen Landesliste)` (Hamburg) and `Abgeordnetenhauswahl (Zweitstimmen)` (Berlin). In the harmonized files it and `election_date` come from the predecessor municipality that contributes most of the target's electorate. |
-| `flag_mixed_election_date` | integer | Harmonized files: 1 where the predecessors of a target municipality voted on different dates within the year (e.g. one held a by-election), so `election_date` describes only the largest of them; 0 otherwise. |
+| `flag_mixed_election_date` | integer | Harmonized files: 1 where the predecessors of a target municipality voted on different dates within the year (e.g. one held a by-election), so `election_date` describes only the largest of them; 0 otherwise. Until December 2026 a coding error set it to 0 in every row. |
 | `cdu_csu`, `spd`, `linke_pds`, `gruene`, `afd`, `piraten`, `fdp`, `die_partei`, `freie_wahler`, `bsw` | numeric | Vote share for each of the ten major parties, as a proportion of `valid_votes`. |
 | `other` | numeric | Combined share of all remaining lists — local voter groups, joint nominations, independents, minor parties. In many small municipalities this is the largest column. |
 | `npd_heimat`, `freie_sachsen`, `iii_weg` | numeric | Vote shares of NPD / Die Heimat (one party, renamed in 2023, one column), Freie Sachsen and Der III. Weg, as proportions of `valid_votes`, wherever the source reports the party as a list of its own; elsewhere their votes are part of `other`. See below. |

@@ -205,6 +205,11 @@ df <- gerda_read_election_source("data/municipal_elections/final/municipal_unhar
   filter(election_year >= 1990) |>
   mutate(election_year = as.numeric(election_year))
 
+# Sachsen-Anhalt 2009: territory that elected its council twice in 2009 is
+# counted once (see code/municipality_elections/st_2009_same_territory.R).
+source("code/municipality_elections/st_2009_same_territory.R")
+df <- drop_st_2009_same_territory(df)
+
 # joint lists credited to a party in the harmonised files only (Potsdam 2014
 # CDU/ANW, Frankfurt (Oder) 2014 Greens); see
 # code/municipality_elections/harm_joint_list_credits.R
@@ -668,11 +673,15 @@ harm_meta <- function(d, target, weight) {
     mutate(.w = coalesce(eligible_voters * .data[[weight]], 0)) |>
     group_by(.data[[target]], election_year) |>
     summarise(
+      # before election_date is overwritten: summarise() evaluates in order, so
+      # computed after it the flag saw one date and was 0 in every row until
+      # December 2026
+      flag_mixed_election_date = as.integer(n_distinct(election_date, na.rm = TRUE) > 1),
       election_date = election_date[which.max(.w)],
       election_type = election_type[which.max(.w)],
-      flag_mixed_election_date = as.integer(n_distinct(election_date, na.rm = TRUE) > 1),
       .groups = "drop"
     ) |>
+    relocate(flag_mixed_election_date, .after = election_type) |>
     rename(ags = all_of(target), year = election_year)
 }
 meta <- harm_meta(df_cw |> filter(election_year < 2021), "ags_21", "pop_cw")
@@ -928,12 +937,10 @@ leftover_cols <- intersect(c("ags_21", "ags_25", "pop_cw", "area_cw", "weights")
 stopifnot(all(vapply(df_harm[leftover_cols], function(x) all(is.na(x)), logical(1))))
 df_harm <- df_harm |> select(-all_of(leftover_cols))
 
-# Every row now carries its election type, and its date unless the source has
-# none (four Sachsen-Anhalt by-election rows in 2005/2006, NA in
-# municipal_unharm too).
-na_date <- df_harm |> filter(is.na(election_date))
-stopifnot(!anyNA(df_harm$election_type),
-          all(substr(na_date$ags, 1, 2) == "15" & na_date$election_year %in% c(2005, 2006)))
+# Every row now carries its election type and its date (the four
+# Sachsen-Anhalt rows of 2005/2006 without a date have their source dates since
+# December 2026).
+stopifnot(!anyNA(df_harm$election_type), !anyNA(df_harm$election_date))
 df_harm <- df_harm |>
   mutate(flag_mixed_election_date = coalesce(flag_mixed_election_date, 0L))
 
