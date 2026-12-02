@@ -3129,7 +3129,7 @@
     "source": "data/mayoral_elections/final/mayoral_unharm.csv"
   },
   "data/municipal_elections/final/municipal_harm": {
-    "rows": 68057,
+    "rows": 68085,
     "columns": 58,
     "sheets": 1,
     "percentage_columns": [
@@ -3149,15 +3149,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "e0ae8dafcfdd380d0b4d9dae0e8806ea901b53a76f3dba77f95adac58f628f6b",
-    "rds_sha256": "3a7489b8eac8106f516ebd86a9aa8b3adaa7a228d4d74c37cc76eda822b10389",
+    "source_sha256": "7451aad4e6afaeb79b4429624808f642d2293fb88f4700bfd0372bcf949d6462",
+    "rds_sha256": "a9954252d7b5a0a6f70a3471be43681ff07ed1ec3a3ae7c3f616cf96f4566dd3",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "8ce09b4a9070a3dca6743d4f70697a475fb5a6040b99595feb58e4417775f434",
-    "bytes": 11283989,
+    "xlsx_sha256": "a552067309a4bdb1337f4c54191568e22a16417ece934a407f611b29a3e3eb86",
+    "bytes": 11289473,
     "source": "data/municipal_elections/final/municipal_harm.csv"
   },
   "data/municipal_elections/final/municipal_harm_25": {
-    "rows": 79289,
+    "rows": 79317,
     "columns": 58,
     "sheets": 1,
     "percentage_columns": [
@@ -3177,15 +3177,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "9f2e01dc4ef70a1a9bd2e778d38f9635116112217842039208c17dd0b99015db",
-    "rds_sha256": "74dffc456f943091c898ce4e52d2b5f0e393f8cd4a393270f970958d78a8048b",
+    "source_sha256": "5e1d2bc081d93d76645c883757f1dad1b4438e3777fa83981491b5339dba7c59",
+    "rds_sha256": "b826c098b675a395d00347e8be8c5174e0369cf6600e37a53a6641142330591c",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "00c478f5c23568c163bc9a719354409d7d82f4af1548f3049ff90ced1cc30139",
-    "bytes": 12923953,
+    "xlsx_sha256": "f759ae023503e955cb43e361d9ab0f8319e6a549f335919de7277231c98be55b",
+    "bytes": 12929632,
     "source": "data/municipal_elections/final/municipal_harm_25.csv"
   },
   "data/municipal_elections/final/municipal_unharm": {
-    "rows": 92770,
+    "rows": 93463,
     "columns": 52,
     "sheets": 1,
     "percentage_columns": [
@@ -3205,11 +3205,11 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "f9d85e20f66e8bbb071908c1d930abec3f0ba7f52d176db58f9b704c7a76ba3f",
-    "rds_sha256": "f6e4551a03e15a6f4b06ce3c6a107836af3e9fa6be8a82986fa8736f7e181aa3",
+    "source_sha256": "b913293d97bc75684d15e4710156a8f53614753105e168c5bba2cf7ab8a1b15c",
+    "rds_sha256": "8a0b61d62f91a77aa33724a0574151da963652c3d8efd8d6d875e98403c36dcf",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "704c72bfff6188d1848b98e5daec75e23a41270c0ec58807ae7d649a018013e7",
-    "bytes": 13737986,
+    "xlsx_sha256": "c3c10c252c61ef4e24393b669586b180dc1ddc7fc19760b5fa7307f389b43455",
+    "bytes": 13842147,
     "source": "data/municipal_elections/final/municipal_unharm.csv"
   },
   "data/state_elections/final/ltw_wkr_unharm": {
