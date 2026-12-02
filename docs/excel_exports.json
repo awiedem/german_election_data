@@ -3149,11 +3149,11 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "7451aad4e6afaeb79b4429624808f642d2293fb88f4700bfd0372bcf949d6462",
-    "rds_sha256": "a9954252d7b5a0a6f70a3471be43681ff07ed1ec3a3ae7c3f616cf96f4566dd3",
+    "source_sha256": "d80535ab0b41d52dee6b58c4067b8d01a76ff7e722902f074da49cb517f8daa5",
+    "rds_sha256": "d754f3ad07bf79dff465ca1d45a42c3edb0927964fd3cd8d220d5148e3d48346",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "a552067309a4bdb1337f4c54191568e22a16417ece934a407f611b29a3e3eb86",
-    "bytes": 11289473,
+    "xlsx_sha256": "5be27842957c56fc7a031120fd6cc02746c5c82f709806fd76011d3528849c61",
+    "bytes": 11291666,
     "source": "data/municipal_elections/final/municipal_harm.csv"
   },
   "data/municipal_elections/final/municipal_harm_25": {
@@ -3177,11 +3177,11 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "5e1d2bc081d93d76645c883757f1dad1b4438e3777fa83981491b5339dba7c59",
-    "rds_sha256": "b826c098b675a395d00347e8be8c5174e0369cf6600e37a53a6641142330591c",
+    "source_sha256": "8092758c5c0915c33b822c5eff7b228f117331f1e0798e6fc93efaf4a787a554",
+    "rds_sha256": "ec3d47a077bc7a6ee6457f3180dcd14462807bdbf5f6dcbc2adead2906cd2aa6",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "f759ae023503e955cb43e361d9ab0f8319e6a549f335919de7277231c98be55b",
-    "bytes": 12929632,
+    "xlsx_sha256": "542e846dea2954f38c264cfbe737ac081607e4eb60582d2c99c61c2167555e4f",
+    "bytes": 12931764,
     "source": "data/municipal_elections/final/municipal_harm_25.csv"
   },
   "data/municipal_elections/final/municipal_unharm": {
