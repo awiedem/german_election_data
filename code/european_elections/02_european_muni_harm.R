@@ -12,10 +12,16 @@ options(scipen = 999)
 pacman::p_load("tidyverse", "data.table", "haschaR")
 conflict_prefer("filter", "dplyr")
 
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "raked" reads and writes the
+# _raked files. See code/shared/mailin_raking.R.
+source("code/shared/mailin_raking.R")
+mailin_suffix <- gerda_mailin_suffix()
+if (mailin_suffix != "" && is.null(getOption("gerda.audit_dir"))) options(gerda.audit_dir = "data/data_checks/harmonization/raked")
+
 
 # --- 1. Read data -----------------------------------------------------------
 
-df <- gerda_read_election_source("data/european_elections/final/european_muni_unharm.rds") |>
+df <- gerda_read_election_source(paste0("data/european_elections/final/european_muni_unharm", mailin_suffix, ".rds")) |>
   as_tibble()
 
 cw <- fread("data/crosswalks/final/ags_crosswalks.csv") |>
@@ -374,8 +380,8 @@ df_harm <- df_harm |>
 
 glimpse(df_harm)
 
-write_rds(df_harm, "data/european_elections/final/european_muni_harm.rds", compress = "gz")
-fwrite(df_harm, "data/european_elections/final/european_muni_harm.csv")
+write_rds(df_harm, paste0("data/european_elections/final/european_muni_harm", mailin_suffix, ".rds"), compress = "gz")
+fwrite(df_harm, paste0("data/european_elections/final/european_muni_harm", mailin_suffix, ".csv"))
 
 cat("\nWritten:", nrow(df_harm), "rows x", ncol(df_harm), "columns\n")
 

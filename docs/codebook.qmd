@@ -322,6 +322,23 @@ is set for under 0.5% of rows instead of 29--38%. Per-year results are in
 the three federal municipality scripts with the environment variable
 `GERDA_MAILIN_METHOD=raked`.
 
+**Joint mail-in districts outside the county, 1994--2002.** Releases before
+December 2026 dropped the votes of joint mail-in districts that the source books
+where the county join cannot find their members (GitHub issue #12): valid votes
+were 3--8% too low in Brandenburg and Mecklenburg-Vorpommern and 1--4% too low in
+Sachsen, Sachsen-Anhalt and Thüringen in some of these years. In 1994 and 1998,
+Brandenburg, Mecklenburg-Vorpommern, Sachsen (1994), Sachsen-Anhalt (1994) and
+one Baden-Württemberg district book them on the state, one or more per
+Wahlkreis. They are now pooled per Wahlkreis and allocated to the Wahlkreis's
+municipalities that have no mail-in district of their own and whose county has
+no joint mail-in district of its own. In 2002, 186 joint boards serving several
+Verbandsgemeinden carry a VG code ending in 99 whose first two digits match
+their members' VG codes; they are now allocated to those members. State totals
+of valid and party votes now match the ballot-district files to within 0.02%
+(`code/checks/checks_mailin_issue12.R`). For the affected municipalities
+`blocked_weight` and the other weights are shares of the Wahlkreis pool, not of
+the county.
+
 **Gemeinden counted inside a neighbour (2021, 2025).** In these two elections
 the ballot-district statistics count some small Gemeinden inside a neighbour:
 the source lists the donor as "X (in Y enthalten)" or names it only in the
@@ -939,9 +956,14 @@ Zero handling here follows the *zero preserved* pattern: a 0 means the source
 reported no votes, and parties that did not run in a given year are also 0. The pooled Gemeinden of 2024 (below) are the exception: their shares are `NA`.
 
 Berlin appears as 14 Bezirke rows per year in the unharmonized file and as a
-single row (AGS `11000000`) in the harmonized one. Mail-in votes from shared
-districts are allocated proportionally by eligible voters within each
-`(county, BWBez)` group. In Niedersachsen most of these are Samtgemeinde-level
+single row (AGS `11000000`) in the harmonized one. Mail-in votes from shared districts are allocated within each `(county, BWBez)`
+group by the municipality's share of the group's polling-card holders (A2 + A3),
+as in the federal data. Releases before December 2026 used eligible voters; in a
+test on 2024 municipalities with their own mail-in district, grouped into
+pseudo-districts, that put municipal valid votes off by 4.3% on average, against
+0.6% with polling cards (GitHub issue #12). The change moves turnout in member
+municipalities by about 3 points on average and leaves turnout above 1 in 3
+municipality-years instead of 95. In Niedersachsen most of these are Samtgemeinde-level
 Briefwahl districts. Releases before September 2026 dropped them, losing
 48,000--163,000 valid votes per election (Niedersachsen turnout 2024: 61.5%
 instead of 64.1%), and also dropped the gemeindefreie Bezirke Lohheide
@@ -973,6 +995,21 @@ the ballot-district source file, and party shares sum to exactly 1 in every row 
 municipality's allocated valid votes split in the pool's party proportions and
 are not rounded, so in municipalities that receive shared mail-in votes
 `share * valid_votes` is not a whole number.
+
+**Raked mail-in allocation (`_raked` files).** `european_muni_unharm_raked` and
+`european_muni_harm_raked` have the same rows and columns as the default files
+and differ only in how a shared mail-in district's party votes are split among
+its member municipalities. As in the federal `_raked` files, each member keeps
+its allocated valid votes, and its party votes are fitted by iterative
+proportional fitting to both its valid votes and the district's party votes,
+starting from its in-person party shares shrunk toward the district's with a
+weight of 300 votes. Party votes are not rounded. In the 2024 pseudo-district
+test, raking lowers the mean absolute error of main-party shares from 0.55 to
+0.41 percentage points. Compared with the default files, party shares of
+changed municipalities move by 0.10 (2009) to 0.26 (2024) points on average,
+and by more than 1 point in 5% (2009) to 15% (2024) of municipalities. Built by
+running both European scripts with `GERDA_MAILIN_METHOD=raked`; checks are in
+`code/checks/checks_mailin_issue12.R`.
 
 # Mayoral elections
 
