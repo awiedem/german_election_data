@@ -93,14 +93,13 @@ round_two_margins <- function(est, row_totals, col_totals) {
 # 01_federal_muni_unharm.R. Expects columns ags, var, ags_value, mailin_value,
 # blocked_weight, unique_mailin, weighted_value, ags_value_v2 and the pool
 # keys. Party variables are those after the valid-vote variable in `var`
-# order. Under the proportional rule the input is returned unchanged, unless
-# `exact_default`: then each member still gets the pool's party shares, but
-# votes are rounded with round_two_margins(), so small parties do not lose the
-# votes that rounding each party on its own drops in pools of many small
-# municipalities (PR #15; used for 1994, 1998 and 2002).
-apply_mailin_raking <- function(long, pool, kappa = 300, exact_default = FALSE) {
+# order. Under both rules votes are rounded with round_two_margins(), so each
+# member's party votes add up to its mail-in votes and the pool's party totals
+# are kept. Until December 2026 the proportional rule rounded each party on its
+# own, which cost small parties votes in pools of many small municipalities
+# (PR #15).
+apply_mailin_raking <- function(long, pool, kappa = 300) {
   proportional <- gerda_mailin_method() == "proportional"
-  if (proportional && !exact_default) return(long)
   long <- dplyr::ungroup(long)
   vars <- unique(long$var)
   valid <- vars[tolower(vars) %in% c("gültig", "gültige")]

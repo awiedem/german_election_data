@@ -712,7 +712,7 @@ df94_long <- df94 |>
       ags_value
     )
   )
-df94_long <- apply_mailin_raking(df94_long, pool = c("pool"), exact_default = TRUE)
+df94_long <- apply_mailin_raking(df94_long, pool = c("pool"))
 # works!
 
 # Bring back to wide format
@@ -882,7 +882,7 @@ df98_long <- df98 |>
       ags_value
     )
   )
-df98_long <- apply_mailin_raking(df98_long, pool = c("pool"), exact_default = TRUE)
+df98_long <- apply_mailin_raking(df98_long, pool = c("pool"))
 # works!
 
 # Bring back to wide format
@@ -1088,7 +1088,7 @@ df02_long <- df02 |>
       ags_value
     )
   )
-df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"), exact_default = TRUE)
+df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"))
 # # Inspect
 # inspect <- df02_long |> filter(county == "01053")
 # # works!

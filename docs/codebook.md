@@ -300,11 +300,9 @@ In a validation on municipalities with their own mail-in district,
 grouped into pseudo-districts, the raked rule lowers the mean absolute
 error of municipal vote shares by about 15–25% and removes most of the
 pull toward the district average (GitHub issue #10). Compared with the
-default files, party shares of members change by 0.14–0.27 percentage
-points on average in 1983–2017 and by 0.42 (2021) and 0.34 (2025);
+default files, party shares of members change by 0.15–0.28 percentage points on average in 1983–2017 and by 0.42 (2021) and 0.34 (2025);
 15–17% of municipalities change by more than 1 point in 2021 and 2025.
-`flag_total_votes_incongruent` is set for under 0.5% of rows instead of
-29–38%. Per-year results are in
+`flag_total_votes_incongruent` is set for under 0.5% of rows in both versions (29--38% in default files before December 2026). Per-year results are in
 `data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv`
 (`code/checks/checks_federal_mailin_raking.R`). The files are built by
 running the three federal municipality scripts with the environment
@@ -329,10 +327,11 @@ Verbandsgemeinden carry a VG code ending in 99 whose first two digits match
 their members' VG codes; they are now allocated to those members. State totals
 of valid votes and of the main parties now match the ballot-district files to
 within 0.05%, except for REP in two states in 2002 (0.08--0.17%, 2 to 5 votes;
-`code/checks/checks_mailin_issue12.R`). In 1994, 1998 and 2002 the default files
-round each member's party votes so that the pool's party totals are kept;
-rounding each party on its own had cost small parties up to 1.3% of a state's
-votes. For the affected municipalities `blocked_weight` and the other weights
+`code/checks/checks_mailin_issue12.R`). From December 2026 the default files round each member's
+party votes so that the pool's party totals are kept, in all years. Rounding each
+party on its own had cost small parties up to 6.6% of a state's votes (NPD,
+2021). State totals of seven main parties now match the raw files to within 0.22%
+in the default files, for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
 are shares of the Wahlkreis pool in 1994 and 1998 and of the VG board in 2002.
 
 **Gemeinden counted inside a neighbour (2021, 2025).** In these two

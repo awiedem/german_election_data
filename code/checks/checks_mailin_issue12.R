@@ -5,6 +5,7 @@
 #    across Verbandsgemeinden (2002) were dropped: up to -8% in Brandenburg.
 # 1b. Polling-card test of the 1994 and 1998 pools: mail-in voters of a pool
 #    divided by the polling-card holders (A2 + A3) of its members.
+# 1c. Federal 1983-1990 and 2005-2025: state party totals against the raw files.
 # 2. European 2024 pseudo-district test of the allocation rules: municipalities
 #    with their own Briefwahl are pooled per county as if they shared a mail-in
 #    board, and their known mail-in votes are re-allocated by each rule.
@@ -99,6 +100,59 @@ print(ratios[, .(pools = .N, min = min(ratio), max = max(ratio)), by = .(year, s
 # earlier releases too.
 tested <- ratios[substr(pool, 3, 3) == "W" | (year == "1994" & substr(pool, 1, 2) == "15")]
 stopifnot(nrow(tested) > 49, all(tested$ratio > 0.80), all(tested$ratio < 1.02))
+
+# --- 1c. All other years: main parties against the raw files -------------------
+# SPD, FDP, Greens, AfD, NPD, REP and DIE LINKE/PDS per state, where reported.
+other_files <- c(`1983` = "BTW83/BTW83_Zweitstimmen_Wahlbezirke.txt", `1987` = "BTW87/BTW87_Zweitstimmen_Wahlbezirke.txt",
+                 `1990` = "BTW90/BTW90_Zweitstimmen_Wahlbezirke.csv", `2005` = "BTW05/BTW05_Zweitstimmen_Wahlbezirke.txt",
+                 `2009` = "BTW09/BTW09_Zweitstimmen Wahlbezirke.txt", `2013` = "BTW13/BTW13_Zweitstimmen_Wahlbezirke.txt",
+                 `2017` = "BTW17/btw17_wbz_zweitstimmen.csv", `2021` = "BTW21/btw21_wbz_ergebnisse.csv",
+                 `2025` = "BTW25/btw25_wbz_ergebnisse.csv")
+party_rx <- c(spd = "^SPD$", fdp = "^FDP$", gruene = "^GR.+NE$", afd = "^AfD$", npd = "^NPD$",
+              rep = "^REP$", linke_pds = "^(PDS|DIE LINKE|Die Linke)$")
+read_other <- function(y) {
+  f <- file.path(raw_dir, other_files[[y]])
+  if (y == "2025") {
+    d <- fread(f, header = FALSE, encoding = "UTF-8", colClasses = "character", fill = TRUE)
+    h <- which(d[[2]] == "Land")[1]
+    nm <- as.character(unlist(d[h])); d <- d[-seq_len(h)]
+    keep <- c(2, grep(" - Zweitstimmen$", nm)); d <- d[, ..keep]
+    setnames(d, sub(" - Zweitstimmen$", "", nm[keep]))
+  } else if (y == "2021") {
+    # same second-vote columns as 01_federal_muni_unharm.R
+    d <- fread(f, encoding = "UTF-8", colClasses = "character"); d <- d[, c(2, 65:106), with = FALSE][Land != "" & grepl("^[0-9]+$", Land)]
+  } else {
+    d <- fread(f, encoding = if (y == "1990") "UTF-8" else "Latin-1", colClasses = "character")
+  }
+  land <- intersect(c("Land", "Ld"), names(d))[1]
+  r <- data.table(state = sprintf("%02d", as.integer(d[[land]])))
+  for (p in names(party_rx)) {
+    col <- grep(party_rx[[p]], names(d))
+    # 1990: gruene also holds the Bündnis 90/Grüne list
+    if (y == "1990" && p == "gruene") col <- c(col, which(names(d) == "B90/Gr"))
+    else if (length(col) > 1) stop(y, " ", p, ": ", length(col), " columns")
+    if (length(col) > 0) r[[p]] <- rowSums(sapply(col, function(k) as.numeric(sub(",00$", "", d[[k]]))), na.rm = TRUE)
+  }
+  r <- melt(r[, lapply(.SD, sum, na.rm = TRUE), by = state], id.vars = "state", value.name = "raw", variable.factor = FALSE)
+  stopifnot(all(c("spd", "fdp", "gruene") %in% r$variable))
+  r[raw > 0]
+}
+oth <- rbindlist(lapply(c("", "_raked"), function(s) {
+  f <- as.data.table(readRDS(file.path(fin, paste0("federal_muni_unharm", s, ".rds"))))
+  rbindlist(lapply(names(other_files), function(y) {
+    o <- f[election_year == as.integer(y), lapply(.SD, function(x) sum(x * number_voters, na.rm = TRUE)),
+           by = .(state = substr(ags, 1, 2)), .SDcols = names(party_rx)]
+    o <- melt(o, id.vars = "state", value.name = "out", variable.factor = FALSE)
+    m <- merge(read_other(y), o, by = c("state", "variable"), all.x = TRUE)
+    stopifnot(!anyNA(m$out))
+    m[, `:=`(file = paste0("federal_muni_unharm", s), year = y, gap = out - raw, gap_pct = 100 * (out / raw - 1))]
+  }))
+}))
+print(dcast(oth[raw > 2000, .(g = round(max(abs(gap_pct)), 3)), by = .(file, year, variable)], file + year ~ variable, value.var = "g"))
+print(oth[raw > 2000][order(-abs(gap_pct))][1:14])
+stopifnot(setequal(unique(oth$year), names(other_files)),
+          all(oth[raw >= 50000, abs(gap_pct)] < 0.06),
+          all(oth[raw > 2000, abs(gap_pct)] < 0.4))
 
 # --- 2. European 2024 pseudo-district test ------------------------------------
 d <- fread("data/european_elections/raw/ew24_wbz/ew24_wbz_ergebnisse.csv", sep = ";",
