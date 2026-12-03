@@ -616,7 +616,7 @@ process_ew_year <- function(cfg) {
   # the group's polling-card holders (A2 + A3), who are the people able to vote
   # by mail, as in the federal data. Until December 2026 the weights were
   # eligible voters, which in a 2024 test (GitHub issue #12) misallocated
-  # municipal valid votes by 4.2% on average, against 0.6% for polling cards.
+  # municipal valid votes by 4.3% on average, against 0.6% for polling cards.
   # Groups without polling-card holders fall back to eligible voters, then to
   # equal shares.
   df_recv <- df_recv |>
@@ -628,9 +628,14 @@ process_ew_year <- function(cfg) {
         group_cards > 0 ~ polling_cards / group_cards,
         group_elig > 0 ~ eligible_voters / group_elig,
         TRUE ~ 1 / n()
-      )
+      ),
+      # polling cards per eligible voter under a quarter of the pool's rate:
+      # likely a source error, and the mail-in votes allocated are too few
+      low_cards = group_cards > 0 & group_elig > 0 & eligible_voters > 0 &
+        polling_cards / eligible_voters < 0.25 * group_cards / group_elig
     ) |>
     ungroup()
+  low_cards_ags <- unique(df_recv$ags[df_recv$low_cards])
   cat("Pools weighted by polling cards:",
       n_distinct(paste(df_recv$county, df_recv$BWBez)[df_recv$group_cards > 0]),
       "of", nrow(df_mailin), "\n")
@@ -716,6 +721,7 @@ process_ew_year <- function(cfg) {
   # receiver's row) and after the party-name aggregation, which sums with
   # na.rm = TRUE and would turn their NA into 0.
   df_muni$flag_pooled <- 0L
+  df_muni$flag_low_polling_cards <- as.integer(df_muni$ags %in% low_cards_ags)
   if (!is.null(cfg$leitband)) {
     pooled <- ew_pooled_municipalities(cfg$leitband)
     stopifnot(!any(pooled$donor_ags %in% df_muni$ags),
@@ -724,7 +730,8 @@ process_ew_year <- function(cfg) {
       df_muni,
       tibble(ags = pooled$donor_ags, county = substr(pooled$donor_ags, 1, 5))
     ) |>
-      mutate(flag_pooled = as.integer(ags %in% c(pooled$donor_ags, pooled$receiver_ags))) |>
+      mutate(flag_pooled = as.integer(ags %in% c(pooled$donor_ags, pooled$receiver_ags)),
+             flag_low_polling_cards = replace_na(flag_low_polling_cards, 0L)) |>
       arrange(ags)
     cat(sprintf("Kept %d Gemeinden counted inside %d neighbours as NA rows (flag_pooled)\n",
                 nrow(pooled), n_distinct(pooled$receiver_ags)))
@@ -761,7 +768,8 @@ meta_cols <- c("ags", "county", "state", "state_name", "election_year",
                "valid_votes", "invalid_votes", "voters_wo_sperrvermerk",
                "voters_w_sperrvermerk", "voters_par24_2", "voters_w_wahlschein")
 party_cols_all <- sort(setdiff(names(df_all), c(meta_cols, "turnout",
-                                                 "flag_turnout_above_1", "flag_pooled")))
+                                                 "flag_turnout_above_1", "flag_pooled",
+                                                 "flag_low_polling_cards")))
 
 cat("Total unique parties:", length(party_cols_all), "\n")
 
@@ -807,7 +815,8 @@ df_all <- df_all |>
     turnout,
     all_of(party_cols_all),
     flag_turnout_above_1,
-    flag_pooled
+    flag_pooled,
+    flag_low_polling_cards
   ) |>
   arrange(election_year, ags)
 

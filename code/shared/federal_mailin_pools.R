@@ -11,7 +11,9 @@
 # with no code saying which municipalities they serve. They are pooled per state
 # and Wahlkreis and go to the municipalities of that Wahlkreis that have no
 # mail-in district of their own and whose county has no joint mail-in district
-# of its own. A municipality split across Wahlkreise counts in the one where it
+# in that Wahlkreis. (Until the review of PR #15 the county was excluded in every
+# Wahlkreis, which overloaded Wahlkreise 290 and 294 in Sachsen-Anhalt 1994.)
+# A municipality split across Wahlkreise counts in the one where it
 # has most eligible voters.
 #
 # `raw`: ballot-district rows with columns ags, A and the Wahlkreis and
@@ -20,19 +22,44 @@
 # "999"; it still ends in 999 and keeps the state's county code "xx000"), and
 # `map`, the pool of those codes and of their member municipalities. Every other
 # municipality keeps its county as pool.
-federal_wk_pools <- function(raw, wk, ba) {
+#
+# `fix` lists corrections found with the polling-card test (mail-in voters of a
+# pool divided by its members' A2 + A3, normally 0.8-1.05):
+#   board:   joint boards booked on the wrong county (columns county, wk, to);
+#            the boards and that county's members in the Wahlkreis move to `to`
+#   exclude: county-Wahlkreis cells whose postal votes are counted in mail-in
+#            districts of other municipalities of the county (columns county, wk)
+# `n_codes` in the result is the number of joint mail-in codes in the source.
+federal_wk_pools <- function(raw, wk, ba, fix = list()) {
+  n_codes <- length(unique(raw$ags[endsWith(raw$ags, "999")]))
+  moved <- data.frame(ags = character(), pool = character())
+  for (k in seq_len(NROW(fix$board))) {
+    f <- fix$board[k, ]
+    hit <- substr(raw$ags, 1, 5) == f$county & as.integer(raw[[wk]]) %in% f$wk
+    is_board <- hit & endsWith(raw$ags, "999")
+    has_own <- unique(raw$ags[raw[[ba]] == 5])
+    mem <- setdiff(unique(raw$ags[hit & !is_board]), has_own)
+    stopifnot(any(is_board), length(mem) > 0)
+    raw$ags[is_board] <- paste0(f$to, "999")
+    moved <- rbind(moved, data.frame(ags = mem, pool = f$to))
+  }
+  stopifnot(!anyDuplicated(moved$ags))
   ags <- raw$ags
   is999 <- endsWith(ags, "999")
   state_pool <- is999 & substr(ags, 3, 5) == "000"
   wk_id <- paste0(substr(ags, 1, 2), "W", raw[[wk]])
-  county_pools <- unique(substr(ags[is999 & !state_pool], 1, 5))
+  # county-Wahlkreis cells with a joint board of their own
+  cell <- paste(substr(ags, 1, 5), as.integer(raw[[wk]]))
+  county_cells <- unique(cell[is999 & !state_pool])
+  excluded <- if (is.null(fix$exclude)) character() else paste(fix$exclude$county, fix$exclude$wk)
+  stopifnot(all(excluded %in% cell))
   pools <- unique(wk_id[state_pool])
 
-  m <- data.table::data.table(ags = ags, wk_id = wk_id, A = raw$A, own = raw[[ba]] == 5)[!is999]
-  m <- m[, .(A = sum(A), own = any(own)), by = .(ags, wk_id)]
+  m <- data.table::data.table(ags = ags, wk_id = wk_id, cell = cell, A = raw$A, own = raw[[ba]] == 5)[!is999]
+  m <- m[, .(A = sum(A), own = any(own)), by = .(ags, wk_id, cell)]
   m[, own := any(own), by = ags]
   m <- m[order(ags, -A)][!duplicated(ags)]
-  m <- m[!own & !substr(ags, 1, 5) %in% county_pools & wk_id %in% pools]
+  m <- m[!own & !cell %in% c(county_cells, excluded) & !ags %in% moved$ags & wk_id %in% pools]
   if (!all(pools %in% m$wk_id)) {
     stop("federal_wk_pools: no member municipality for ",
          paste(setdiff(pools, m$wk_id), collapse = ", "))
@@ -40,10 +67,10 @@ federal_wk_pools <- function(raw, wk, ba) {
 
   raw$ags[state_pool] <- paste0(substr(ags[state_pool], 1, 5), "W", raw[[wk]][state_pool], "999")
   map <- unique(data.frame(ags = raw$ags[state_pool], pool = wk_id[state_pool]))
-  map <- rbind(map, data.frame(ags = m$ags, pool = m$wk_id))
+  map <- rbind(map, data.frame(ags = m$ags, pool = m$wk_id), moved)
   message(sprintf("State-level joint mail-in districts: %d Wahlkreis pools, %d valid-vote rows, %d member municipalities",
                   length(pools), sum(state_pool), nrow(m)))
-  list(raw = raw, map = map)
+  list(raw = raw, map = map, n_codes = n_codes)
 }
 
 # 2002: a joint board whose municipalities belong to different

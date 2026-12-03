@@ -568,7 +568,19 @@ df94 <- fread("data/federal_elections/municipality_level/raw/BTW94/BTW94_Zweitst
   ) 
 
 # State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
-pools94 <- federal_wk_pools(df94, wk = "Wahlkreis", ba = "Bezirksart")
+# Corrections from the polling-card test (PR #15): the two boards of Wahlkreis
+# 295 booked on 15352 (1,974 voters, 41 polling cards there) are those of 15260
+# (0.59 alone, 0.96 together). In Wahlkreis 283, 15370 (0.77) and 15363 (1.06)
+# are pooled (0.94). In Wahlkreis 312 most postal votes of 14083 and 14089 are
+# counted in other municipalities' own mail-in districts (14083120: 3,829 mail-in
+# voters, 1,331 polling cards), so the state-level boards go to 14075 (0.97).
+pools94 <- federal_wk_pools(
+  df94, wk = "Wahlkreis", ba = "Bezirksart",
+  fix = list(
+    board = data.frame(county = c("15352", "15370"), wk = c(295, 283), to = c("15260", "15363")),
+    exclude = data.frame(county = c("14083", "14089"), wk = 312)
+  )
+)
 df94 <- pools94$raw
 
 # also read leitband
@@ -612,7 +624,7 @@ mailin94 <- df94 |> filter(str_ends(ags, "999"))
 # 115 combined mail-in districts
 # store in mailin_df
 # count each state-level code once, as before the Wahlkreis split (federal_wk_pools())
-mailin_df[5,2] <- n_distinct(paste0(substr(mailin94$ags, 1, 5), "999"))
+mailin_df[5,2] <- pools94$n_codes
 
 
 # Load population data
@@ -700,7 +712,7 @@ df94_long <- df94 |>
       ags_value
     )
   )
-df94_long <- apply_mailin_raking(df94_long, pool = c("pool"))
+df94_long <- apply_mailin_raking(df94_long, pool = c("pool"), exact_default = TRUE)
 # works!
 
 # Bring back to wide format
@@ -870,7 +882,7 @@ df98_long <- df98 |>
       ags_value
     )
   )
-df98_long <- apply_mailin_raking(df98_long, pool = c("pool"))
+df98_long <- apply_mailin_raking(df98_long, pool = c("pool"), exact_default = TRUE)
 # works!
 
 # Bring back to wide format
@@ -1076,7 +1088,7 @@ df02_long <- df02 |>
       ags_value
     )
   )
-df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"))
+df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"), exact_default = TRUE)
 # # Inspect
 # inspect <- df02_long |> filter(county == "01053")
 # # works!

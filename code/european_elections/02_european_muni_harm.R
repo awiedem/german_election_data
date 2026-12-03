@@ -43,7 +43,8 @@ party_cols <- sort(setdiff(
   c("ags", "county", "state", "state_name", "election_year", "election_date",
     "eligible_voters", "number_voters", "valid_votes", "invalid_votes",
     "voters_wo_sperrvermerk", "voters_w_sperrvermerk", "voters_par24_2",
-    "voters_w_wahlschein", "turnout", "flag_turnout_above_1", "flag_pooled")
+    "voters_w_wahlschein", "turnout", "flag_turnout_above_1", "flag_pooled",
+    "flag_low_polling_cards")
 ))
 
 all_numeric_cols <- c(
@@ -80,6 +81,7 @@ df <- df |>
     election_date = first(election_date),
     across(all_of(all_numeric_cols), ~ if (all(is.na(.x))) NA_real_ else sum(.x, na.rm = TRUE)),
     flag_pooled = max(flag_pooled),
+    flag_low_polling_cards = max(flag_low_polling_cards),
     .groups = "drop"
   )
 
@@ -308,6 +310,7 @@ df_harm <- df_ok |>
     ),
     flag_unsuccessful_naive_merge = gerda_flag_max(flag_unsuccessful_naive_merge, pop_cw),
     flag_pooled = gerda_flag_max(flag_pooled, pop_cw),
+    flag_low_polling_cards = gerda_flag_max(flag_low_polling_cards, pop_cw),
     n_predecessors = n(),
     .groups = "drop"
   )
@@ -373,6 +376,7 @@ df_harm <- df_harm |>
     flag_turnout_above_1,
     flag_unsuccessful_naive_merge,
     flag_pooled,
+    flag_low_polling_cards,
     flag_aggregated,
     n_predecessors
   ) |>

@@ -3,6 +3,8 @@
 #    federal_muni_unharm (and _raked) against the ballot-district files. Before
 #    the fix the joint mail-in districts booked on the state (1994, 1998) or
 #    across Verbandsgemeinden (2002) were dropped: up to -8% in Brandenburg.
+# 1b. Polling-card test of the 1994 and 1998 pools: mail-in voters of a pool
+#    divided by the polling-card holders (A2 + A3) of its members.
 # 2. European 2024 pseudo-district test of the allocation rules: municipalities
 #    with their own Briefwahl are pooled per county as if they shared a mail-in
 #    board, and their known mail-in votes are re-allocated by each rule.
@@ -16,47 +18,87 @@ source("code/shared/mailin_raking.R")
 fin <- "data/federal_elections/municipality_level/final"
 
 # --- 1. Federal state totals against the raw files ----------------------------
-raw_spec <- list(
-  `1994` = list(file = "BTW94/BTW94_Zweitstimmen_Wahlbezirke.txt", land = "Land",
-                parties = c(CDU = "cdu", SPD = "spd", PDS = "linke_pds")),
-  `1998` = list(file = "BTW98/BTW98_Zweitstimmen_Wahlbezirke.txt", land = "Land",
-                parties = c(CDU = "cdu", SPD = "spd", PDS = "linke_pds")),
-  `2002` = list(file = "BTW02/BTW02_Zweitstimmen_Wahlbezirke.txt", land = "L",
-                parties = c(CDU = "cdu", SPD = "spd", PDS = "linke_pds"))
-)
+raw_dir <- "data/federal_elections/municipality_level/raw"
+raw_files <- c(`1994` = "BTW94/BTW94_Zweitstimmen_Wahlbezirke.txt",
+               `1998` = "BTW98/BTW98_Zweitstimmen_Wahlbezirke.txt",
+               `2002` = "BTW02/BTW02_Zweitstimmen_Wahlbezirke.txt")
+# main parties: column in the final files -> candidate columns in the raw files
+main_parties <- list(cdu = "CDU", csu = "CSU", spd = "SPD", fdp = "FDP",
+                     gruene = c("GRÜNE", "GR\xdcNE"), linke_pds = "PDS", rep = "REP")
+read_raw <- function(y) {
+  d <- fread(file.path(raw_dir, raw_files[[y]]), encoding = "Latin-1")
+  land <- intersect(c("Land", "L"), names(d))[1]
+  # header is Latin-1 ("gültige"/"gültig"); match it loosely
+  valid_col <- grep("^g.+ltige?$", names(d), value = TRUE)
+  stopifnot(length(valid_col) == 1)
+  r <- data.table(state = sprintf("%02d", as.integer(d[[land]])), valid = d[[valid_col]])
+  for (p in names(main_parties)) {
+    col <- if (p == "gruene") grep("^GR.+NE$", names(d), value = TRUE)
+           else grep(paste0("^", main_parties[[p]][1], "$"), names(d), value = TRUE, ignore.case = TRUE)
+    stopifnot(length(col) == 1)
+    r[[p]] <- d[[col]]
+  }
+  melt(r[, lapply(.SD, sum), by = state], id.vars = "state", value.name = "raw", variable.factor = FALSE)
+}
 fed <- rbindlist(lapply(c("", "_raked"), function(s) {
   f <- as.data.table(readRDS(file.path(fin, paste0("federal_muni_unharm", s, ".rds"))))
-  rbindlist(lapply(names(raw_spec), function(y) {
-    sp <- raw_spec[[y]]
-    d <- fread(file.path("data/federal_elections/municipality_level/raw", sp$file),
-               encoding = "Latin-1", colClasses = list(character = sp$land))
-    d[, state := sprintf("%02d", as.integer(get(sp$land)))]
-    # the valid-vote header is Latin-1 ("gültige"/"gültig"); match it loosely
-    valid_col <- grep("^g.+ltige?$", names(d), value = TRUE)
-    stopifnot(length(valid_col) == 1)
-    setnames(d, valid_col, "valid_votes_raw")
-    r <- d[, c(list(valid = sum(valid_votes_raw)), lapply(.SD, sum)), by = state, .SDcols = names(sp$parties)]
-    o <- f[election_year == as.integer(y),
-           c(list(valid = sum(valid_votes)),
-             # party shares in federal_muni_unharm are shares of number_voters
-             lapply(.SD, function(x) sum(x * number_voters, na.rm = TRUE))),
-           by = .(state = substr(ags, 1, 2)), .SDcols = unname(sp$parties)]
-    setnames(r, names(sp$parties), paste0(unname(sp$parties), "_raw"))
-    setnames(o, unname(sp$parties), paste0(unname(sp$parties), "_out"))
-    m <- merge(r, o, by = "state", suffixes = c("_raw", "_out"))
-    data.table(file = paste0("federal_muni_unharm", s), year = y, state = m$state,
-               valid_gap_pct = round(100 * (m$valid_out / m$valid_raw - 1), 3),
-               max_party_gap_pct = round(100 * apply(abs(
-                 as.matrix(m[, paste0(unname(sp$parties), "_out"), with = FALSE]) /
-                   as.matrix(m[, paste0(unname(sp$parties), "_raw"), with = FALSE]) - 1), 1, max, na.rm = TRUE), 3))
+  rbindlist(lapply(names(raw_files), function(y) {
+    o <- f[election_year == as.integer(y)]
+    # party shares in federal_muni_unharm are shares of number_voters
+    o <- o[, c(list(valid = sum(valid_votes)),
+               lapply(.SD, function(x) sum(x * number_voters, na.rm = TRUE))),
+           by = .(state = substr(ags, 1, 2)), .SDcols = names(main_parties)]
+    o <- melt(o, id.vars = "state", value.name = "out", variable.factor = FALSE)
+    # full join: a state or party missing on either side is an error
+    m <- merge(read_raw(y), o, by = c("state", "variable"), all = TRUE)
+    stopifnot(!anyNA(m$raw), !anyNA(m$out), uniqueN(m$state) == 16)
+    m[, `:=`(file = paste0("federal_muni_unharm", s), year = y,
+             gap = out - raw, gap_pct = 100 * (out / raw - 1))]
   }))
 }))
-print(fed[state >= "12" | abs(valid_gap_pct) > 0.01 | max_party_gap_pct > 0.05], nrows = 200)
-# Party totals are checked for the East German states only: Schleswig-Holstein
-# and Rheinland-Pfalz miss CDU/SPD/PDS totals by 0.3-1.3% in 1994-2002 in
-# releases before this fix too, for reasons unrelated to mail-in allocation.
-stopifnot(all(abs(fed$valid_gap_pct) < 0.05),
-          all(abs(fed[state >= "12", max_party_gap_pct]) < 0.05))
+stopifnot(all(fed[raw == 0, abs(out) < 0.5]))
+fed <- fed[raw > 0]
+cat("Largest gap per file, year and variable (%)\n")
+print(dcast(fed[, .(g = round(max(abs(gap_pct)), 3)), by = .(file, year, variable)], file + year ~ variable, value.var = "g"))
+print(fed[order(-abs(gap_pct))][1:10])
+# Valid votes and the large parties tightly; small parties (under 50,000 votes in
+# the state) with a looser limit.
+stopifnot(all(abs(fed[variable == "valid", gap_pct]) < 0.05),
+          all(abs(fed[variable != "valid" & raw >= 50000, gap_pct]) < 0.05),
+          all(abs(fed[variable != "valid" & raw < 50000, gap_pct]) < 0.25))
+
+# --- 1b. Polling-card test of the 1994 and 1998 pools --------------------------
+# Mail-in voters of a pool divided by its members' polling-card holders (A2 + A3).
+# Too low: members whose postal votes are counted elsewhere. Too high: members
+# missing. Uses the pools of 01_federal_muni_unharm.R through the same function.
+source("code/shared/federal_mailin_pools.R")
+src <- readLines("code/federal_elections/municipality_level/01_federal_muni_unharm.R")
+pool_call <- function(y) {
+  i <- grep(paste0("^pools", y, " <- federal_wk_pools"), src)
+  e <- parse(text = src[i:(i + 12)], n = 1)[[1]]
+  e[[3]]
+}
+ratios <- rbindlist(lapply(c("94", "98"), function(y) {
+  d <- fread(file.path(raw_dir, raw_files[[paste0("19", y)]]), encoding = "Latin-1")
+  d[, ags := sprintf("%02d%d%02d%03d", as.integer(Land), as.integer(RB), as.integer(Kreis), as.integer(Gemeinde))]
+  e <- pool_call(y)
+  pools <- eval(e, setNames(list(as.data.frame(d)), paste0("df", y)))
+  r <- as.data.table(pools$raw)
+  r[, own := any(Bezirksart == 5), by = ags]
+  r[, pool := pools$map$pool[match(ags, pools$map$ags)]]
+  r[is.na(pool), pool := substr(ags, 1, 5)]
+  q <- r[, .(voters = sum(B[endsWith(ags, "999")]),
+             cards = sum((A2 + A3)[!own & !endsWith(ags, "999")])), by = pool]
+  q[voters > 0, .(year = paste0("19", y), pool, voters, cards, ratio = round(voters / cards, 2))]
+}))
+cat("\nPolling-card test (East German pools outside 0.85-1.02)\n")
+print(ratios[substr(pool, 1, 2) >= "12" & !data.table::between(ratio, 0.85, 1.02)])
+print(ratios[, .(pools = .N, min = min(ratio), max = max(ratio)), by = .(year, state_wk = substr(pool, 3, 3) == "W")])
+# Tested: the Wahlkreis pools and Sachsen-Anhalt 1994. The other county pools are
+# not touched here; those printed above (Thüringen 1994, Sachsen 1998) are off in
+# earlier releases too.
+tested <- ratios[substr(pool, 3, 3) == "W" | (year == "1994" & substr(pool, 1, 2) == "15")]
+stopifnot(nrow(tested) > 49, all(tested$ratio > 0.80), all(tested$ratio < 1.02))
 
 # --- 2. European 2024 pseudo-district test ------------------------------------
 d <- fread("data/european_elections/raw/ew24_wbz/ew24_wbz_ergebnisse.csv", sep = ";",
@@ -104,7 +146,11 @@ for (f in c("european_muni_unharm", "european_muni_harm")) {
   r <- as.data.table(readRDS(file.path("data/european_elections/final", paste0(f, "_raked.rds"))))
   stopifnot(nrow(p) == nrow(r), identical(names(p), names(r)))
   key <- intersect(c("ags", "election_year"), names(p))
+  stopifnot(length(key) == 2, !anyDuplicated(p, by = key), !anyDuplicated(r, by = key))
   setkeyv(p, key); setkeyv(r, key)
+  # same rows, and no NA that the default file does not have
+  stopifnot(identical(p[, ..key], r[, ..key]),
+            all(sapply(names(p), function(v) identical(is.na(p[[v]]), is.na(r[[v]])))))
   for (v in c("eligible_voters", "number_voters", "valid_votes", "turnout")) {
     stopifnot(isTRUE(all.equal(p[[v]], r[[v]])))
   }
