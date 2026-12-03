@@ -45,6 +45,13 @@ cw <- fread("data/crosswalks/final/ags_crosswalks.csv") |>
     ags_21 = pad_zero_conditional(as.character(ags_21), 7)
   )
 
+# 1980-1987: BBSR's crosswalks start in 1990. The three West German elections of
+# the 1980s use the 1990 rows of their codes, with the code changes pinned in
+# data/federal_elections/municipality_level/metadata/pre1990_code_changes.csv
+# (GitHub issue #13; see code/shared/federal_pre1990.R).
+source("code/shared/federal_pre1990.R")
+cw <- bind_rows(cw, gerda_pre1990_crosswalk(cw))
+
 # how many ags_21 for each year?
 cw |>
   distinct(ags_21, year) |>
@@ -71,8 +78,9 @@ df <- gerda_read_election_source(paste0("data/federal_elections/municipality_lev
   # drop ags_name/state_name from unharm to avoid conflict with crosswalk's ags_name;
   # these are re-added at the end from the 2021 crosswalk
   dplyr::select(-any_of(c("ags_name", "state_name"))) |>
-  # dplyr::filter years before 1990: no crosswalks available
-  dplyr::filter(election_year >= 1990) |>
+  # two Kreis rows of 1980 and 1983 with eligible voters but no voters belong
+  # to no Gemeinde
+  gerda_pre1990_drop() |>
   arrange(ags, election_year)
 
 table(df$election_year)
@@ -284,10 +292,11 @@ if (nrow(w_chk_pre) > 0) {
 stopifnot(sum(w_chk_pre$votes_at_risk) < 0.5)
 cat("[OK] no pre-2021 source row fabricates or loses votes via crosswalk weights\n")
 
-# Flag the cases where we had to change the ags
+# Flag the cases where we had to change the ags (1980-1987: the pinned code changes)
 df_cw <- df_cw |>
   mutate(
-    flag_unsuccessful_naive_merge = ifelse(id %in% not_merged_naive$id, 1, 0)
+    flag_unsuccessful_naive_merge = ifelse(
+      id %in% not_merged_naive$id | id %in% gerda_pre1990_changed_ids(), 1, 0)
   )
 
 table(df_cw$flag_unsuccessful_naive_merge, useNA = "ifany")
@@ -489,6 +498,9 @@ df25 <- df %>% # one row per 2025 AGS, votes already in counts
   left_join(cw_25_to_21, by = c("ags" = "ags_25")) %>%
   mutate(
     ags_21 = as.character(ags_21),
+    # the 2025 -> 2021 chain has no fallback: an unmatched 2025 code stops the
+    # script below
+    flag_unsuccessful_naive_merge = 0
   ) %>%
   rename(
     pop_cw = pop_w_25_21,
@@ -554,6 +566,9 @@ votes <- df_cw |>
     flag_pooled = gerda_flag_max(flag_pooled, pop_cw),
     unique_mailin = gerda_flag_max(unique_mailin, pop_cw),
     unique_multi_mailin = gerda_flag_max(unique_multi_mailin, pop_cw),
+    # 1 if any source row that contributes to the 2021 unit needed a fallback
+    # (dropped here until 2026-12, so the column was NA in every year but 2021)
+    flag_unsuccessful_naive_merge = gerda_flag_max(flag_unsuccessful_naive_merge, pop_cw),
     across(
       # unique_mailin sits inside this range and would be summed over the max() above
       c(eligible_voters_orig:far_left_w_linke, -unique_mailin),
@@ -584,7 +599,9 @@ area_pop <- df_cw |>
   # Round
   mutate(
     area = round(area, digits = 2),
-    population = round(population, digits = 1)
+    population = round(population, digits = 1),
+    # no covariates before 1990 (the na.rm sums above would publish 0)
+    across(c(area, population), ~ ifelse(election_year < 1990, NA_real_, .x))
   ) |>
   ungroup()
 
@@ -1013,7 +1030,8 @@ cat("[OK] (ags, election_year) is unique\n")
 # ags remaps above, so Sachsen-Anhalt reconciles exactly here even though it
 # gains Wolmersdorf's 63 votes relative to the raw unharmonised file.
 # From 1994 on no such transfer remains, so every state-year there is held to
-# the national tolerance.
+# the national tolerance; so are 1980-1987, when no West German territory changed
+# Land.
 # A state that silently vanished from the output would show here as -100 %, and
 # one that absorbed another's rows as a large positive: this check fails on the
 # mis-padding defect independently of the identifier check above.
@@ -1066,6 +1084,36 @@ nat <- dplyr::full_join(
 print(as.data.frame(nat))
 stopifnot(nrow(nat) > 0, all(is.finite(nat$pct)), max(abs(nat$pct)) < 0.01)
 cat("[OK] national valid_votes reconcile to the unharmonised file in every year\n")
+
+# Hard stop: flag_unsuccessful_naive_merge reaches every harmonised row --------
+# (1) 0/1 in every row. (2) Every source row that the rules above moved to
+# another code or crosswalk year is flagged. (3) Recomputed from the source
+# rows, a unit is flagged iff a flagged source row gives it a positive weight.
+stopifnot(all(df_harm$flag_unsuccessful_naive_merge %in% c(0, 1)))
+flag_remapped <- df_cw |>
+  dplyr::filter(election_year < 2021, year_cw != election_year | ags != substr(id, 1, 8))
+stopifnot(nrow(flag_remapped) > 0, all(flag_remapped$flag_unsuccessful_naive_merge == 1))
+flag_expected <- df_cw |>
+  dplyr::filter(election_year < 2021) |>
+  dplyr::select(ags_21, election_year, pop_cw, flag_unsuccessful_naive_merge) |>
+  dplyr::mutate(ags_21 = as.character(ags_21)) |>
+  bind_rows(df25 |>
+    dplyr::select(ags_21, election_year, pop_cw, flag_unsuccessful_naive_merge) |>
+    dplyr::mutate(ags_21 = as.character(ags_21))) |>
+  dplyr::mutate(ags = pad_zero_conditional(ags_21, 7)) |>
+  group_by(ags, election_year) |>
+  summarise(flag_expected = as.numeric(any(flag_unsuccessful_naive_merge == 1 & pop_cw > 0, na.rm = TRUE)),
+            .groups = "drop")
+flag_chk <- df_harm |>
+  dplyr::filter(election_year != 2021) |>
+  dplyr::select(ags, election_year, flag_unsuccessful_naive_merge) |>
+  dplyr::full_join(flag_expected, by = c("ags", "election_year")) |>
+  dplyr::filter(is.na(flag_unsuccessful_naive_merge) | is.na(flag_expected) |
+                  flag_unsuccessful_naive_merge != flag_expected)
+if (nrow(flag_chk) > 0) print(as.data.frame(flag_chk), max = 200)
+stopifnot(nrow(flag_chk) == 0)
+print(table(df_harm$election_year, df_harm$flag_unsuccessful_naive_merge))
+cat("[OK] flag_unsuccessful_naive_merge is 0/1 in every row and matches its source rows\n")
 
 
 # Save --------------------------------------------------------------------

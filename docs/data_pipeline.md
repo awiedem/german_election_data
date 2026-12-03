@@ -209,7 +209,7 @@ This is the most technically complex part of the entire repository. Joint mail-i
 
 1. **Convert vote shares back to counts:** `across(cdu:far_left_w_linke, ~ .x * number_voters)` — this is necessary because harmonization aggregates raw counts, not proportions.
 
-2. **Merge with crosswalks:** `left_join_check_obs(cw, by = c("ags", "election_year" = "year"))` using `ags_crosswalks.csv`.
+2. **Merge with crosswalks:** `left_join_check_obs(cw, by = c("ags", "election_year" = "year"))` using `ags_crosswalks.csv`. The crosswalks start in 1990, so the 1980, 1983 and 1987 elections use the 1990 rows of their codes (`code/shared/federal_pre1990.R`). The few codes that changed before 1990 are pinned in `data/federal_elections/municipality_level/metadata/pre1990_code_changes.csv`: two Gemeinden absorbed by a neighbour; eight Gemeinden divided before 1990 (seven lost territory to a re-established Gemeinde, and Wieslautern was dissolved), whose results are split by the 1990 population of the successors; and two Kreis rows without voters, which are dropped.
 
 3. **Handle unsuccessful merges** — municipalities whose AGS changed between the election year and the crosswalk reference year. Three-step fallback:
    - If election year is 1990: try crosswalk year 1991

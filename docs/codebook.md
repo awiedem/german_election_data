@@ -171,10 +171,18 @@ their votes distributed across successors by population weight.
 | `emp_cw`                        | numeric | Employment-based crosswalk weight.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `weights`                       | numeric | The weight actually applied to this row during aggregation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `n_predecessors`                | integer | Number of source municipalities merged into this target boundary.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `flag_unsuccessful_naive_merge` | int/num | 1 where the direct crosswalk merge failed and the row was resolved by a fallback (previous-year code, identity mapping, or a manual correction). Not an error marker — a record of how the row was matched.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `flag_unsuccessful_naive_merge` | int/num | 1 where the direct crosswalk merge failed and the row was resolved by a fallback (previous-year code, identity mapping, or a manual correction). In harmonized files it is 1 when any source row that feeds the unit was matched this way. Not an error marker — a record of how the row was matched.                                                                                                                                                                                                                                                                                                           |
 | `flag_aggregated`               | integer | 1 where the row is the result of merging several predecessor municipalities.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `flag_partial_coverage`         | integer | County-council harmonized output (`_muni` and `_cty`). 1 where the source covers less than 99 % of the 2021 unit’s population, so the row’s **counts** describe only part of it — turnout and vote shares remain valid for the part that voted. `NA` means not assessed. Set on the six 2021 Saxon counties overlapping the four 1994 Kreise whose Kreistagswahl the Sächsisches Verfassungsgericht annulled, and on 25 municipality-years: 23 in Rheinland-Pfalz, whose source is already reported on 2025 boundaries, plus Leipzig 1999 and one Sachsen-Anhalt 2004 row that genuinely cover only a fragment. |
 | `area`, `population`            | numeric | Area (km²) and population (in thousands) of the municipality, from official Gemeindeverzeichnis registers, carried through the crosswalk. Elections later than the file’s last covariate year take that year’s values (`flag_covars_carried_forward`). Population changes base at the Zensus 2022; see the covariates section. |
+
+**`flag_unsuccessful_naive_merge` after 2020.** `ags_crosswalks` ends
+in 2020, so the state and county-council files match recent elections
+through a fallback year, and almost all of their rows carry 1: every row
+of 2021–2024 in `state_harm_21` (2023–2024 in `state_harm_23`), nearly
+every row of 2026 in all three state files, every row from 2021 in
+`county_elec_harm_21_muni`, and part of `county_elec_harm_21_cty`. For
+these elections the flag does not single out individual rows.
 
 The method used to harmonize votes differs by pipeline and is
 deliberate: federal, state, county and European results convert shares
@@ -244,9 +252,34 @@ original GERDA convention; the Wahlkreis files use `valid_votes`.
 
 `federal_muni_raw` (160,313 x 145) is the ingested source data before
 standardization. `federal_muni_unharm` (152,018 x 142) is standardized
-on each year’s own boundaries. `federal_muni_harm_21` (107,875 x 151)
-and `federal_muni_harm_25` (107,515 x 149) are harmonized to 2021 and
-2025 boundaries and start in 1990.
+on each year’s own boundaries. `federal_muni_harm_21` (133,003 x 151)
+and `federal_muni_harm_25` (132,631 x 149) are harmonized to 2021 and
+2025 boundaries and start in 1980; until 1987 they cover West Germany only.
+
+**1980–1987 (harmonized files).** BBSR’s crosswalks start in 1990, so the
+three West German elections of the 1980s use the 1990 crosswalk rows of their
+codes (GitHub issue #13). The few codes that changed before 1990 are pinned,
+with sources, in
+`data/federal_elections/municipality_level/metadata/pre1990_code_changes.csv`.
+Schwienhusen (1980) and Ebenhausen (1980, 1983) are counted with the Gemeinden
+that absorbed them. Eight Gemeinden were divided before 1990: seven lost
+territory to a re-established Gemeinde (Bous and Ensdorf, for example, left
+Schwalbach in 1982), and Wieslautern was dissolved in 1989. Their results are
+split among the successors by 1990 population, so in the years before the split
+the successors show the same party proportions, up to rounding. The units that take in a pinned
+change have `flag_unsuccessful_naive_merge` = 1. Two Kreis rows that list eligible
+voters but no voters (1980, 1983) are left out. Area and population are `NA`
+before 1990. Amt Neuhaus, East German until 1990, has no row before 1990.
+
+**Low turnout in Böllen and Neuenweg, 1980.** Böllen (08336010) and
+Neuenweg (08336060), both in Landkreis Lörrach, had a turnout of 31 %
+(24 of 78 eligible voters) and 22 % (63 of 287) at the 1980
+Bundestagswahl, against 73 % and 64 % at the Landtagswahl of March 1980
+and 73 % or more in 1983 and 1987. These are the source’s figures, and
+the Statistisches Landesamt Baden-Württemberg prints the same counts
+(*Statistik von Baden-Württemberg*, Band 290, Heft 2, pp. 244 and 248).
+The cause is not documented. Neuenweg is now part of Kleines Wiesental,
+whose harmonized 1980 turnout (69.8 %) it lowers.
 
 Shared blocks apply: identifiers, turnout, party columns (111–125 party
 columns depending on file), harmonization, flags.
@@ -1474,7 +1507,8 @@ with `flag_covars_carried_forward` = 1:
 
 The 2024 values are BBSR’s of 31.12.2024. Files on 2021 boundaries map them back
 by 2021 population. Pre-1990 Rheinland-Pfalz rows in `municipal_harm_25` also take
-them, without the flag.
+them, without the flag. The 1980–1987 rows of `federal_muni_harm_21` and
+`federal_muni_harm_25` have no area or population (`NA`).
 
 <div>
 

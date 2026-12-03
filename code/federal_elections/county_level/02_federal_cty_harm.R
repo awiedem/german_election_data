@@ -209,6 +209,9 @@ votes <- df_cw |>
   filter(year < 2021) |>
   group_by(county_code_21, election_year) |>
   summarise(
+    # 1 if any source row that contributes to the 2021 county needed a fallback
+    # (dropped here until 2026-12, so the column was NA before 2021)
+    flag_unsuccessful_naive_merge = gerda_flag_max(flag_unsuccessful_naive_merge, pop_cw),
     across(
       eligible_voters:far_left_w_linke,
       ~ sum(.x * pop_cw, na.rm = TRUE)
@@ -397,6 +400,33 @@ inspect <- df_harm %>%
 # state_harm_* (BBSR's last year is 31.12.2024).
 df_harm <- df_harm |>
   mutate(flag_covars_carried_forward = as.integer(election_year > 2024))
+
+# Hard stop: flag_unsuccessful_naive_merge reaches every harmonised row --------
+# (1) 0/1 in every row. (2) Every source row that the rules above moved to
+# another code or crosswalk year (incl. Berlin districts -> 11000) is flagged.
+# (3) Recomputed from the source rows, a county is flagged iff a flagged source
+# row gives it a positive weight.
+stopifnot(all(df_harm$flag_unsuccessful_naive_merge %in% c(0, 1)))
+flag_remapped <- df_cw |>
+  filter(election_year < 2021, year_cw != election_year | ags != substr(id, 1, 5))
+stopifnot(nrow(flag_remapped) > 0, all(flag_remapped$flag_unsuccessful_naive_merge == 1))
+flag_expected <- df_cw |>
+  filter(election_year < 2021) |>
+  transmute(county_code = pad_zero_conditional(as.character(county_code_21), 4),
+            election_year, pop_cw, flag_unsuccessful_naive_merge) |>
+  group_by(county_code, election_year) |>
+  summarise(flag_expected = as.numeric(any(flag_unsuccessful_naive_merge == 1 & pop_cw > 0, na.rm = TRUE)),
+            .groups = "drop")
+flag_chk <- df_harm |>
+  filter(election_year < 2021) |>
+  select(county_code, election_year, flag_unsuccessful_naive_merge) |>
+  full_join(flag_expected, by = c("county_code", "election_year")) |>
+  filter(is.na(flag_unsuccessful_naive_merge) | is.na(flag_expected) |
+           flag_unsuccessful_naive_merge != flag_expected)
+if (nrow(flag_chk) > 0) print(as.data.frame(flag_chk), max = 200)
+stopifnot(nrow(flag_chk) == 0)
+print(table(df_harm$election_year, df_harm$flag_unsuccessful_naive_merge))
+cat("[OK] flag_unsuccessful_naive_merge is 0/1 in every row and matches its source rows\n")
 
 ## Save this now:
 

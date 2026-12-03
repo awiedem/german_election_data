@@ -48,7 +48,7 @@ Files can also be downloaded directly from the `final/` folders in `data/`, for 
 
 | Election | Level | Unharmonized | Harmonized |
 |---|---|---|---|
-| Federal | Municipality | 1980–2025 | 1990–2025 (2021 and 2025 boundaries) |
+| Federal | Municipality | 1980–2025 | 1980–2025 (2021 and 2025 boundaries; West Germany only before 1990) |
 | Federal | County | 1953–2025 | 1990–2025 (2021) |
 | Federal | Constituency (Wahlkreis) | 2002–2025 | 2021 result on 2025 constituencies |
 | State | Municipality | 1946–2026 | 1990–2026 (2021, 2023 and 2025) |
