@@ -300,15 +300,39 @@ In a validation on municipalities with their own mail-in district,
 grouped into pseudo-districts, the raked rule lowers the mean absolute
 error of municipal vote shares by about 15–25% and removes most of the
 pull toward the district average (GitHub issue #10). Compared with the
-default files, party shares of members change by 0.14–0.27 percentage
-points on average in 1983–2017 and by 0.42 (2021) and 0.34 (2025);
+default files, party shares of members change by 0.15–0.28 percentage points on average in 1983–2017 and by 0.42 (2021) and 0.34 (2025);
 15–17% of municipalities change by more than 1 point in 2021 and 2025.
-`flag_total_votes_incongruent` is set for under 0.5% of rows instead of
-29–38%. Per-year results are in
+`flag_total_votes_incongruent` is set for under 0.5% of rows in both versions (29--38% in default files before December 2026). Per-year results are in
 `data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv`
 (`code/checks/checks_federal_mailin_raking.R`). The files are built by
 running the three federal municipality scripts with the environment
 variable `GERDA_MAILIN_METHOD=raked`.
+
+**Joint mail-in districts outside the county, 1994--2002.** Releases before
+December 2026 dropped the votes of joint mail-in districts that the source books
+where the county join cannot find their members (GitHub issue #12): valid votes
+were 3--8% too low in Brandenburg and Mecklenburg-Vorpommern and 1--4% too low in
+Sachsen, Sachsen-Anhalt and Thüringen in some of these years. In 1994 and 1998,
+Brandenburg, Mecklenburg-Vorpommern, Sachsen (1994), Sachsen-Anhalt (1994) and
+one Baden-Württemberg district book them on the state, one or more per
+Wahlkreis. They are now pooled per Wahlkreis and allocated to the Wahlkreis's
+municipalities that have no mail-in district of their own and whose county has
+no joint mail-in district in that Wahlkreis. Three 1994 corrections follow from
+comparing each pool's mail-in voters with its members' polling-card holders: the
+boards of Wahlkreis 295 booked on county 15352 belong to 15260, counties 15363
+and 15370 are pooled, and in Wahlkreis 312 counties 14083 and 14089 get nothing
+because most of their postal votes are counted in other municipalities'
+districts. In 2002, 186 joint boards serving several
+Verbandsgemeinden carry a VG code ending in 99 whose first two digits match
+their members' VG codes; they are now allocated to those members. State totals
+of valid votes and of the main parties now match the ballot-district files to
+within 0.05%, except for REP in two states in 2002 (0.08--0.17%, 2 to 5 votes;
+`code/checks/checks_mailin_issue12.R`). From December 2026 the default files round each member's
+party votes so that the pool's party totals are kept, in all years. Rounding each
+party on its own had cost small parties up to 6.6% of a state's votes (NPD,
+2021). State totals of seven main parties now match the raw files to within 0.22%
+in the default files, for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
+are shares of the Wahlkreis pool in 1994 and 1998 and of the VG board in 2002.
 
 **Gemeinden counted inside a neighbour (2021, 2025).** In these two
 elections the ballot-district statistics count some small Gemeinden
@@ -1091,6 +1115,7 @@ Shared blocks apply, with 71 party columns.
 | `voters_par24_2`                    | numeric | Voters registered under § 24(2) EuWO (A3) — Germans abroad.                                                                                                                                      |
 | `voters_w_wahlschein`               | numeric | Voters with a Wahlschein (absentee ballot certificate, B1).                                                                                                                                      |
 | `flag_turnout_above_1`              | integer | 1 where turnout exceeded 1 before capping (allocated mail-in voters can exceed a small municipality’s electorate).                                                                               |
+| `flag_low_polling_cards` | integer | 1 for a member of a joint mail-in district whose polling-card holders (A2 + A3) per eligible voter are under a quarter of the district's rate, so its allocated mail-in votes and turnout may be too low. In the harmonized file 1 if any predecessor is. |
 | `flag_aggregated`, `n_predecessors` | integer | Harmonization bookkeeping — see the shared block.                                                                                                                                                |
 | `flag_pooled`                       | integer | 2024: 1 for a Gemeinde the source counts inside a neighbour (`NA` counts and shares) and for the neighbour whose counts include it; 0 otherwise. In the harmonized file 1 if any predecessor is. |
 
@@ -1100,9 +1125,15 @@ are also 0. The pooled Gemeinden of 2024 (below) are the exception:
 their shares are `NA`.
 
 Berlin appears as 14 Bezirke rows per year in the unharmonized file and
-as a single row (AGS `11000000`) in the harmonized one. Mail-in votes
-from shared districts are allocated proportionally by eligible voters
-within each `(county, BWBez)` group. In Niedersachsen most of these are
+as a single row (AGS `11000000`) in the harmonized one. Mail-in votes from shared districts are allocated within each `(county, BWBez)`
+group by the municipality's share of the group's polling-card holders (A2 + A3),
+as in the federal data. Releases before December 2026 used eligible voters; in a
+test on 2024 municipalities with their own mail-in district, grouped into
+pseudo-districts, that put municipal valid votes off by 4.3% on average, against
+0.6% with polling cards (GitHub issue #12). A pool without any polling-card
+holders (1 of 912 in 2009) falls back to eligible voters. The change moves turnout in member
+municipalities by about 3 points on average and leaves turnout above 1 in 3
+municipality-years instead of 95. In Niedersachsen most of these are
 Samtgemeinde-level Briefwahl districts. Releases before September 2026
 dropped them, losing 48,000–163,000 valid votes per election
 (Niedersachsen turnout 2024: 61.5% instead of 64.1%), and also dropped
@@ -1139,6 +1170,21 @@ whole numbers. Allocated party votes are the municipality’s allocated
 valid votes split in the pool’s party proportions and are not rounded,
 so in municipalities that receive shared mail-in votes
 `share * valid_votes` is not a whole number.
+
+**Raked mail-in allocation (`_raked` files).** `european_muni_unharm_raked` and
+`european_muni_harm_raked` have the same rows and columns as the default files
+and differ only in how a shared mail-in district's party votes are split among
+its member municipalities. As in the federal `_raked` files, each member keeps
+its allocated valid votes, and its party votes are fitted by iterative
+proportional fitting to both its valid votes and the district's party votes,
+starting from its in-person party shares shrunk toward the district's with a
+weight of 300 votes. Party votes are not rounded. In the 2024 pseudo-district
+test, raking lowers the mean absolute error of main-party shares from 0.55 to
+0.41 percentage points. Compared with the default files, party shares of
+changed municipalities move by 0.10 (2009) to 0.26 (2024) points on average,
+and by more than 1 point in 5% (2009) to 15% (2024) of municipalities. Built by
+running both European scripts with `GERDA_MAILIN_METHOD=raked`; checks are in
+`code/checks/checks_mailin_issue12.R`.
 
 # Mayoral elections
 

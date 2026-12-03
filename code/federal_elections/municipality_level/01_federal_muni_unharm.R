@@ -18,6 +18,9 @@ conflict_prefer("filter", "dplyr")
 # Joint mail-in allocation: GERDA_MAILIN_METHOD = "proportional" (default) or
 # "raked" (writes federal_muni_unharm_raked). See code/shared/mailin_raking.R.
 source("code/shared/mailin_raking.R")
+# Joint mail-in districts booked above the county (1994-1998) or across
+# Verbandsgemeinden (2002); see code/shared/federal_mailin_pools.R
+source("code/shared/federal_mailin_pools.R")
 mailin_suffix <- gerda_mailin_suffix()
 
 # Create dataframe to store mail-in descriptives --------------------------
@@ -564,6 +567,22 @@ df94 <- fread("data/federal_elections/municipality_level/raw/BTW94/BTW94_Zweitst
     ags = paste0(Land, RB, Kreis, Gemeinde)
   ) 
 
+# State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
+# Corrections from the polling-card test (PR #15): the two boards of Wahlkreis
+# 295 booked on 15352 (1,974 voters, 41 polling cards there) are those of 15260
+# (0.59 alone, 0.96 together). In Wahlkreis 283, 15370 (0.77) and 15363 (1.06)
+# are pooled (0.94). In Wahlkreis 312 most postal votes of 14083 and 14089 are
+# counted in other municipalities' own mail-in districts (14083120: 3,829 mail-in
+# voters, 1,331 polling cards), so the state-level boards go to 14075 (0.97).
+pools94 <- federal_wk_pools(
+  df94, wk = "Wahlkreis", ba = "Bezirksart",
+  fix = list(
+    board = data.frame(county = c("15352", "15370"), wk = c(295, 283), to = c("15260", "15363")),
+    exclude = data.frame(county = c("14083", "14089"), wk = 312)
+  )
+)
+df94 <- pools94$raw
+
 # also read leitband
 leitband94 <- read_delim("data/federal_elections/municipality_level/raw/BTW94/BTW94_Leitband.txt",
                          delim = ";", 
@@ -604,7 +623,8 @@ df94 <- df94_bezirksarten |>
 mailin94 <- df94 |> filter(str_ends(ags, "999"))
 # 115 combined mail-in districts
 # store in mailin_df
-mailin_df[5,2] <- nrow(mailin94)
+# count each state-level code once, as before the Wahlkreis split (federal_wk_pools())
+mailin_df[5,2] <- pools94$n_codes
 
 
 # Load population data
@@ -635,8 +655,11 @@ df94 <- df94 |>
   left_join(pop94, by = "ags") |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
-  # calculate county population & area for ags with unique mailin
-  group_by(county, unique_mailin) |>
+  # mail-in pool: the county, or the state and Wahlkreis (federal_wk_pools())
+  left_join(pools94$map, by = "ags") |>
+  mutate(pool = coalesce(pool, county)) |>
+  # calculate pool population & area for ags with unique mailin
+  group_by(pool, unique_mailin) |>
   mutate(county_pop = sum(pop, na.rm = T),
          county_area = sum(area, na.rm = T),
          county_voters = sum(A, na.rm = T),
@@ -659,7 +682,7 @@ mailin94_long <- df94 |>
   rowwise() |>
   mutate(A = B) |>
   ungroup() |>
-  select(c(A:`STATT Partei`,county)) |>
+  select(c(A:`STATT Partei`,pool)) |>
   # pivot longer
   pivot_longer(
     cols = A:`STATT Partei`,
@@ -676,7 +699,7 @@ df94_long <- df94 |>
     names_to = "var",
     values_to = "ags_value"
   ) |>
-  left_join(mailin94_long, by = c("county", "var")) |>
+  left_join(mailin94_long, by = c("pool", "var")) |>
   rowwise() |>
   mutate(
     # weight multi mail-in values by eligible voters share
@@ -689,7 +712,7 @@ df94_long <- df94 |>
       ags_value
     )
   )
-df94_long <- apply_mailin_raking(df94_long, pool = c("county"))
+df94_long <- apply_mailin_raking(df94_long, pool = c("pool"))
 # works!
 
 # Bring back to wide format
@@ -703,7 +726,8 @@ df94 <- df94_long |>
     values_from = ags_value
   ) |>
   # remove multi mail-in ags
-  filter(!str_ends(ags, "999"))
+  filter(!str_ends(ags, "999")) |>
+  select(-pool)
 
 # Check duplicates
 dupl <- df94 |>
@@ -724,6 +748,10 @@ df98 <- fread("data/federal_elections/municipality_level/raw/BTW98/BTW98_Zweitst
     Gemeinde = pad_zero_conditional(Gemeinde, 2, "0"),
     ags = paste0(Land, RB, Kreis, Gemeinde)
   )
+
+# State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
+pools98 <- federal_wk_pools(df98, wk = "Wahlkreis", ba = "Bezirksart")
+df98 <- pools98$raw
 
 # also read leitband
 leitband98 <- read_delim("data/federal_elections/municipality_level/raw/BTW98/BTW98_Leitband.txt",
@@ -766,7 +794,8 @@ df98 <- df98_bezirksarten |>
 mailin98 <- df98 |> filter(str_ends(ags, "999"))
 # 115 combined mail-in districts
 # store in mailin_df
-mailin_df[6,2] <- nrow(mailin98)
+# count each state-level code once, as before the Wahlkreis split (federal_wk_pools())
+mailin_df[6,2] <- n_distinct(paste0(substr(mailin98$ags, 1, 5), "999"))
 
 # Load population data
 pop98 <- read_excel("data/covars_municipality/raw/municipality_sizes/31121998_Auszug_GV.xlsx", sheet = 2, col_types = "numeric") |>
@@ -796,8 +825,11 @@ df98 <- df98 |>
   left_join(pop98, by = "ags") |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
-  # calculate county population & area for ags with unique mailin
-  group_by(county, unique_mailin) |>
+  # mail-in pool: the county, or the state and Wahlkreis (federal_wk_pools())
+  left_join(pools98$map, by = "ags") |>
+  mutate(pool = coalesce(pool, county)) |>
+  # calculate pool population & area for ags with unique mailin
+  group_by(pool, unique_mailin) |>
   mutate(county_pop = sum(pop, na.rm = T),
          county_area = sum(area, na.rm = T),
          county_voters = sum(A, na.rm = T),
@@ -820,7 +852,7 @@ mailin98_long <- df98 |>
   rowwise() |>
   mutate(A = B) |>
   ungroup() |>
-  select(c(A:PSG,county)) |>
+  select(c(A:PSG,pool)) |>
   # pivot longer
   pivot_longer(
     cols = A:PSG,
@@ -837,7 +869,7 @@ df98_long <- df98 |>
     names_to = "var",
     values_to = "ags_value"
   ) |>
-  left_join(mailin98_long, by = c("county", "var")) |>
+  left_join(mailin98_long, by = c("pool", "var")) |>
   rowwise() |>
   mutate(
     # weight multi mail-in values by eligible voters share
@@ -850,7 +882,7 @@ df98_long <- df98 |>
       ags_value
     )
   )
-df98_long <- apply_mailin_raking(df98_long, pool = c("county"))
+df98_long <- apply_mailin_raking(df98_long, pool = c("pool"))
 # works!
 
 # Bring back to wide format
@@ -864,7 +896,8 @@ df98 <- df98_long |>
     values_from = ags_value
   ) |>
   # remove multi mail-in ags
-  filter(!str_ends(ags, "999"))
+  filter(!str_ends(ags, "999")) |>
+  select(-pool)
 
 # Check duplicates
 dupl <- df98 |>
@@ -949,6 +982,10 @@ df02 <- df02_vg_bezirksarten |>
   select(where(~ any(. != 0))) |>
   # variable for whether ags had unique mailin
   mutate(unique_mailin = ifelse(ags %in% ags_w_mailin02, 1, 0))
+
+# Joint boards across Verbandsgemeinden (VG "xx99"): members get the board's VG
+# code (issue #12)
+df02 <- federal_vg_cross_pools(df02)
 
 
 

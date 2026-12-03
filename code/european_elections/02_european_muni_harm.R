@@ -12,10 +12,16 @@ options(scipen = 999)
 pacman::p_load("tidyverse", "data.table", "haschaR")
 conflict_prefer("filter", "dplyr")
 
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "raked" reads and writes the
+# _raked files. See code/shared/mailin_raking.R.
+source("code/shared/mailin_raking.R")
+mailin_suffix <- gerda_mailin_suffix()
+if (mailin_suffix != "" && is.null(getOption("gerda.audit_dir"))) options(gerda.audit_dir = "data/data_checks/harmonization/raked")
+
 
 # --- 1. Read data -----------------------------------------------------------
 
-df <- gerda_read_election_source("data/european_elections/final/european_muni_unharm.rds") |>
+df <- gerda_read_election_source(paste0("data/european_elections/final/european_muni_unharm", mailin_suffix, ".rds")) |>
   as_tibble()
 
 cw <- fread("data/crosswalks/final/ags_crosswalks.csv") |>
@@ -37,7 +43,8 @@ party_cols <- sort(setdiff(
   c("ags", "county", "state", "state_name", "election_year", "election_date",
     "eligible_voters", "number_voters", "valid_votes", "invalid_votes",
     "voters_wo_sperrvermerk", "voters_w_sperrvermerk", "voters_par24_2",
-    "voters_w_wahlschein", "turnout", "flag_turnout_above_1", "flag_pooled")
+    "voters_w_wahlschein", "turnout", "flag_turnout_above_1", "flag_pooled",
+    "flag_low_polling_cards")
 ))
 
 all_numeric_cols <- c(
@@ -74,6 +81,7 @@ df <- df |>
     election_date = first(election_date),
     across(all_of(all_numeric_cols), ~ if (all(is.na(.x))) NA_real_ else sum(.x, na.rm = TRUE)),
     flag_pooled = max(flag_pooled),
+    flag_low_polling_cards = max(flag_low_polling_cards),
     .groups = "drop"
   )
 
@@ -302,6 +310,7 @@ df_harm <- df_ok |>
     ),
     flag_unsuccessful_naive_merge = gerda_flag_max(flag_unsuccessful_naive_merge, pop_cw),
     flag_pooled = gerda_flag_max(flag_pooled, pop_cw),
+    flag_low_polling_cards = gerda_flag_max(flag_low_polling_cards, pop_cw),
     n_predecessors = n(),
     .groups = "drop"
   )
@@ -367,6 +376,7 @@ df_harm <- df_harm |>
     flag_turnout_above_1,
     flag_unsuccessful_naive_merge,
     flag_pooled,
+    flag_low_polling_cards,
     flag_aggregated,
     n_predecessors
   ) |>
@@ -374,8 +384,8 @@ df_harm <- df_harm |>
 
 glimpse(df_harm)
 
-write_rds(df_harm, "data/european_elections/final/european_muni_harm.rds", compress = "gz")
-fwrite(df_harm, "data/european_elections/final/european_muni_harm.csv")
+write_rds(df_harm, paste0("data/european_elections/final/european_muni_harm", mailin_suffix, ".rds"), compress = "gz")
+fwrite(df_harm, paste0("data/european_elections/final/european_muni_harm", mailin_suffix, ".csv"))
 
 cat("\nWritten:", nrow(df_harm), "rows x", ncol(df_harm), "columns\n")
 

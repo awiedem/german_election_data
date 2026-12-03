@@ -11,6 +11,11 @@ options(scipen = 999)
 pacman::p_load("tidyverse", "data.table", "haschaR")
 conflict_prefer("filter", "dplyr")
 
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "proportional" (default) or
+# "raked" (writes european_muni_unharm_raked). See code/shared/mailin_raking.R.
+source("code/shared/mailin_raking.R")
+mailin_suffix <- gerda_mailin_suffix()
+
 
 # --- 0. Party name normalisation ---------------------------------------------
 
@@ -361,13 +366,18 @@ round_to_total <- function(target, total) {
 }
 
 # Splits one pooled mail-in district (`pool`: named vector of its counts) over
-# the municipalities that vote in it, by their eligible-voter weights `w`.
+# the municipalities that vote in it, by their weights `w` (polling-card
+# holders, section 6c).
 # Counts stay whole numbers and add up to exactly the pool's. Invalid votes and
 # Wahlschein voters follow the allocated voters, so voters = valid + invalid in
 # every municipality. Party votes are the allocated valid votes split in the
 # pool's party proportions and are not rounded: rounding each party on its own
 # made party votes miss valid_votes, so vote shares did not sum to 1.
-allocate_pool <- function(w, pool, party_cols) {
+# Under the raked method (code/shared/mailin_raking.R), party votes are instead
+# fitted to both each municipality's allocated valid votes and the pool's party
+# votes, starting from the municipality's in-person party votes `X` (members x
+# parties, columns in `party_cols` order).
+allocate_pool <- function(w, pool, party_cols, X = NULL) {
   out <- matrix(0, length(w), length(pool), dimnames = list(NULL, names(pool)))
   for (v in c("eligible_voters", "voters_wo_sperrvermerk",
               "voters_w_sperrvermerk", "voters_par24_2", "number_voters")) {
@@ -386,6 +396,17 @@ allocate_pool <- function(w, pool, party_cols) {
   if (pool[["valid_votes"]] > 0) {
     out[, party_cols] <- outer(out[, "valid_votes"], pool[party_cols]) /
       pool[["valid_votes"]]
+    if (gerda_mailin_method() == "raked" && length(w) > 1) {
+      est <- rake_mailin(X, out[, "valid_votes"], unlist(pool[party_cols]),
+                         max_iter = 10000, tol = 1e-13)
+      # Rows exact, so shares sum to 1; party totals stay within the tolerance
+      rs <- rowSums(est)
+      est <- est * ifelse(rs > 0, out[, "valid_votes"] / rs, 0)
+      if (max(abs(colSums(est) - unlist(pool[party_cols]))) > 1e-7) {
+        stop("allocate_pool: raking did not converge", call. = FALSE)
+      }
+      out[, party_cols] <- est
+    }
   }
   out
 }
@@ -567,12 +588,16 @@ process_ew_year <- function(cfg) {
     group_by(county, BWBez) |>
     summarise(across(all_of(numeric_cols), \(x) sum(x, na.rm = TRUE)), .groups = "drop")
 
-  # 6b: Municipalities voting in each pool, with their eligible voters there
+  # 6b: Municipalities voting in each pool, with their eligible voters,
+  # polling-card holders (A2 + A3) and in-person party votes there
   df_recv <- df_agg |>
     filter(BA == 0) |>
     semi_join(df_mailin, by = c("county", "BWBez")) |>
     group_by(ags, county, BWBez) |>
-    summarise(eligible_voters = sum(eligible_voters, na.rm = TRUE), .groups = "drop")
+    summarise(across(all_of(c("eligible_voters", "voters_w_sperrvermerk",
+                              "voters_par24_2", party_cols)),
+                     \(x) sum(x, na.rm = TRUE)), .groups = "drop") |>
+    mutate(polling_cards = voters_w_sperrvermerk + voters_par24_2)
 
   cat("Real municipalities:", length(ags_with_ba0), "\n")
   cat("Mail-in pools:", nrow(df_mailin), "| municipalities receiving from one:",
@@ -587,18 +612,33 @@ process_ew_year <- function(cfg) {
          paste(orphans$county, orphans$BWBez, collapse = ", "), call. = FALSE)
   }
 
-  # 6c: Calculate eligible-voter weights within each (county, BWBez) group
+  # 6c: Weights within each (county, BWBez) group: the municipality's share of
+  # the group's polling-card holders (A2 + A3), who are the people able to vote
+  # by mail, as in the federal data. Until December 2026 the weights were
+  # eligible voters, which in a 2024 test (GitHub issue #12) misallocated
+  # municipal valid votes by 4.3% on average, against 0.6% for polling cards.
+  # Groups without polling-card holders fall back to eligible voters, then to
+  # equal shares.
   df_recv <- df_recv |>
     group_by(county, BWBez) |>
     mutate(
+      group_cards = sum(polling_cards, na.rm = TRUE),
       group_elig = sum(eligible_voters, na.rm = TRUE),
-      elig_weight = ifelse(
-        group_elig > 0,
-        eligible_voters / group_elig,
-        1 / n()
-      )
+      mailin_weight = case_when(
+        group_cards > 0 ~ polling_cards / group_cards,
+        group_elig > 0 ~ eligible_voters / group_elig,
+        TRUE ~ 1 / n()
+      ),
+      # polling cards per eligible voter under a quarter of the pool's rate:
+      # likely a source error, and the mail-in votes allocated are too few
+      low_cards = group_cards > 0 & group_elig > 0 & eligible_voters > 0 &
+        polling_cards / eligible_voters < 0.25 * group_cards / group_elig
     ) |>
     ungroup()
+  low_cards_ags <- unique(df_recv$ags[df_recv$low_cards])
+  cat("Pools weighted by polling cards:",
+      n_distinct(paste(df_recv$county, df_recv$BWBez)[df_recv$group_cards > 0]),
+      "of", nrow(df_mailin), "\n")
 
   # 6d: Distribute mail-in votes (allocate_pool(), section 1b)
   recv_key <- paste(df_recv$county, df_recv$BWBez)
@@ -607,8 +647,9 @@ process_ew_year <- function(cfg) {
                    dimnames = list(NULL, numeric_cols))
   for (k in seq_along(pool_key)) {
     i <- which(recv_key == pool_key[k])
-    counts[i, ] <- allocate_pool(df_recv$elig_weight[i],
-                                 unlist(df_mailin[k, numeric_cols]), party_cols)
+    counts[i, ] <- allocate_pool(df_recv$mailin_weight[i],
+                                 unlist(df_mailin[k, numeric_cols]), party_cols,
+                                 X = as.matrix(df_recv[i, party_cols]))
   }
   df_allocated <- bind_cols(df_recv |> select(ags, county), as_tibble(counts))
 
@@ -680,6 +721,7 @@ process_ew_year <- function(cfg) {
   # receiver's row) and after the party-name aggregation, which sums with
   # na.rm = TRUE and would turn their NA into 0.
   df_muni$flag_pooled <- 0L
+  df_muni$flag_low_polling_cards <- as.integer(df_muni$ags %in% low_cards_ags)
   if (!is.null(cfg$leitband)) {
     pooled <- ew_pooled_municipalities(cfg$leitband)
     stopifnot(!any(pooled$donor_ags %in% df_muni$ags),
@@ -688,7 +730,8 @@ process_ew_year <- function(cfg) {
       df_muni,
       tibble(ags = pooled$donor_ags, county = substr(pooled$donor_ags, 1, 5))
     ) |>
-      mutate(flag_pooled = as.integer(ags %in% c(pooled$donor_ags, pooled$receiver_ags))) |>
+      mutate(flag_pooled = as.integer(ags %in% c(pooled$donor_ags, pooled$receiver_ags)),
+             flag_low_polling_cards = replace_na(flag_low_polling_cards, 0L)) |>
       arrange(ags)
     cat(sprintf("Kept %d Gemeinden counted inside %d neighbours as NA rows (flag_pooled)\n",
                 nrow(pooled), n_distinct(pooled$receiver_ags)))
@@ -725,7 +768,8 @@ meta_cols <- c("ags", "county", "state", "state_name", "election_year",
                "valid_votes", "invalid_votes", "voters_wo_sperrvermerk",
                "voters_w_sperrvermerk", "voters_par24_2", "voters_w_wahlschein")
 party_cols_all <- sort(setdiff(names(df_all), c(meta_cols, "turnout",
-                                                 "flag_turnout_above_1", "flag_pooled")))
+                                                 "flag_turnout_above_1", "flag_pooled",
+                                                 "flag_low_polling_cards")))
 
 cat("Total unique parties:", length(party_cols_all), "\n")
 
@@ -771,14 +815,15 @@ df_all <- df_all |>
     turnout,
     all_of(party_cols_all),
     flag_turnout_above_1,
-    flag_pooled
+    flag_pooled,
+    flag_low_polling_cards
   ) |>
   arrange(election_year, ags)
 
 glimpse(df_all)
 
-write_rds(df_all, "data/european_elections/final/european_muni_unharm.rds", compress = "gz")
-fwrite(df_all, "data/european_elections/final/european_muni_unharm.csv")
+write_rds(df_all, paste0("data/european_elections/final/european_muni_unharm", mailin_suffix, ".rds"), compress = "gz")
+fwrite(df_all, paste0("data/european_elections/final/european_muni_unharm", mailin_suffix, ".csv"))
 
 cat("\nWritten:", nrow(df_all), "rows x", ncol(df_all), "columns\n")
 
