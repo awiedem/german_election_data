@@ -566,12 +566,13 @@ votes <- df_cw |>
     flag_pooled = gerda_flag_max(flag_pooled, pop_cw),
     unique_mailin = gerda_flag_max(unique_mailin, pop_cw),
     unique_multi_mailin = gerda_flag_max(unique_multi_mailin, pop_cw),
+    flag_no_mailin_district = gerda_flag_max(flag_no_mailin_district, pop_cw),
     # 1 if any source row that contributes to the 2021 unit needed a fallback
     # (dropped here until 2026-12, so the column was NA in every year but 2021)
     flag_unsuccessful_naive_merge = gerda_flag_max(flag_unsuccessful_naive_merge, pop_cw),
     across(
       # unique_mailin sits inside this range and would be summed over the max() above
-      c(eligible_voters_orig:far_left_w_linke, -unique_mailin),
+      c(eligible_voters_orig:far_left_w_linke, -unique_mailin, -flag_no_mailin_district),
       ~ sum(.x * pop_cw, na.rm = TRUE)
     )
   ) |>

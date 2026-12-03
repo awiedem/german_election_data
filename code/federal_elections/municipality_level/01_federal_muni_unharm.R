@@ -22,6 +22,10 @@ source("code/shared/mailin_raking.R")
 # Verbandsgemeinden (2002); see code/shared/federal_mailin_pools.R
 source("code/shared/federal_mailin_pools.R")
 mailin_suffix <- gerda_mailin_suffix()
+# municipalities whose postal votes the source counts in another municipality's
+# district and that no joint mail-in district could be linked to, per year
+# (flag_no_mailin_district; mailin_unlinked() in federal_mailin_pools.R)
+unlinked <- list()
 
 # Create dataframe to store mail-in descriptives --------------------------
 
@@ -35,7 +39,7 @@ mailin_df <- data.frame(
 
 # 1980 --------------------------------------------------------------------
 
-df80 <- fread("data/federal_elections/municipality_level/raw/BTW80/BTW80_Zweitstimmen_Gemeinden.txt", encoding = 'Latin-1') |>
+df80_raw <- fread("data/federal_elections/municipality_level/raw/BTW80/BTW80_Zweitstimmen_Gemeinden.txt", encoding = 'Latin-1') |>
   # Multiple entries for each municipality: variable BA (Bezirksart) 
   # 0 = Urnenwahlbezirk, 5 = Briefwahlberzirk, 6 = Sonderwahlbezirk, 8 = Bezirke für Wahlberechtigte ohne nähere Angaben
   ###
@@ -48,8 +52,13 @@ df80 <- fread("data/federal_elections/municipality_level/raw/BTW80/BTW80_Zweitst
     ags = paste0(Land, RB, Kreis, Gemeinde),
     eligible_voters_orig = A,
     number_voters_orig = ifelse(BA == 5, 0, B)
-  ) |>
-  mutate(A = ifelse(BA == 5, B, A)) |>
+  )
+# 1980 has no joint mail-in districts: a municipality without a mail-in row
+# (BA 5) of its own has its postal votes counted elsewhere
+unlinked[["1980"]] <- setdiff(unique(df80_raw$ags), df80_raw$ags[df80_raw$BA == 5])
+df80 <- df80_raw |>
+  # Briefwahl districts (BA 5) keep their reported A (no electorate); until
+  # December 2026 A was set to B, counting postal voters twice in eligible_voters.
   relocate(eligible_voters_orig, .before = A) |>
   relocate(number_voters_orig, .before = A) |>
   group_by(ags) |>
@@ -167,10 +176,9 @@ df83 <- df83 |>
 # mail-in counties in long format
 mailin83_long <- df83 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:UST, county)) |>
   # pivot longer
   pivot_longer(
@@ -202,6 +210,7 @@ df83_long <- df83 |>
     )
   )
 df83_long <- apply_mailin_raking(df83_long, pool = c("county"))
+unlinked[["1983"]] <- mailin_unlinked(df83_long)
 # works!
 
 # Bring back to wide format
@@ -236,6 +245,13 @@ df87 <- fread("data/federal_elections/municipality_level/raw/BTW87/BTW87_Zweitst
     ags = paste0(Land, RB, Kreis, Gemeinde)
   )
 
+# Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
+# district of one member are pooled like a joint mail-in district, where the
+# polling-card test confirms it (federal_vg_pools())
+df87$pool <- substr(df87$ags, 1, 5)
+vg87 <- federal_vg_pools(df87, vg = "VG", ba = "BA", cards = df87$A2 + df87$A3, voters = "B")
+df87 <- vg87$raw |> select(-pool)
+
 # Summarize all variables by ags & Bezirksart
 df87_bezirksarten <- df87 |>
   group_by(ags, BA) |>
@@ -265,8 +281,8 @@ df87 <- df87_bezirksarten |>
 # Mail-in voting districts for several municipalities can be identified by the municipality code "999".
 mailin87 <- df87 |> filter(str_ends(ags, "999"))
 # 86 combined mail-in districts
-# store in mailin_df
-mailin_df[3,2] <- nrow(mailin87)
+# store in mailin_df (the source's codes, without the VG pools)
+mailin_df[3,2] <- sum(!grepl("V", mailin87$ags))
 
 # Load population data
 pop87 <- read_excel("data/covars_municipality/raw/municipality_sizes/31121987_Auszug_GV.xlsx", sheet = 2, col_types = "numeric") |>
@@ -296,8 +312,11 @@ df87 <- df87 |>
   left_join(pop87, by = "ags") |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
-  # calculate county population & area for ags with unique mailin
-  group_by(county, unique_mailin) |>
+  # mail-in pool: the county, or the Verwaltungsgemeinschaft (federal_vg_pools())
+  left_join(vg87$map, by = "ags") |>
+  mutate(pool = coalesce(pool, county)) |>
+  # calculate pool population & area for ags with unique mailin
+  group_by(pool, unique_mailin) |>
   mutate(county_pop = sum(pop, na.rm = T),
          county_area = sum(area, na.rm = T),
          county_voters = sum(A, na.rm = T),
@@ -316,11 +335,10 @@ df87 <- df87 |>
 # mail-in counties in long format
 mailin87_long <- df87 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
-  select(c(A:Patrioten, county)) |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
+  select(c(A:Patrioten, pool)) |>
   # pivot longer
   pivot_longer(
     cols = A:Patrioten,
@@ -337,7 +355,7 @@ df87_long <- df87 |>
     names_to = "var",
     values_to = "ags_value"
   ) |>
-  left_join(mailin87_long, by = c("county", "var")) |>
+  left_join(mailin87_long, by = c("pool", "var")) |>
   rowwise() |>
   mutate(
     # weight multi mail-in values by eligible voters share
@@ -350,7 +368,8 @@ df87_long <- df87 |>
       ags_value
     )
   )
-df87_long <- apply_mailin_raking(df87_long, pool = c("county"))
+df87_long <- apply_mailin_raking(df87_long, pool = c("pool"))
+unlinked[["1987"]] <- mailin_unlinked(df87_long)
 # works!
 
 # Bring back to wide format
@@ -389,6 +408,15 @@ df90 <- fread("data/federal_elections/municipality_level/raw/BTW90/BTW90_Zweitst
     Gem = pad_zero_conditional(Gem, 2, "0"),
     ags = paste0(Land, Regierungsbezirk, Kreis, Gem)
   )
+
+# Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
+# district of one member are pooled like a joint mail-in district, where the
+# polling-card test confirms it (federal_vg_pools())
+df90$pool <- substr(df90$ags, 1, 5)
+vg90 <- federal_vg_pools(df90, vg = "VG", ba = "Bezirksart",
+                         cards = df90$`Wahlberechtigte mit Sperrvermerk (A2)` + df90$`Wahlberechtigte nach § 25 Abs. 2 BWO (A3)`,
+                         voters = "Wähler (B)")
+df90 <- vg90$raw |> select(-pool)
 
 # Summarize all variables by ags & Bezirksart
 df90_bezirksarten <- df90 |>
@@ -432,7 +460,7 @@ leitband90 <- fread("data/federal_elections/municipality_level/raw/BTW90/BTW90_L
 mailin90 <- df90 |> filter(str_ends(ags, "999"))
 # 257 combined mail-in districts
 # store in mailin_df
-mailin_df[4,2] <- nrow(mailin90)
+mailin_df[4,2] <- sum(!grepl("V", mailin90$ags))
 
 
 # Load population data
@@ -463,8 +491,11 @@ df90 <- df90 |>
   left_join(pop90, by = "ags") |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
-  # calculate county population & area for ags with unique mailin
-  group_by(county, unique_mailin) |>
+  # mail-in pool: the county, or the Verwaltungsgemeinschaft (federal_vg_pools())
+  left_join(vg90$map, by = "ags") |>
+  mutate(pool = coalesce(pool, county)) |>
+  # calculate pool population & area for ags with unique mailin
+  group_by(pool, unique_mailin) |>
   mutate(county_pop = sum(pop, na.rm = T),
          county_area = sum(area, na.rm = T),
          county_voters = sum(`Wahlberechtigte (A)`, na.rm = T),
@@ -483,11 +514,10 @@ df90 <- df90 |>
 # mail-in counties in long format
 mailin90_long <- df90 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(`Wahlberechtigte (A)` = `Wähler (B)`) |>
-  ungroup() |>
-  select(c(`Wahlberechtigte (A)`:VAA,county)) |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
+  select(c(`Wahlberechtigte (A)`:VAA,pool)) |>
   # pivot longer
   pivot_longer(
     cols = `Wahlberechtigte (A)`:VAA,
@@ -504,7 +534,7 @@ df90_long <- df90 |>
     names_to = "var",
     values_to = "ags_value"
   ) |>
-  left_join(mailin90_long, by = c("county", "var")) |>
+  left_join(mailin90_long, by = c("pool", "var")) |>
   rowwise() |>
   mutate(
     # weight multi mail-in values by eligible voters share
@@ -517,7 +547,8 @@ df90_long <- df90 |>
       ags_value
     )
   )
-df90_long <- apply_mailin_raking(df90_long, pool = c("county"))
+df90_long <- apply_mailin_raking(df90_long, pool = c("pool"))
+unlinked[["1990"]] <- mailin_unlinked(df90_long)
 # works!
 
 # Bring back to wide format
@@ -574,14 +605,17 @@ df94 <- fread("data/federal_elections/municipality_level/raw/BTW94/BTW94_Zweitst
 # are pooled (0.94). In Wahlkreis 312 most postal votes of 14083 and 14089 are
 # counted in other municipalities' own mail-in districts (14083120: 3,829 mail-in
 # voters, 1,331 polling cards), so the state-level boards go to 14075 (0.97).
-pools94 <- federal_wk_pools(
-  df94, wk = "Wahlkreis", ba = "Bezirksart",
-  fix = list(
-    board = data.frame(county = c("15352", "15370"), wk = c(295, 283), to = c("15260", "15363")),
-    exclude = data.frame(county = c("14083", "14089"), wk = 312)
-  )
-)
+# (federal_wk_pool_fixes in federal_mailin_pools.R; 02_federal_cty_harm.R uses
+# the same pools)
+pools94 <- federal_wk_pools(df94, wk = "Wahlkreis", ba = "Bezirksart", fix = federal_wk_pool_fixes[["1994"]])
 df94 <- pools94$raw
+
+# Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
+# district of one member are pooled like a joint mail-in district, where the
+# polling-card test confirms it (federal_vg_pools())
+df94$pool <- coalesce(pools94$map$pool[match(df94$ags, pools94$map$ags)], substr(df94$ags, 1, 5))
+vg94 <- federal_vg_pools(df94, vg = "VG", ba = "Bezirksart", cards = df94$A2 + df94$A3, voters = "B")
+df94 <- vg94$raw |> select(-pool)
 
 # also read leitband
 leitband94 <- read_delim("data/federal_elections/municipality_level/raw/BTW94/BTW94_Leitband.txt",
@@ -656,7 +690,7 @@ df94 <- df94 |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
   # mail-in pool: the county, or the state and Wahlkreis (federal_wk_pools())
-  left_join(pools94$map, by = "ags") |>
+  left_join(bind_rows(pools94$map, vg94$map), by = "ags") |>
   mutate(pool = coalesce(pool, county)) |>
   # calculate pool population & area for ags with unique mailin
   group_by(pool, unique_mailin) |>
@@ -678,10 +712,9 @@ df94 <- df94 |>
 # mail-in counties in long format
 mailin94_long <- df94 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:`STATT Partei`,pool)) |>
   # pivot longer
   pivot_longer(
@@ -713,6 +746,7 @@ df94_long <- df94 |>
     )
   )
 df94_long <- apply_mailin_raking(df94_long, pool = c("pool"))
+unlinked[["1994"]] <- mailin_unlinked(df94_long)
 # works!
 
 # Bring back to wide format
@@ -752,6 +786,13 @@ df98 <- fread("data/federal_elections/municipality_level/raw/BTW98/BTW98_Zweitst
 # State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
 pools98 <- federal_wk_pools(df98, wk = "Wahlkreis", ba = "Bezirksart")
 df98 <- pools98$raw
+
+# Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
+# district of one member are pooled like a joint mail-in district, where the
+# polling-card test confirms it (federal_vg_pools())
+df98$pool <- coalesce(pools98$map$pool[match(df98$ags, pools98$map$ags)], substr(df98$ags, 1, 5))
+vg98 <- federal_vg_pools(df98, vg = "VG", ba = "Bezirksart", cards = df98$A2 + df98$A3, voters = "B")
+df98 <- vg98$raw |> select(-pool)
 
 # also read leitband
 leitband98 <- read_delim("data/federal_elections/municipality_level/raw/BTW98/BTW98_Leitband.txt",
@@ -795,7 +836,7 @@ mailin98 <- df98 |> filter(str_ends(ags, "999"))
 # 115 combined mail-in districts
 # store in mailin_df
 # count each state-level code once, as before the Wahlkreis split (federal_wk_pools())
-mailin_df[6,2] <- n_distinct(paste0(substr(mailin98$ags, 1, 5), "999"))
+mailin_df[6,2] <- n_distinct(paste0(substr(mailin98$ags[!grepl("V", mailin98$ags)], 1, 5), "999"))
 
 # Load population data
 pop98 <- read_excel("data/covars_municipality/raw/municipality_sizes/31121998_Auszug_GV.xlsx", sheet = 2, col_types = "numeric") |>
@@ -826,7 +867,7 @@ df98 <- df98 |>
   # calculate county population & area
   mutate(county = substr(ags, 1 , 5)) |>
   # mail-in pool: the county, or the state and Wahlkreis (federal_wk_pools())
-  left_join(pools98$map, by = "ags") |>
+  left_join(bind_rows(pools98$map, vg98$map), by = "ags") |>
   mutate(pool = coalesce(pool, county)) |>
   # calculate pool population & area for ags with unique mailin
   group_by(pool, unique_mailin) |>
@@ -848,10 +889,9 @@ df98 <- df98 |>
 # mail-in counties in long format
 mailin98_long <- df98 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:PSG,pool)) |>
   # pivot longer
   pivot_longer(
@@ -883,6 +923,7 @@ df98_long <- df98 |>
     )
   )
 df98_long <- apply_mailin_raking(df98_long, pool = c("pool"))
+unlinked[["1998"]] <- mailin_unlinked(df98_long)
 # works!
 
 # Bring back to wide format
@@ -1054,10 +1095,9 @@ inspect <- df02 |>
 # mail-in counties in long format
 mailin02_long <- df02 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:Schill,county, VG)) |>
   # pivot longer
   pivot_longer(
@@ -1089,6 +1129,7 @@ df02_long <- df02 |>
     )
   )
 df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"))
+unlinked[["2002"]] <- mailin_unlinked(df02_long)
 # # Inspect
 # inspect <- df02_long |> filter(county == "01053")
 # # works!
@@ -1244,10 +1285,9 @@ df05 <- df05 |>
 # mail-in counties in long format
 mailin05_long <- df05 |> 
   filter(str_ends(ags, "999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:`Pro DM`,county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -1279,6 +1319,7 @@ df05_long <- df05 |>
     )
   )
 df05_long <- apply_mailin_raking(df05_long, pool = c("county", "BWBez"))
+unlinked[["2005"]] <- mailin_unlinked(df05_long)
 # # Inspect
 # inspect <- df05_long |> filter(county == "01053")
 # # works!
@@ -1456,10 +1497,9 @@ df09 <- df09 |>
 # mail-in counties in long format
 mailin09_long <- df09 |> 
   filter(str_ends(ags, "996|997|998|999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:RENTNER, county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -1491,6 +1531,7 @@ df09_long <- df09 |>
     )
   )
 df09_long <- apply_mailin_raking(df09_long, pool = c("county", "BWBez"))
+unlinked[["2009"]] <- mailin_unlinked(df09_long)
 # Inspect
 inspect <- df09_long |> filter(county == "01053")
 # works!
@@ -1687,10 +1728,9 @@ df13 <- df13 |>
 # mail-in counties in long format
 mailin13_long <- df13 |> 
   filter(str_ends(ags, "996|997|998|999")) |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(A = B) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(A:`Die PARTEI`, county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -1722,6 +1762,7 @@ df13_long <- df13 |>
     )
   )
 df13_long <- apply_mailin_raking(df13_long, pool = c("county", "BWBez"))
+unlinked[["2013"]] <- mailin_unlinked(df13_long)
 # # Inspect
 # inspect <- df13_long |> filter(county == "01053")
 # # works!
@@ -1920,10 +1961,9 @@ df17 <- df17 |>
 # mail-in counties in long format
 mailin17_long <- df17 |> 
   filter(str_sub(ags, -3, -3) == "9") |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(`Wahlberechtigte (A)` = `Wähler (B)`) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(`Wahlberechtigte (A)`:`V-Partei³`, county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -1955,6 +1995,7 @@ df17_long <- df17 |>
     )
   )
 df17_long <- apply_mailin_raking(df17_long, pool = c("county", "BWBez"))
+unlinked[["2017"]] <- mailin_unlinked(df17_long)
 # # Inspect
 # inspect <- df17_long |> filter(county == "01053")
 # # works!
@@ -2153,10 +2194,9 @@ muni_per_mailin_21 |>
 # mail-in counties in long format
 mailin21_long <- df21 |> 
   filter(str_sub(ags, -3, -3) == "9") |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(`Wahlberechtigte (A)` = `Wählende (B)`) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(`Wahlberechtigte (A)`:Volt, county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -2188,6 +2228,7 @@ df21_long <- df21 |>
     )
   )
 df21_long <- apply_mailin_raking(df21_long, pool = c("county", "BWBez"))
+unlinked[["2021"]] <- mailin_unlinked(df21_long)
 # Inspect
 inspect_dupls <- df21_long |> filter(ags == "01053010")
 # works!
@@ -2376,10 +2417,9 @@ muni_per_mailin_25 |>
 # mail-in counties in long format
 mailin25_long <- df25 |> 
   filter(str_sub(ags, -3, -3) == "9") |>
-  # add number_voters to eligible_voters
-  rowwise() |>
-  mutate(`Wahlberechtigte (A)` = `Wählende (B)`) |>
-  ungroup() |>
+  # Mail-in districts have no electorate of their own, so A stays as reported.
+  # (Until December 2026 A was set to the number of voters here, which counted
+  # postal voters a second time in eligible_voters.)
   select(c(`Wahlberechtigte (A)`:WerteUnion, county, BWBez)) |>
   # pivot longer
   pivot_longer(
@@ -2411,6 +2451,7 @@ df25_long <- df25 |>
     )
   )
 df25_long <- apply_mailin_raking(df25_long, pool = c("county", "BWBez"))
+unlinked[["2025"]] <- mailin_unlinked(df25_long)
 # Inspect
 inspect_dupls <- df25_long |> filter(ags == "01053010")
 # works!
@@ -2515,6 +2556,13 @@ names(df_objects_t$df25)
 
 df <- df_objects_t |>
   reduce(bind_rows)
+
+# flag_no_mailin_district (federal_vg_pools(), mailin_unlinked())
+unlinked_df <- bind_rows(lapply(names(unlinked), function(y) tibble(election_year = as.numeric(y), ags = unlinked[[y]])))
+stopifnot(!anyDuplicated(unlinked_df), all(paste(unlinked_df$election_year, unlinked_df$ags) %in% paste(df$election_year, df$ags)))
+df <- df |>
+  mutate(flag_no_mailin_district = as.integer(paste(election_year, ags) %in% paste(unlinked_df$election_year, unlinked_df$ags)))
+print(count(unlinked_df, election_year, name = "municipalities_without_mailin_district"))
 # Check variable names
 
 # Check duplicates
@@ -2538,7 +2586,7 @@ df <- df |>
     ags, county, election_year, state, eligible_voters_orig, eligible_voters, number_voters_orig, number_voters, valid_votes, invalid_votes,
     voters_wo_blockingnotice, voters_blockingnotice, voters_par25_2, blocked_voters_orig, voters_w_ballot,
     # Mail-in voting
-    unique_mailin, unique_multi_mailin, pop, area, pop_weight, area_weight, voters_weight, blocked_weight,
+    unique_mailin, unique_multi_mailin, flag_no_mailin_district, pop, area, pop_weight, area_weight, voters_weight, blocked_weight,
     # Main
     cdu, csu, cdu_csu, spd, grüne, fdp, linke_pds, `b90/gr`,
     # Right-wing
@@ -2616,7 +2664,7 @@ berlin_hamburg <- df |>
       eligible_voters_orig:voters_w_ballot, sum, na.rm = TRUE
     ),
     across(
-      unique_mailin:unique_multi_mailin, max, na.rm = TRUE
+      unique_mailin:flag_no_mailin_district, max, na.rm = TRUE
     ),
     across(
       pop:area, sum, na.rm = TRUE

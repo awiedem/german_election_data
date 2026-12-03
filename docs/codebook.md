@@ -297,9 +297,10 @@ result of that allocation.
 | `voters_w_ballot`                                                   | numeric   | Voters with a Wahlschein, i.e. mail-in and out-of-district voters (B1).                                                |
 | `unique_mailin`                                                     | numeric   | 1 where the municipality has its own mail-in district, 0 where it shares one with other municipalities. `NA` for a Gemeinde the source counts inside a neighbour. |
 | `unique_multi_mailin`                                               | numeric   | 1 where the municipality has several mail-in districts of its own.                                                     |
+| `flag_no_mailin_district` | integer | 1 for a municipality whose postal votes the source counts in another municipality's mail-in district that cannot be identified (see below), so its counts and turnout come from polling stations only. `NA` for a Gemeinde the source counts inside a neighbour. In the harmonized files 1 if any predecessor is. |
 | `voters_weight`                                                     | numeric   | The municipality’s share of its county’s eligible voters, used to allocate shared mail-in votes.                       |
 | `blocked_weight`                                                    | numeric   | The municipality’s share of its county’s Sperrvermerk voters, the weight actually applied to mail-in ballots.          |
-| `eligible_voters_orig`, `number_voters_orig`, `blocked_voters_orig` | numeric   | The source values before mail-in allocation. Compare against the allocated columns to see what the allocation changed. |
+| `eligible_voters_orig`, `number_voters_orig`, `blocked_voters_orig` | numeric   | The source values before mail-in allocation. Compare against the allocated columns to see what the allocation changed. `eligible_voters` equals `eligible_voters_orig`, since mail-in districts have no electorate; until December 2026 every mail-in voter was counted a second time in `eligible_voters` (0.6--2.3% too high, 11.6% in 1980), which did not affect `turnout`. |
 | `turnout_wo_mailin`                                                 | numeric   | `number_voters_orig / eligible_voters_orig` — turnout computed from pre-allocation figures.                            |
 | `bwbez`                                                             | character | Briefwahlbezirk identifier (in `federal_muni_raw`).                                                                    |
 
@@ -367,6 +368,26 @@ party on its own had cost small parties up to 6.6% of a state's votes (NPD,
 in the default files, for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
 are shares of the Wahlkreis pool in 1994 and 1998 and of the VG board in 2002.
 
+**Postal votes counted in another municipality's mail-in district, 1980--1998.**
+Some municipalities have neither a mail-in district of their own nor a joint
+one: the source counts their postal votes in a neighbour's own mail-in district
+and does not say whose. Where the source puts such a municipality and one with
+its own mail-in district in the same Verwaltungsgemeinschaft or
+Verwaltungsverband (VG code: Bayern 1987 and 1998, Baden-Württemberg
+1987--1994, Sachsen 1998), the VG's mail-in districts are now treated as a joint
+district of all its members, provided its mail-in voters are 0.8--1.1 times its
+members' polling-card holders (A2 + A3; about 0.96 in a municipality with a
+mail-in district of its own). This links 587 municipalities in 1987, 14 in 1990,
+18 in 1994 and 519 in 1998, all with `unique_mailin` = 0 and weights that are
+shares of the VG. Their turnout moves toward their county's: in Bayern 1998, 88
+of them were more than 10 points from the county median before and 1 is now.
+The remaining municipalities carry `flag_no_mailin_district` = 1 (57 in 1980,
+450 in 1983, 29 in 1987, 791 in 1990, 863 in 1994, 388 in 1998, at most 3 a
+year from 2002; about 1% of voters in 1990--1998): their counts and turnout
+come from polling stations only, and some neighbour's counts include their
+postal votes. Before December 2026 the VG members were left this way too, with
+no flag.
+
 **Gemeinden counted inside a neighbour (2021, 2025).** In these two
 elections the ballot-district statistics count some small Gemeinden
 inside a neighbour: the source lists the donor as “X (in Y enthalten)”
@@ -401,8 +422,18 @@ back to 1953, further than the municipality files.
 | `county_code`        | character | County identifier in the harmonized file.                                                                                         |
 | `year`               | numeric   | Election year in `federal_cty_unharm`, alongside `election_date`.                                                                 |
 | `total_votes`        | numeric   | Row sum of party vote counts (harmonized file).                                                                                   |
-| `flag_briefwahl_agg` | integer   | 1 for mail-in aggregate rows (`ags` ending `999`, no eligible voters), present in 1994 and 1998 only. Filter for balanced panels. |
+| `flag_briefwahl_agg` | integer   | 1 for the state-level mail-in rows of 1994 and 1998 (`ags` 12999, 13999, 14999, 15999; no eligible voters), which the Kreis files do not assign to a county. Filter for balanced panels. `federal_cty_harm` distributes them over the counties (below). |
 | `area`, `population` | numeric | County area (km²) and inhabitants (harmonized file). 2025 takes 31.12.2024, from `cty_area_pop_emp`, with `flag_covars_carried_forward` = 1. |
+
+**State-level postal votes in `federal_cty_harm`, 1994 and 1998.** Until
+December 2026 the harmonized county file dropped the rows with
+`flag_briefwahl_agg` = 1, so valid votes were too low by 5.9% (1994) and 8.3%
+(1998) in Brandenburg, 6.9% and 7.2% in Mecklenburg-Vorpommern, 2.4% in Sachsen
+and 1.2% in Sachsen-Anhalt (1994), and county turnout there by up to 10 points.
+These votes now go to the counties as in the municipality files: each Wahlkreis
+pool of state-level mail-in districts goes to the counties of its member
+municipalities by polling-card holders, party by party. State totals match
+`federal_cty_unharm`.
 
 ## Constituency (Wahlkreis) level
 

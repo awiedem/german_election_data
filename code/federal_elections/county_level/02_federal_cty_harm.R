@@ -49,19 +49,13 @@ df <- gerda_read_election_source("data/federal_elections/county_level/final/fede
   mutate(election_year = year) |>
   filter(election_year >= 1990)
 
-# These are explicitly flagged state-level postal totals, not counties. The
-# source supplies no county allocation; retain them in the unharmonized data
-# and report their excluded counts instead of inventing a distribution.
-postal_exceptions <- tibble(
-  ags = c("12999", "13999", "14999", "15999", "12999", "13999"),
-  election_year = c(1994, 1994, 1994, 1994, 1998, 1998),
-  reason = "Postal votes without a county assignment in the source",
-  evidence = "01_federal_cty_unharm.R: flag_briefwahl_agg; official Kreis workbook")
-postal_keys <- gerda_key(postal_exceptions, c("ags", "election_year"))
-stopifnot(all(df$flag_briefwahl_agg[gerda_key(df, c("ags", "election_year")) %in% postal_keys] == 1L))
-df <- gerda_exclude_documented(df, postal_exceptions, c("ags", "election_year"), "federal_county_21")
-# This flag identifies the excluded state totals and remains in the source file.
-df <- df |> select(-flag_briefwahl_agg)
+# State-level postal votes of 1994 and 1998: the Kreis files book them on
+# pseudo-counties (flag_briefwahl_agg), which have no crosswalk entry. Until
+# December 2026 they were dropped here (4-8% of valid votes in Brandenburg and
+# Mecklenburg-Vorpommern). They are now given to the counties below, after the
+# shares are turned into votes. The unharmonized file keeps them as published.
+postal_keys <- c("12999_1994", "13999_1994", "14999_1994", "15999_1994", "12999_1998", "13999_1998")
+stopifnot(setequal(paste(df$ags, df$election_year, sep = "_")[df$flag_briefwahl_agg == 1], postal_keys))
 
 # Verify that there are no duplicates in the election data
 df |>
@@ -79,6 +73,67 @@ df <- df |>
   mutate(
     across(cdu:far_left_w_linke, ~ .x * number_voters)
   )
+
+# Allocate the pseudo-county votes: each Wahlkreis pool of state-level mail-in
+# districts goes to the counties of its member municipalities by polling-card
+# holders, party by party, as in the municipality files
+# (federal_state_pool_county_votes() in code/shared/federal_mailin_pools.R).
+# The ballot-district files hold the same totals as the Kreis files; each
+# column of a pseudo-county is split in proportion to its counterpart there, so
+# state totals stay as published. Combined columns use their components.
+source("code/shared/federal_mailin_pools.R")
+wbz_names <- c(grune = "gruene", odp = "oedp", pds = "linke_pds", die_frauen = "frauen", bu_so = "bueso")
+combined <- list(
+  cdu_csu = c("cdu", "csu"),
+  far_right = c("afd", "npd", "rep", "die_rechte", "dvu", "iii_weg", "bf_b", "ddd", "dg", "dns", "drp", "dsu"),
+  far_left = c("dkp", "kpd", "mlpd", "sgp", "spad", "bsa", "bwk")
+)
+combined$far_left_w_linke <- c("linke_pds", combined$far_left)
+count_cols <- c("number_voters", "valid_votes", "invalid_votes", names(df)[match("cdu", names(df)):match("far_left_w_linke", names(df))])
+postal_alloc <- list()
+for (y in c(1994, 1998)) {
+  wbz <- federal_state_pool_county_votes(y) |>
+    mutate(var = ifelse(var %in% names(wbz_names), wbz_names[var], var))
+  for (k in which(df$flag_briefwahl_agg == 1 & df$election_year == y)) {
+    st <- substr(df$ags[k], 1, 2)
+    w <- wbz |> filter(state == st)
+    for (v in count_cols) {
+      total <- df[[v]][k]
+      if (is.na(total) || total == 0) next
+      comps <- if (v %in% names(combined)) combined[[v]] else v
+      key <- w |> filter(var %in% comps) |> group_by(county) |> summarise(votes = sum(votes), .groups = "drop")
+      # the two files must agree on every party the county file reports
+      if (!v %in% names(combined) && abs(sum(key$votes) - total) > 1) {
+        stop("federal_cty_harm: ", df$ags[k], " ", y, " ", v, ": Kreis file ", round(total),
+             ", ballot-district files ", round(sum(key$votes)))
+      }
+      # and a combined column must be the sum of the listed components
+      if (v %in% names(combined) &&
+          abs(sum(unlist(df[k, intersect(comps, names(df))]), na.rm = TRUE) - total) > 1) {
+        stop("federal_cty_harm: components of ", v, " do not add up for ", df$ags[k], " ", y)
+      }
+      if (sum(key$votes) <= 0) stop("federal_cty_harm: no allocation key for ", df$ags[k], " ", y, " ", v)
+      postal_alloc[[length(postal_alloc) + 1]] <- tibble(ags = key$county, election_year = y, var = v,
+                                                         votes = total * key$votes / sum(key$votes))
+    }
+  }
+}
+postal_alloc <- bind_rows(postal_alloc)
+stopifnot(all(paste(postal_alloc$ags, postal_alloc$election_year) %in% paste(df$ags, df$election_year)))
+before <- df |> filter(election_year %in% c(1994, 1998)) |>
+  group_by(election_year, state = substr(ags, 1, 2)) |> summarise(across(all_of(count_cols), ~ sum(.x, na.rm = TRUE)), .groups = "drop")
+for (v in unique(postal_alloc$var)) {
+  a <- postal_alloc |> filter(var == v)
+  i <- match(paste(a$ags, a$election_year), paste(df$ags, df$election_year))
+  df[[v]][i] <- coalesce(df[[v]][i], 0) + a$votes
+}
+df <- df |> filter(flag_briefwahl_agg == 0) |> select(-flag_briefwahl_agg)
+after <- df |> filter(election_year %in% c(1994, 1998)) |>
+  group_by(election_year, state = substr(ags, 1, 2)) |> summarise(across(all_of(count_cols), ~ sum(.x, na.rm = TRUE)), .groups = "drop")
+stopifnot(identical(dim(before), dim(after)), max(abs(as.matrix(before[, count_cols]) - as.matrix(after[, count_cols]))) < 1e-6)
+cat(sprintf("State-level postal votes allocated to %d counties (%s voters)\n",
+            n_distinct(paste(postal_alloc$ags, postal_alloc$election_year)),
+            format(round(sum(postal_alloc$votes[postal_alloc$var == "number_voters"])), big.mark = ",")))
 
 # Naive merge with unharmonized election data -----------------------------------
 
