@@ -396,6 +396,18 @@ long <- rbindlist(lapply(res, function(o) {
 }))
 long[, party := party_map[party_raw]]
 stopifnot(!anyNA(long$party))
+# Labels whose party depends on the year (party glossary in the
+# Bundeswahlleiterin's "Ergebnisse früherer Bundestagswahlen"):
+# - "FRAUEN" in 1990 is the FRAUENPARTEI (`frauen`); in 2002 the same label is
+#   the Feministische Partei DIE FRAUEN (`die_frauen`, as "DIE FRAUEN" in 1998,
+#   2005 and 2017).
+# - "Solidarität" in 1994 is the Bürgerrechtsbewegung Solidarität (`bueso`, the
+#   label "BüSo" from 1998 on), not the DEUTSCHE SOLIDARITÄT of 1987
+#   (`solidaritaet` in the constituency file).
+year_map <- data.table(election_year = c(1990, 1994), party_raw = c("FRAUEN", "Solidarität"),
+                       party_year = c("frauen", "bueso"))
+stopifnot(nrow(unique(long[year_map, on = .(election_year, party_raw), nomatch = 0L][, .(election_year, party_raw)])) == nrow(year_map))
+long[year_map, party := i.party_year, on = .(election_year, party_raw)]
 # labels that collapse into one name within a year (1990 Grüne + B90/Gr; 2021
 # Die Grauen + Graue Panther, as in the constituency file)
 coll <- unique(long[, .(election_year, party, party_raw)])[, .(n = .N, raw = paste(party_raw, collapse = " + ")), by = .(election_year, party)][n > 1]
