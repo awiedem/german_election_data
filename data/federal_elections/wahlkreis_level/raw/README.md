@@ -29,6 +29,8 @@ winner per Wahlkreis.
 
 | Folder | File | Election | Format |
 |---|---|---|---|
+| `BTW80/` | `btw80_kerg.csv` | 1980 | classic, first-vote check only (see Notes) |
+| `BTW83/` | `btw83_kerg.csv` | 1983 | classic, first-vote check only (see Notes) |
 | `BTW02/` | `btw02_kerg.csv` | 2002 | classic |
 | `BTW05/` | `btw05_kerg.csv` | 2005 | classic |
 | `BTW09/` | `btw09_kerg.csv` | 2009 | classic |
@@ -52,6 +54,9 @@ winner per Wahlkreis.
   repeat election in Berlin — the definitive 2021 figures.
 - `Gebietsart = "Einzelbewerber/Wählergruppe"` rows are Wahlkreis-specific independents with no national
   aggregate; only `Gruppenart = "Partei"` rows reconcile Wahlkreis → Bund (verified exact for 2025).
-- Coverage is **2002–2025** (seven elections), the machine-readable open-data era. Pre-2002 constituency
-  results exist only in older/scanned formats and are out of scope here (no OCR guess-work), matching the
-  state pipeline's "machine-readable only" rule.
+- Coverage of `federal_wkr_unharm` is **2002–2025** (seven elections). The Bundeswahlleiterin also
+  publishes classic kerg files for the earlier elections (per election, and all of them in `btw_kerg.zip`).
+  `BTW80/` and `BTW83/` hold the 1980 and 1983 files (downloaded 2026-12-04). They are read only by
+  `code/checks/check_federal_first_votes.R`, which compares the first-vote municipality files with them per
+  constituency, and not by `01_federal_wkr_unharm.R`. Their constituencies (1-248) do not include Berlin,
+  whose members were not directly elected then.

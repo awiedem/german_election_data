@@ -35,6 +35,10 @@ ROOT <- "https://www.bundeswahlleiterin.de"
 ## for 2002-2021; the structured opendata directory for 2025).
 files <- tibble::tribble(
   ~folder, ~name,                        ~url,
+  # ---- 1980 and 1983 classic kerg: read only by the first-vote check
+  # (code/checks/check_federal_first_votes.R), not by 01_federal_wkr_unharm.R ----
+  "BTW80", "btw80_kerg.csv",             paste0(ROOT, "/dam/jcr/90f1ceae-e9b2-49f8-8146-e52a3e2fbbc7/btw80_kerg.csv"),
+  "BTW83", "btw83_kerg.csv",             paste0(ROOT, "/dam/jcr/6834994d-65a0-416a-a36b-4a7f1ae5f6b7/btw83_kerg.csv"),
   # ---- classic kerg (wide) ----
   "BTW02", "btw02_kerg.csv",             paste0(ROOT, "/dam/jcr/ebcc973a-c60c-422a-a6e4-8c8626d13777/btw02_kerg.csv"),
   "BTW05", "btw05_kerg.csv",             paste0(ROOT, "/dam/jcr/01e65a67-6d5b-47ee-b8ec-0fd243493ebc/btw05_kerg.csv"),

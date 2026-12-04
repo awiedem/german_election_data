@@ -257,6 +257,14 @@ Follows the same approach as `02_federal_muni_harm_21.R` but:
 
 **Output:** `federal_muni_harm_25.rds` / `federal_muni_harm_25.csv`
 
+### 3.5 First votes
+
+**Scripts:** `code/federal_elections/municipality_level/01b_federal_muni_unharm_first.R`, `02b_federal_muni_harm_first.R`; helpers `code/shared/federal_first_votes_read.R` (readers) and `code/shared/federal_harm_map.R` (the crosswalk rules of `02` and `03`).
+
+First votes (Erststimmen), 1980, 1983 and 1990–2025 (no first-vote file for 1987), one row per municipality × constituency (`wkr_nr`), so that (`election_year`, `wkr_nr`, party) identifies one direct candidate (`other`, the Wählergruppen and independents, can pool several). Joint mail-in districts are allocated with the pools, weights and rounding of `01`, split by constituency. For 1983–1998, where the first-vote files do not say whether a municipality's postal votes are in its own row, its ballot-box row or a joint district, each municipality's voters are compared with the second-vote polling-district file. Lower Saxony 1994 takes its polling-card counts from that file. `02b` harmonizes with the population weights of `02`/`03` and moves municipalities, not constituencies. Shares are proportions of `valid_votes`. Checks: `code/checks/check_federal_first_votes.R` (second-vote file, official constituency and county results, candidate links, harmonized files).
+
+**Output:** `federal_muni_unharm_first`, `federal_muni_harm_21_first`, `federal_muni_harm_25_first` (`.rds` / `.csv`)
+
 ---
 
 ## 4. Federal Elections — County Level

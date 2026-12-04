@@ -23,6 +23,10 @@ This script harmonizes the same data to 2025 municipality boundaries. Key featur
 - Maintains consistency with the 2021 harmonized version
 - Includes additional validation steps for 2025-specific changes
 
+### 3. First votes (`01b_federal_muni_unharm_first.R`, `02b_federal_muni_harm_first.R`)
+
+First votes (Erststimmen) per municipality and constituency, 1980, 1983 and 1990-2025 (GitHub issue #11; no first-vote file exists for 1987). `01b` reads the first-vote files with `code/shared/federal_first_votes_read.R` and allocates joint mail-in districts as `01` does, but only to members in the district's constituency. For 1983-1998 it compares each municipality's voters with the second-vote polling-district file to find where its postal votes are counted (`mailin_wbz()`, `mailin_1998()`). `02b` harmonizes to 2021 and 2025 boundaries with the weights of `02` and `03` (`code/shared/federal_harm_map.R`), keeping one row per municipality and constituency. Shares are proportions of `valid_votes`. Run both after `01`-`03`, then `code/checks/check_federal_first_votes.R`. Details: `docs/codebook.md`, "Municipality level, first votes".
+
 ## Crosswalk Creation
 
 The harmonization process relies on several crosswalk files that track municipality changes over time:
@@ -104,6 +108,7 @@ The harmonization process produces two main datasets:
 
 1. `federal_muni_harm_21.rds`: Data harmonized to 2021 boundaries
 2. `federal_muni_harm_25.rds`: Data harmonized to 2025 boundaries
+3. `federal_muni_unharm_first.rds`, `federal_muni_harm_21_first.rds`, `federal_muni_harm_25_first.rds`: first votes per municipality and constituency
 
 Both files include:
 - Election results (votes and shares)

@@ -255,9 +255,10 @@ consult the dataset-specific definition. Values are 1/0 or `TRUE`/`FALSE`.
 # Federal elections
 
 Bundestag results. Municipality level 1980--2025, county level 1953--2025,
-constituency level 2002--2025. Vote shares in the municipality- and county-level
-files are proportions of **`number_voters`**, following the original GERDA
-convention; the Wahlkreis files use `valid_votes`.
+constituency level 2002--2025; first votes per municipality 1980--2025 (without
+1987). Vote shares in the municipality- and county-level files are proportions
+of **`number_voters`**, following the original GERDA convention; the Wahlkreis
+files and the first-vote municipality files use `valid_votes`.
 
 ## Municipality level
 
@@ -419,6 +420,131 @@ a result of zero and the others were missing, so 87 Gemeinden of
 `federal_muni_raw` additionally carries `gruene_comb` and `linke_pds_comb`,
 which combine the separately reported predecessor labels (`b90/gr` with `grüne`,
 and the PDS lineage) into single series.
+
+## Municipality level, first votes
+
+**Files:** `federal_muni_unharm_first` (144,047 x 142),
+`federal_muni_harm_21_first` (125,428 x 143) and `federal_muni_harm_25_first`
+(125,112 x 143) in `data/federal_elections/municipality_level/final/` (GitHub
+issue #11).
+
+First votes (Erststimmen) for the constituency candidates in 1980, 1983 and
+1990--2025, from the Bundeswahlleiterin's first-vote files: municipality files
+up to 1998, ballot-district files from 2002. There is no first-vote file for
+1987. `01b_federal_muni_unharm_first.R` builds the unharmonized file and
+`02b_federal_muni_harm_first.R` the harmonized ones.
+
+**One row per municipality and constituency.** A row holds the first votes cast
+in one municipality for one constituency (`wkr_nr`). A municipality that lies in
+several constituencies (Berlin, Hamburg and other large cities, and in 1994 and
+1998 also some small municipalities; 17--57 a year) has one row per constituency
+and `flag_wkr_split` = 1. Each party column of a row except `other` therefore
+belongs to one candidate: `election_year`, `wkr_nr` and the party column
+identify that candidate, so the files can be joined to candidate data on these
+keys. Where two labels of the source share a column (GRÜNE and Bündnis 90/Grüne
+in 1990, Die Grauen and Graue Panther in 2021), they never stand in the same
+constituency. A party is `NA` in every row of a constituency where it had no
+candidate. `other` holds the votes of Wählergruppen and independent candidates
+("Übrige" in the source), so it can pool several candidates, and party names
+follow the constituency file `federal_wkr_unharm`. The
+1980--1990 files report CDU and CSU in one column, which fills `cdu` outside
+Bayern and `csu` in Bayern.
+
+**Shares of valid votes.** Party shares, `cdu_csu`, `far_right`, `far_left` and
+`far_left_w_linke` are proportions of `valid_votes`, as in the constituency
+file; the second-vote municipality files divide by `number_voters`.
+`number_voters` is `valid_votes` + `invalid_votes`. The columns are those of the
+shared blocks (identifiers, counts, turnout, party columns) plus `wkr_nr` and
+the flags below; the mail-in bookkeeping columns of the second-vote files are
+not included.
+
+**Joint mail-in districts.** Their votes are allocated as in the second-vote
+files: to the member municipalities in proportion to their polling-card holders
+(A2 + A3; A2 in 1983), within the same pools (the county; Wahlkreis pools in
+1994 and 1998, Verwaltungsgemeinschaften in 1990 and 1994, VG boards in 2002,
+Briefwahlbezirke from 2005) and with the same rounding. A joint mail-in district
+counts the ballots of one constituency, so its first votes go only to members in
+that constituency, and each row of a split municipality takes the Wahlkreis pool
+of its own constituency. Every joint district has a member in its constituency.
+A row of a member whose pool has no joint district in its constituency carries
+`flag_no_mailin_district` = 1, so a split municipality can be flagged in one
+constituency only: 467 rows in 1983, 812 in 1990, 732 in 1994, 687 in 1998 and
+at most 3 a year from 2002 (second votes: 450, 791, 863 and 388
+municipalities). Part of the difference comes from this rule. In
+Thüringen 1994, for example, Wahlkreise 300, 301, 303 and 306 have no joint
+mail-in district, and their municipalities without one of their own are flagged
+here (293 in Thüringen, against 77 in the second-vote file, whose county pools
+give them a share of districts in other constituencies).
+
+**Where the postal votes are, 1983--1998.** The first-vote files of 1983--1994
+give a municipality's postal votes a row of their own, add them to its
+ballot-box row, or leave them in a joint district, and do not say which. The
+second-vote ballot-district file counts the same voters by district type, so
+each municipality's first-vote voters are compared with its second-vote voters
+in all districts and outside its mail-in districts. A municipality whose
+first-vote row holds more voters than its ballot boxes already contains its
+postal votes and gets no share of a joint district: 1,680 municipalities in 1990
+and 3,133 in 1994 (Hessen, most of Baden-Württemberg and part of Niedersachsen
+in both years, Saarland in 1990, Bayern in 1994). In Niedersachsen 1990 and
+Bayern 1994 the first-vote file has already spread some joint or VG mail-in
+districts over their members (744 and 585 municipalities), so first- and
+second-vote voters differ there by design. The 1998 file has no district types
+and is compared in total; where one member of a Verwaltungsgemeinschaft holds
+the postal votes of the others, they stay with it and the others are flagged.
+The 1994 file has no polling-card counts for Niedersachsen; they are taken from
+the second-vote ballot-district file.
+
+**Agreement with other files.** Electorates equal those of the second-vote files
+municipality by municipality, except in 1990. That year the first-vote file
+counts three East German villages inside a neighbour (`flag_pooled` = 1 for
+both), gives Waldorf and Theisbergstegen (Rheinland-Pfalz) rows of their own
+that the second-vote file counts in a neighbour, and splits the electorate of
+two pairs of municipalities differently; each pair adds up. In 1983--1994 voters
+per municipality differ from the second-vote files by at most 2.6 on average in
+each state, apart from Bayern and Thüringen in 1994 (see above). Turnout above 1
+(`flag_naive_turnout_above_1`) is about as frequent as in the second-vote files.
+It is new only for Grosselfingen 1983, which is almost the only member of its
+county's joint mail-in district in its constituency, and for six 1998
+municipalities that hold the postal votes of their Verwaltungsgemeinschaft.
+Constituency totals match the official constituency results of 2002--2025 within
+25 votes per party, and county totals match the county files of 1990--1998.
+For 1980 and 1983 the official constituency results are the check: all 248
+constituencies match exactly in 1980; in 1983 eligible voters and invalid votes
+match exactly and parties within 10 votes per constituency (34 nationally). In
+every year eligible voters and invalid votes equal the raw files exactly; valid
+and party votes differ from them nationally by the rounding of the mail-in
+allocation, by at most 278 valid votes (1990) and 0.34% of a party's votes
+(Zentrum 1998, 7 of 2,076).
+Berlin 2021 is the original count of September 2021; the constituency file holds
+the result after the repeat election of February 2024.
+
+**Gemeinden counted inside a neighbour.** As in the second-vote files, the
+donors of 2021 and 2025 are rows with `NA` counts and shares, and donors and
+receivers carry `flag_pooled` = 1. The three 1990 villages above are treated the
+same way.
+
+**Harmonized files.** `federal_muni_harm_21_first` and
+`federal_muni_harm_25_first` use the population weights of
+`federal_muni_harm_21` and `federal_muni_harm_25`. They move municipalities, not
+constituencies: a row is a 2021 (2025) municipality, election and constituency
+and adds up the parts of the municipality that voted in that constituency.
+(`election_year`, `wkr_nr`, party) still identifies one candidate, and
+constituency totals are unchanged up to rounding. Counts are weighted sums,
+rounded; shares are weighted party votes over weighted valid votes. A target
+municipality whose parts voted in two constituencies has two rows
+(`flag_wkr_split`; 551 municipality-years in the 2021 version, 600 in the 2025
+version). The state and county columns follow the target municipality, so in
+1990 eleven rows lie in another Land than their constituency (Amt Neuhaus, for
+example). `flag_no_mailin_district`, `flag_pooled` and
+`flag_unsuccessful_naive_merge` (set as in the second-vote files) are 1 if the
+flag is 1 for any part with a positive weight; `flag_naive_turnout_above_1` and
+`flag_wkr_split` are computed anew on the harmonized rows. No raked version
+(`_raked`) is built for first votes.
+
+| Variable | Type | Description |
+| :------------------------------ | :-------- | :---------------------------------------------------- |
+| `wkr_nr` | character | Constituency (Wahlkreis) number, three digits, on that election's constituency map. |
+| `flag_wkr_split` | integer | 1 where the municipality has rows in more than one constituency in that election. |
 
 ## County level
 
