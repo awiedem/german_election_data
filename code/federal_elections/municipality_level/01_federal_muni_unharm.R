@@ -26,6 +26,39 @@ mailin_suffix <- gerda_mailin_suffix()
 # district and that no joint mail-in district could be linked to, per year
 # (flag_no_mailin_district; mailin_unlinked() in federal_mailin_pools.R)
 unlinked <- list()
+# Totals per state of each year's source file, taken right after reading it.
+# The end of the script checks the output against them ("Counts kept").
+src_totals <- list()
+federal_source_totals <- function(d, year) {
+  nm <- names(d)
+  col <- function(cands) {
+    j <- which(nm %in% cands)
+    if (length(j) != 1) stop(year, ": expected one source column out of ", paste(cands, collapse = " / "))
+    as.numeric(d[[j]])
+  }
+  tibble(
+    state = substr(d$ags, 1, 2),
+    A = col(c("A", "Wahlberechtigte (A)")),
+    B = col(c("B", "Wähler (B)", "Wählende (B)")),
+    inv = col(c("ungültige", "ungültig", "Ungültige", "Ungültig")),
+    val = col(c("gültige", "gültig", "Gültige", "Gültig"))
+  ) |>
+    group_by(state) |>
+    summarise(across(c(A, B, inv, val), \(x) sum(x, na.rm = TRUE)), .groups = "drop") |>
+    mutate(election_year = year)
+}
+# Member rows of joint mail-in districts per state (one per municipality and
+# district, before Berlin and Hamburg are aggregated): the valid votes of each
+# are rounded once in apply_mailin_raking(), so a state's valid votes may differ
+# from the source by at most half a vote per member row.
+mailin_members <- list()
+mailin_member_rows <- function(long, year) {
+  long |>
+    dplyr::ungroup() |>
+    dplyr::filter(unique_mailin == 0, !is.na(mailin_value), tolower(var) %in% c("gültig", "gültige")) |>
+    dplyr::count(state = substr(ags, 1, 2), name = "member_rows") |>
+    dplyr::mutate(election_year = year)
+}
 
 # Create dataframe to store mail-in descriptives --------------------------
 
@@ -53,6 +86,7 @@ df80_raw <- fread("data/federal_elections/municipality_level/raw/BTW80/BTW80_Zwe
     eligible_voters_orig = A,
     number_voters_orig = ifelse(BA == 5, 0, B)
   )
+src_totals[["1980"]] <- federal_source_totals(df80_raw, 1980)
 # 1980 has no joint mail-in districts: a municipality without a mail-in row
 # (BA 5) of its own has its postal votes counted elsewhere
 unlinked[["1980"]] <- setdiff(unique(df80_raw$ags), df80_raw$ags[df80_raw$BA == 5])
@@ -94,6 +128,7 @@ df83 <- fread("data/federal_elections/municipality_level/raw/BTW83/BTW83_Zweitst
     GEM = pad_zero_conditional(GEM, 2, "0"),
     ags = paste0(Land, RB, Kreis, GEM)
   ) 
+src_totals[["1983"]] <- federal_source_totals(df83, 1983)
 
 
 # Summarize all variables by ags & Bezirksart
@@ -211,6 +246,7 @@ df83_long <- df83 |>
   )
 df83_long <- apply_mailin_raking(df83_long, pool = c("county"))
 unlinked[["1983"]] <- mailin_unlinked(df83_long)
+mailin_members[["1983"]] <- mailin_member_rows(df83_long, 1983)
 # works!
 
 # Bring back to wide format
@@ -244,6 +280,7 @@ df87 <- fread("data/federal_elections/municipality_level/raw/BTW87/BTW87_Zweitst
     Gemeinde = pad_zero_conditional(Gemeinde, 2, "0"),
     ags = paste0(Land, RB, Kreis, Gemeinde)
   )
+src_totals[["1987"]] <- federal_source_totals(df87, 1987)
 
 # Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
 # district of one member are pooled like a joint mail-in district, where the
@@ -370,6 +407,7 @@ df87_long <- df87 |>
   )
 df87_long <- apply_mailin_raking(df87_long, pool = c("pool"))
 unlinked[["1987"]] <- mailin_unlinked(df87_long)
+mailin_members[["1987"]] <- mailin_member_rows(df87_long, 1987)
 # works!
 
 # Bring back to wide format
@@ -408,6 +446,7 @@ df90 <- fread("data/federal_elections/municipality_level/raw/BTW90/BTW90_Zweitst
     Gem = pad_zero_conditional(Gem, 2, "0"),
     ags = paste0(Land, Regierungsbezirk, Kreis, Gem)
   )
+src_totals[["1990"]] <- federal_source_totals(df90, 1990)
 
 # Verwaltungsgemeinschaften whose postal votes the source counts in the mail-in
 # district of one member are pooled like a joint mail-in district, where the
@@ -549,6 +588,7 @@ df90_long <- df90 |>
   )
 df90_long <- apply_mailin_raking(df90_long, pool = c("pool"))
 unlinked[["1990"]] <- mailin_unlinked(df90_long)
+mailin_members[["1990"]] <- mailin_member_rows(df90_long, 1990)
 # works!
 
 # Bring back to wide format
@@ -597,6 +637,7 @@ df94 <- fread("data/federal_elections/municipality_level/raw/BTW94/BTW94_Zweitst
     Gemeinde = pad_zero_conditional(Gemeinde, 2, "0"),
     ags = paste0(Land, RB, Kreis, Gemeinde)
   ) 
+src_totals[["1994"]] <- federal_source_totals(df94, 1994)
 
 # State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
 # Corrections from the polling-card test (PR #15): the two boards of Wahlkreis
@@ -747,6 +788,7 @@ df94_long <- df94 |>
   )
 df94_long <- apply_mailin_raking(df94_long, pool = c("pool"))
 unlinked[["1994"]] <- mailin_unlinked(df94_long)
+mailin_members[["1994"]] <- mailin_member_rows(df94_long, 1994)
 # works!
 
 # Bring back to wide format
@@ -782,6 +824,7 @@ df98 <- fread("data/federal_elections/municipality_level/raw/BTW98/BTW98_Zweitst
     Gemeinde = pad_zero_conditional(Gemeinde, 2, "0"),
     ags = paste0(Land, RB, Kreis, Gemeinde)
   )
+src_totals[["1998"]] <- federal_source_totals(df98, 1998)
 
 # State-level joint mail-in districts: pooled per Wahlkreis (issue #12)
 pools98 <- federal_wk_pools(df98, wk = "Wahlkreis", ba = "Bezirksart")
@@ -924,6 +967,7 @@ df98_long <- df98 |>
   )
 df98_long <- apply_mailin_raking(df98_long, pool = c("pool"))
 unlinked[["1998"]] <- mailin_unlinked(df98_long)
+mailin_members[["1998"]] <- mailin_member_rows(df98_long, 1998)
 # works!
 
 # Bring back to wide format
@@ -973,6 +1017,7 @@ df02 <- fread("data/federal_elections/municipality_level/raw/BTW02/BTW02_Zweitst
     GEM = pad_zero_conditional(GEM, 2, "0"),
     ags = paste0(Land, RB, Kreis, GEM)
   ) 
+src_totals[["2002"]] <- federal_source_totals(df02, 2002)
 
 # inspect <- df02 |> select(ags, VG, BZA)
 
@@ -1130,6 +1175,7 @@ df02_long <- df02 |>
   )
 df02_long <- apply_mailin_raking(df02_long, pool = c("county", "VG"))
 unlinked[["2002"]] <- mailin_unlinked(df02_long)
+mailin_members[["2002"]] <- mailin_member_rows(df02_long, 2002)
 # # Inspect
 # inspect <- df02_long |> filter(county == "01053")
 # # works!
@@ -1167,6 +1213,7 @@ df05 <- fread("data/federal_elections/municipality_level/raw/BTW05/BTW05_Zweitst
     Gem = pad_zero_conditional(Gem, 2, "0"),
     ags = paste0(Land, RB, Kreis, Gem)
   ) 
+src_totals[["2005"]] <- federal_source_totals(df05, 2005)
 
 # inspect <- df05 |> select(ags, BWBez, BA)
 
@@ -1320,6 +1367,7 @@ df05_long <- df05 |>
   )
 df05_long <- apply_mailin_raking(df05_long, pool = c("county", "BWBez"))
 unlinked[["2005"]] <- mailin_unlinked(df05_long)
+mailin_members[["2005"]] <- mailin_member_rows(df05_long, 2005)
 # # Inspect
 # inspect <- df05_long |> filter(county == "01053")
 # # works!
@@ -1360,6 +1408,7 @@ df09 <- fread("data/federal_elections/municipality_level/raw/BTW09/BTW09_Zweitst
   ) |>
   rename(BWBez = `BW-Bez`) |>
   mutate(across(A:RENTNER, ~ as.numeric(.x)))
+src_totals[["2009"]] <- federal_source_totals(df09, 2009)
 
 inspect <- df09 |> select(ags, BWBez, BA)
 
@@ -1532,6 +1581,7 @@ df09_long <- df09 |>
   )
 df09_long <- apply_mailin_raking(df09_long, pool = c("county", "BWBez"))
 unlinked[["2009"]] <- mailin_unlinked(df09_long)
+mailin_members[["2009"]] <- mailin_member_rows(df09_long, 2009)
 # Inspect
 inspect <- df09_long |> filter(county == "01053")
 # works!
@@ -1597,6 +1647,7 @@ df13 <- fread("data/federal_elections/municipality_level/raw/BTW13/BTW13_Zweitst
     ags = paste0(Land, RB, Kreis, Gemeinde)
   ) |>
   rename(BWBez = `BW-Bez`)
+src_totals[["2013"]] <- federal_source_totals(df13, 2013)
 
 inspect <- df13 |> select(ags, BWBez, BA)
 
@@ -1763,6 +1814,7 @@ df13_long <- df13 |>
   )
 df13_long <- apply_mailin_raking(df13_long, pool = c("county", "BWBez"))
 unlinked[["2013"]] <- mailin_unlinked(df13_long)
+mailin_members[["2013"]] <- mailin_member_rows(df13_long, 2013)
 # # Inspect
 # inspect <- df13_long |> filter(county == "01053")
 # # works!
@@ -1831,6 +1883,7 @@ df17 <- fread("data/federal_elections/municipality_level/raw/BTW17/btw17_wbz_zwe
   ) |>
   rename(BWBez = `Kennziffer Briefwahlzugehörigkeit`,
          BA = Bezirksart)
+src_totals[["2017"]] <- federal_source_totals(df17, 2017)
 
 inspect <- df17 |> select(ags, BWBez, BA)
 
@@ -1996,6 +2049,7 @@ df17_long <- df17 |>
   )
 df17_long <- apply_mailin_raking(df17_long, pool = c("county", "BWBez"))
 unlinked[["2017"]] <- mailin_unlinked(df17_long)
+mailin_members[["2017"]] <- mailin_member_rows(df17_long, 2017)
 # # Inspect
 # inspect <- df17_long |> filter(county == "01053")
 # # works!
@@ -2054,6 +2108,7 @@ df21 <- fread("data/federal_elections/municipality_level/raw/BTW21/btw21_wbz_erg
   ) |>
   rename(BWBez = `Kennziffer Briefwahlzugehörigkeit`,
          BA = Bezirksart)
+src_totals[["2021"]] <- federal_source_totals(df21, 2021)
 
 (inspect <- df21 |> select(ags, BWBez, BA))
 
@@ -2229,6 +2284,7 @@ df21_long <- df21 |>
   )
 df21_long <- apply_mailin_raking(df21_long, pool = c("county", "BWBez"))
 unlinked[["2021"]] <- mailin_unlinked(df21_long)
+mailin_members[["2021"]] <- mailin_member_rows(df21_long, 2021)
 # Inspect
 inspect_dupls <- df21_long |> filter(ags == "01053010")
 # works!
@@ -2295,6 +2351,7 @@ df25 <- df25 |>
     BWBez = `Kennziffer Briefwahlzugehörigkeit`,   # EF8 in 2025 file
     BA    = Bezirksart                 # 0 = Urne, 5 = Briefwahl, 6/8 = Sonder
   )
+src_totals[["2025"]] <- federal_source_totals(df25, 2025)
 
 # Summarize all variables by ags & BWBez & Bezirksart
 df25_bezirksarten <- df25 |>
@@ -2452,6 +2509,7 @@ df25_long <- df25 |>
   )
 df25_long <- apply_mailin_raking(df25_long, pool = c("county", "BWBez"))
 unlinked[["2025"]] <- mailin_unlinked(df25_long)
+mailin_members[["2025"]] <- mailin_member_rows(df25_long, 2025)
 # Inspect
 inspect_dupls <- df25_long |> filter(ags == "01053010")
 # works!
@@ -2929,6 +2987,66 @@ df <- bind_rows(
   mutate(flag_pooled = as.integer(paste(election_year, ags) %in% paste(pooled_all$election_year, pooled_all$ags))) |>
   arrange(election_year, ags)
 stopifnot(!anyDuplicated(paste(df$election_year, df$ags)))
+
+# Counts kept ---------------------------------------------------------------
+
+# Applies to this unharmonized file, all rows except the 2021/2025 donors,
+# whose counts are NA by design (they sit in a receiver's row). Per year and
+# state, eligible voters and invalid votes must equal the source file. Valid
+# votes and voters may differ by the rounding of the members' mail-in votes in
+# apply_mailin_raking(), at most half a vote per member row (mailin_members).
+# No other row may have a missing count, and every row must have
+# number_voters = valid_votes + invalid_votes and valid votes = the sum of its
+# party votes, except where the source itself differs: Schiffweiler and
+# St. Wendel 1980 and Marpingen 1983 (Wahlkreis 247 St. Wendel; the
+# Bundeswahlleiterin's 1980 result has a footnote on it).
+src_identity_exceptions <- tibble(
+  election_year = c(1980, 1980, 1983),
+  ags = c("10043116", "10046117", "10046112"),
+  gap = c(70, 10, 1)
+)
+counts_chk <- bind_rows(src_totals) |>
+  full_join(
+    df |>
+      group_by(election_year, state) |>
+      summarise(A_out = sum(eligible_voters, na.rm = TRUE), B_out = sum(number_voters, na.rm = TRUE),
+                inv_out = sum(invalid_votes, na.rm = TRUE), val_out = sum(valid_votes, na.rm = TRUE),
+                .groups = "drop"),
+    by = c("election_year", "state")
+  ) |>
+  left_join(bind_rows(mailin_members), by = c("election_year", "state")) |>
+  mutate(member_rows = coalesce(member_rows, 0L),
+         d_A = A_out - A, d_B = B_out - B, d_inv = inv_out - inv, d_val = val_out - val)
+bad_totals <- counts_chk |>
+  filter(is.na(d_A) | is.na(d_B) | is.na(d_inv) | is.na(d_val) | d_A != 0 | d_inv != 0 |
+           abs(d_val) > member_rows / 2 | abs(d_B) > member_rows / 2)
+party_cols <- names(df)[match("cdu", names(df)):match("zentrum", names(df))]
+is_donor_row <- paste(df$election_year, df$ags) %in% donor_key
+na_rows <- df[!is_donor_row, ] |>
+  filter(if_any(c(eligible_voters, number_voters, valid_votes, invalid_votes), is.na)) |>
+  transmute(election_year, ags, gap = NA_real_, party_gap = NA_real_)
+row_gaps <- df[!is_donor_row, ] |>
+  mutate(gap = number_voters - valid_votes - invalid_votes,
+         party_gap = rowSums(across(all_of(party_cols)), na.rm = TRUE) * number_voters - valid_votes) |>
+  filter(gap != 0 | abs(party_gap) > 0.5) |>
+  select(election_year, ags, gap, party_gap)
+bad_rows <- bind_rows(
+  na_rows,
+  row_gaps |> filter(abs(party_gap) > 0.5),
+  row_gaps |> filter(gap != 0) |> anti_join(src_identity_exceptions, by = c("election_year", "ags", "gap")),
+  src_identity_exceptions |> anti_join(row_gaps, by = c("election_year", "ags", "gap"))
+) |>
+  distinct()
+if (nrow(bad_totals) > 0 || nrow(bad_rows) > 0) {
+  print(bad_totals, n = 50, width = Inf)
+  print(bad_rows, n = 50)
+  stop(nrow(bad_totals), " year-states whose eligible voters or invalid votes differ from the source ",
+       "(or valid votes/voters by more than rounding), ", nrow(bad_rows),
+       " rows with a missing count, or where voters != valid + invalid or valid != the party votes, beyond the source's own")
+}
+print(counts_chk |>
+        group_by(election_year) |>
+        summarise(across(c(d_A, d_B, d_inv, d_val), sum)), n = Inf)
 
 # Diagnosis ---------------------------------------------------------------
 

@@ -304,6 +304,22 @@ result of that allocation.
 | `turnout_wo_mailin`                                                 | numeric   | `number_voters_orig / eligible_voters_orig` — turnout computed from pre-allocation figures.                            |
 | `bwbez`                                                             | character | Briefwahlbezirk identifier (in `federal_muni_raw`).                                                                    |
 
+**Invalid votes and voters in joint mail-in districts.** Each member
+municipality receives a share of its joint district's invalid votes by largest
+remainder, so the district's invalid votes are kept exactly. The valid votes it
+receives are its allocated party votes, and the voters it receives are the sum
+of the two. In `federal_muni_unharm`, every row has `number_voters` =
+`valid_votes` + `invalid_votes`, except the 2021/2025 donors, whose counts are
+missing by design, and three rows where the source itself differs: Schiffweiler
+and St. Wendel 1980, and Marpingen 1983 (all in Wahlkreis 247 St. Wendel).
+In that file, eligible voters and invalid votes equal the source in every
+state and year. Valid votes and voters differ from the source only by the rounding of the members' mail-in votes,
+nationally by -16 to +314 votes a year. Releases before December 2026 rounded
+invalid votes, valid votes and voters separately for each member. A district's
+invalid votes, spread over many small members, mostly rounded to zero. This
+rounding alone cost 119--810 invalid votes a year in 1983--2025, and 670--1,900
+rows a year had `number_voters` unequal to `valid_votes` + `invalid_votes`.
+
 **Vote-total diagnostics** (harmonized files):
 
 | Variable                       | Type    | Description                                                                                                                             |
