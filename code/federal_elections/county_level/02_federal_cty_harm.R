@@ -82,7 +82,7 @@ df <- df |>
 # column of a pseudo-county is split in proportion to its counterpart there, so
 # state totals stay as published. Combined columns use their components.
 source("code/shared/federal_mailin_pools.R")
-wbz_names <- c(grune = "gruene", odp = "oedp", pds = "linke_pds", die_frauen = "frauen", bu_so = "bueso")
+wbz_names <- c(grune = "gruene", odp = "oedp", pds = "linke_pds", bu_so = "bueso")
 combined <- list(
   cdu_csu = c("cdu", "csu"),
   far_right = c("afd", "npd", "rep", "die_rechte", "dvu", "iii_weg", "bf_b", "ddd", "dg", "dns", "drp", "dsu"),

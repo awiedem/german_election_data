@@ -98,7 +98,6 @@ renames <- c(
   "tierschutz" = "die_tier_schutzpartei",
   "tierschutz" = "tierschutzpartei",
   "tierschutz" = "die_tierschutzpartei",
-  "frauen" = "die_frauen",
   "violetten" = "die_violetten",
   "sgp" = "psg",
   "nichtwaehler" = "nicht_wahler",
@@ -196,7 +195,7 @@ df <- comb2 |>
     dkp, kpd, mlpd, sgp, spad, bsa, bwk, #  kbw, v
     # Others
     `50plus`, ab_2000, ad_demokraten, adf, adm, agfg, apd, ags, appd, aufbruch, b, bge, big, bp, buendnis_c, buendnis21,
-    buergerbewegung, bueso, cbv, chance_2000, cm, deutschland, di_b, die_basis, die_humanisten, die_partei, dm, dp, dpd,
+    buergerbewegung, bueso, cbv, chance_2000, cm, deutschland, di_b, die_basis, die_frauen, die_humanisten, die_partei, dm, dp, dpd,
     du, eap, familie, forum, frauen, freie_waehler, fwd, gartenpartei, gb_bhe, gdp, gesundheitsforschung, graue, gvp, hp,
     liebe, liga, lkr, menschliche_welt, mg, muendige, naturgesetz, nichtwaehler, oedp, offensive_d, oko_union,
     partei_der_vernunft, pass, patrioten, pbc, pd_f, pdv, piraten, prg, pro_deutschland, pro_dm, rentner, rrp, schill,

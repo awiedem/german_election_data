@@ -2564,6 +2564,14 @@ sapply(df_objects, function(x)
 
 ## Harmonize variable names ------------------------------------------------
 
+# "FRAUEN" is the FRAUENPARTEI in 1987 and 1990 (`frauen`). In the 2002 source the
+# same label is the Feministische Partei DIE FRAUEN, labelled "DIE FRAUEN" in 1998,
+# 2005 and 2013 (`die_frauen`; party glossary in the Bundeswahlleiterin's
+# "Ergebnisse früherer Bundestagswahlen"). The constituency and first-vote files use
+# the same two columns.
+stopifnot("FRAUEN" %in% names(df_objects$df02), !"DIE FRAUEN" %in% names(df_objects$df02))
+df_objects$df02 <- df_objects$df02 |> rename(`DIE FRAUEN` = FRAUEN)
+
 renames <- c(
   "eligible_voters" = "a",
   "eligible_voters" = "wahlberechtigte (a)",
@@ -2589,7 +2597,6 @@ renames <- c(
   "sgp" = "psg",
   "tierschutz" = "die tierschutzpartei",
   "tierschutz" = "tierschutzpartei", 
-  "frauen" = "die frauen",
   "violetten" = "die violetten",
   "nichtwähler" = "partei der nichtwähler",
   "graue" = "die grauen",
@@ -2652,7 +2659,7 @@ df <- df |>
     # Left-wing
     dkp, kpd, mlpd, sgp, kbw, v, spad, bsa,
     # Others
-    `50plus`, `ab 2000`, `ad-demokraten`, adm, agfg, apd, appd, asd, aufbruch, `b*`, bfb, bge, big, bp, bündnis21, `bündnis c`, `bündnis deutschland`, bürgerbewegung, bürgerpartei, büso, bsw, bwk, `chance 2000`, cbv, cm, deutschland, dib, diebasis, `die partei`, `die humanisten`, dm, dpd, `du.`, eap, familie, forum, frauen, `freie wähler`,fwd, gartenpartei, gesundheitsforschung, graue, hp, lfk, liebe, liga, lkr,  mg, `menschliche welt`, mera25, mündige, naturgesetz, nichtwähler, ödp, `offensive d`, `öko-union`, `partei der vernunft`, pass, patrioten, pbc, pdf, pdh, pdv, piraten, prg, `pro deutschland`,`pro dm`, rentner, rrp, schill, ssw, `statt partei`, tierschutz, `team todenhöfer`, tierschutzallianz, unabhängige, ust, vaa, verjüngungsforschung, violetten, volksabstimmung, volt, `v-partei³`, werteunion, zentrum 
+    `50plus`, `ab 2000`, `ad-demokraten`, adm, agfg, apd, appd, asd, aufbruch, `b*`, bfb, bge, big, bp, bündnis21, `bündnis c`, `bündnis deutschland`, bürgerbewegung, bürgerpartei, büso, bsw, bwk, `chance 2000`, cbv, cm, deutschland, dib, diebasis, `die partei`, `die humanisten`, dm, dpd, `du.`, eap, familie, forum, `die frauen`, frauen, `freie wähler`,fwd, gartenpartei, gesundheitsforschung, graue, hp, lfk, liebe, liga, lkr,  mg, `menschliche welt`, mera25, mündige, naturgesetz, nichtwähler, ödp, `offensive d`, `öko-union`, `partei der vernunft`, pass, patrioten, pbc, pdf, pdh, pdv, piraten, prg, `pro deutschland`,`pro dm`, rentner, rrp, schill, ssw, `statt partei`, tierschutz, `team todenhöfer`, tierschutzallianz, unabhängige, ust, vaa, verjüngungsforschung, violetten, volksabstimmung, volt, `v-partei³`, werteunion, zentrum 
   ) %>%
   # Calculate extremist votes
   mutate(

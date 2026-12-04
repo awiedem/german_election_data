@@ -251,9 +251,9 @@ original GERDA convention; the Wahlkreis files use `valid_votes`.
 `data/federal_elections/municipality_level/final/`.
 
 `federal_muni_raw` (160,313 x 145) is the ingested source data before
-standardization. `federal_muni_unharm` (152,018 x 142) is standardized
-on each year’s own boundaries. `federal_muni_harm_21` (133,003 x 151)
-and `federal_muni_harm_25` (132,631 x 149) are harmonized to 2021 and
+standardization. `federal_muni_unharm` (152,018 x 144) is standardized
+on each year’s own boundaries. `federal_muni_harm_21` (133,003 x 153)
+and `federal_muni_harm_25` (132,631 x 151) are harmonized to 2021 and
 2025 boundaries and start in 1980; until 1987 they cover West Germany only.
 
 **1980–1987 (harmonized files).** BBSR’s crosswalks start in 1990, so the
@@ -283,6 +283,13 @@ whose harmonized 1980 turnout (69.8 %) it lowers.
 
 Shared blocks apply: identifiers, turnout, party columns (111–125 party
 columns depending on file), harmonization, flags.
+
+**`frauen` and `die_frauen`.** `frauen` is the FRAUENPARTEI (1987,
+1990); `die_frauen` is the Feministische Partei DIE FRAUEN, founded in
+1995 (second votes 1998, 2002, 2005 and 2013). Until December 2026 the
+second-vote municipality- and county-level files put both parties into
+`frauen`. The 2002 municipality source labels DIE FRAUEN "FRAUEN". The
+1987 county source does not list the FRAUENPARTEI separately.
 
 **Mail-in vote bookkeeping.** Municipalities in shared Briefwahl
 districts do not report mail-in votes separately, so the pipeline
@@ -426,8 +433,8 @@ labels (`b90/gr` with `grüne`, and the PDS lineage) into single series.
 
 ## County level
 
-**Files:** `federal_cty_unharm` (8,878 x 125), `federal_cty_harm` (4,000
-x 128) in `data/federal_elections/county_level/final/`.
+**Files:** `federal_cty_unharm` (8,878 x 126), `federal_cty_harm` (4,000
+x 129) in `data/federal_elections/county_level/final/`.
 
 Shared blocks apply, with 111 party columns. County-level data reaches
 back to 1953, further than the municipality files.
