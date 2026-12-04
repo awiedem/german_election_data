@@ -144,7 +144,8 @@ ok("second-vote file: voters per municipality within 5 on average per state 1983
 # 3. Constituency file, 2002-2025 --------------------------------------------------
 wl <- as.data.table(readRDS("data/federal_elections/wahlkreis_level/final/federal_wkr_unharm_long.rds"))[stimme == "erststimme"]
 lv <- vl[election_year >= 2002, .(votes = sum(votes)), by = .(election_year, wkr_nr, party)]
-lw <- wl[votes > 0, .(votes_w = sum(votes)), by = .(election_year, wkr_nr, party)]
+# the constituency file reaches back to 1949; 1980 and 1983 are checked in 4b
+lw <- wl[votes > 0 & election_year >= 2002, .(votes_w = sum(votes)), by = .(election_year, wkr_nr, party)]
 cw <- merge(lv, lw, by = c("election_year", "wkr_nr", "party"), all = TRUE)
 cw[, d := fcoalesce(votes, 0) - fcoalesce(votes_w, 0)]
 # Berlin 2021: the constituency file holds the result after the repeat election

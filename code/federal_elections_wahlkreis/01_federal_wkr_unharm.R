@@ -7,14 +7,20 @@
 ##     long file
 ##   - other = residual (independents/Übrige/tiny lists); cdu_csu = Union alias
 ##   - column order: flags, meta, sorted party shares, other, cdu_csu
-##   - unharmonized: each election on its OWN 299-Wahlkreis definition
+##   - unharmonized: each election on its OWN Wahlkreis definition (242 in 1949,
+##     248 in 1965-1987, 328 in 1990-1998, 299 since 2002)
 ##
-## Two source formats are handled:
+## Three source layouts are handled:
 ##   - kerg2 (flat/long):  2017, 2021, 2025
 ##   - kerg  (classic wide, auto-detecting the 2002 "old" 2-col layout vs the
 ##            2005-2013 "modern" 4-col layout with Vorperiode):  2002-2013
+##   - kerg  (classic wide, 1949-1998 layout: CP1252, Land as a code, one vote
+##            in 1949): parse_kerg_hist()
+## Every file is checked before use: in every column, the Wahlkreise of a Land add
+## up to the file's Land row and the Land rows to its Bund row; in every Wahlkreis
+## and Stimme, the valid votes equal the sum of the party and pooled columns.
 ##
-## Inputs : data/federal_elections/wahlkreis_level/raw/BTW{02..25}/
+## Inputs : data/federal_elections/wahlkreis_level/raw/BTW{49..25}/
 ## Outputs: data/federal_elections/wahlkreis_level/final/federal_wkr_unharm_long.{csv,rds}
 ##          data/federal_elections/wahlkreis_level/final/federal_wkr_unharm.{csv,rds}
 ##
@@ -34,6 +40,16 @@ raw_root <- here("data", "federal_elections", "wahlkreis_level", "raw")
 out_dir  <- here("data", "federal_elections", "wahlkreis_level", "final")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
+## Land numbers (AGS order) and names; also used to read the 1949-1998 Land rows.
+state_names <- c(
+  "01" = "Schleswig-Holstein", "02" = "Hamburg", "03" = "Niedersachsen",
+  "04" = "Bremen", "05" = "Nordrhein-Westfalen", "06" = "Hessen",
+  "07" = "Rheinland-Pfalz", "08" = "Baden-Württemberg", "09" = "Bayern",
+  "10" = "Saarland", "11" = "Berlin", "12" = "Brandenburg",
+  "13" = "Mecklenburg-Vorpommern", "14" = "Sachsen", "15" = "Sachsen-Anhalt",
+  "16" = "Thüringen"
+)
+
 #### Generic helpers ####
 de_num <- function(x) { x <- gsub("[.[:space:]]", "", x); x[x == ""] <- NA; as.numeric(x) }
 
@@ -44,6 +60,43 @@ to_matrix <- function(lines) {
     x <- c(x, rep("", nc - length(x)))
     enc2utf8(trimws(gsub('^"|"$', "", x)))
   }, character(nc)))
+}
+
+## Reconcile a file against its own summary rows. V: numeric matrix, one row per
+## Gebiet and one column per count (empty cells = 0); nr: Gebiet number of each row
+## (Wahlkreis 1-899, Land 901-916, Bund 999; NA for separator rows); wk_land: the
+## Land row number (901-916) of each Wahlkreis row. Stops unless, in every column,
+## the Wahlkreise of each Land sum to its Land row and the Land rows sum to Bund.
+check_wk_land_bund <- function(V, nr, wk_land, yr) {
+  V[is.na(V)] <- 0
+  is_wk   <- !is.na(nr) & nr >= 1 & nr <= 899
+  is_land <- !is.na(nr) & nr >= 901 & nr <= 916
+  is_bund <- !is.na(nr) & nr == 999
+  if (sum(is_bund) != 1L || anyDuplicated(nr[is_land]) || anyDuplicated(nr[is_wk]))
+    stop(sprintf("Year %d: expected one Bund row and unique Land/Wahlkreis rows.", yr))
+  if (anyNA(wk_land[is_wk]) || !setequal(wk_land[is_wk], nr[is_land]))
+    stop(sprintf("Year %d: Wahlkreise and Land rows do not match one to one.", yr))
+  wk_sum <- rowsum(V[is_wk, , drop = FALSE], wk_land[is_wk])
+  land   <- V[is_land, , drop = FALSE]
+  d_land <- wk_sum[as.character(nr[is_land]), , drop = FALSE] - land
+  d_bund <- colSums(land) - V[is_bund, ]
+  if (any(d_land != 0))
+    stop(sprintf("Year %d: Wahlkreise do not add up to their Land row (%d cells).", yr, sum(d_land != 0)))
+  if (any(d_bund != 0))
+    stop(sprintf("Year %d: Land rows do not add up to the Bund row (%d columns).", yr, sum(d_bund != 0)))
+  invisible(c(wahlkreise = sum(is_wk), laender = sum(is_land), columns = ncol(V)))
+}
+
+## Valid votes = party columns + pooled columns (Übrige, independents) in every
+## Wahlkreis and Stimme. The reconciliation above cannot see a column that is empty
+## at every level, and the driver computes `other` as valid - parties, so such a
+## column's votes would land in `other` unnoticed. valid, counted: one value per
+## Wahlkreis row (counted = the row's sum over those columns, empty cells = 0).
+check_valid_sum <- function(valid, counted, yr, stimme) {
+  if (!length(valid) || anyNA(valid) || anyNA(counted) || any(valid != counted))
+    stop(sprintf("Year %d %s: valid votes differ from the sum of the party and pooled columns in %d Wahlkreise.",
+                 yr, stimme, sum(is.na(valid) | is.na(counted) | valid != counted)))
+  invisible(TRUE)
 }
 
 #### Parser: classic kerg (2002 "old" + 2005-2013 "modern") ####
@@ -76,6 +129,10 @@ parse_classic <- function(path, year) {
                 ifelse(grepl("^Zweit", s), "zweitstimme", NA_character_))
   endg <- if (modern) grepl("Endg", H3) else rep(TRUE, nc)
   data_cols <- (4:nc)[endg[4:nc]]       # skip id cols 1-3; keep Endgültig only
+  # Wahlkreis -> Land -> Bund in every Endgültig column (meta and parties). Land
+  # rows are 901-916 in AGS order; Wahlkreis rows give 901-916 (2002) or 1-16.
+  check_wk_land_bund(vapply(data_cols, function(c) de_num(D[, c]), numeric(nrow(D))),
+                     nr, if (modern) 900L + land_raw else land_raw, year)
 
   meta_groups <- c("Wahlberechtigte", "Wähler", "Wählende", "Ungültige", "Gültige")
   # Meta single value (eligible/voters): first non-NA across that group's Endgültig cols.
@@ -99,6 +156,14 @@ parse_classic <- function(path, year) {
   party_cols <- data_cols[!(grp[data_cols] %in% meta_groups) &
                           !grepl("^Übrige|^Sonstige", grp[data_cols]) &
                           !is.na(st[data_cols]) & !is.na(grp[data_cols]) & grp[data_cols] != ""]
+  pool_cols <- data_cols[grepl("^Übrige|^Sonstige", grp[data_cols]) & !is.na(st[data_cols])]
+  is_wk <- !is.na(nr) & nr >= 1 & nr <= 899
+  for (s_ in c("erststimme", "zweitstimme")) {
+    cs <- c(party_cols, pool_cols)
+    cs <- cs[st[cs] == s_]
+    counted <- Reduce(`+`, lapply(cs, function(c) { v <- de_num(D[, c]); v[is.na(v)] <- 0; v }))
+    check_valid_sum((if (s_ == "erststimme") val_e else val_z)[is_wk], counted[is_wk], year, s_)
+  }
   plist <- lapply(party_cols, function(c) data.table(
     gebiet_nr = nr, name = name, land_nr = land_nr,
     party_raw = grp[c], stimme = st[c], votes = de_num(D[, c])
@@ -124,6 +189,26 @@ parse_kerg2 <- function(path, year) {
   d[, gnr := suppressWarnings(as.integer(Gebietsnummer))]
   wk <- d[Gebietsart == "Wahlkreis"]
 
+  # Wahlkreis -> Land -> Bund for every group and Stimme (Einzelbewerber are named
+  # per Wahlkreis but summed per Land and Bund, so they are pooled into one group).
+  rc <- d[Gebietsart %in% c("Wahlkreis", "Land", "Bund")]
+  rc[, nr := fifelse(Gebietsart == "Wahlkreis", gnr, fifelse(Gebietsart == "Land", 900L + gnr, 999L))]
+  rc[, wk_land := fifelse(Gebietsart == "Wahlkreis", 900L + suppressWarnings(as.integer(UegGebietsnummer)), NA_integer_)]
+  rc[, grp := paste(Gruppenart, fifelse(Gruppenart == "Einzelbewerber/Wählergruppe", "", Gruppenname), Stimme, sep = "|")]
+  rcw <- dcast(rc, nr + wk_land ~ grp, value.var = "Anzahl", fun.aggregate = function(x) sum(x, na.rm = TRUE), fill = 0)
+  check_wk_land_bund(as.matrix(rcw[, !c("nr", "wk_land")]), rcw$nr, rcw$wk_land, year)
+  # Valid votes = every non-meta group (parties, Einzelbewerber, the "Übrige" system
+  # group) per Wahlkreis and Stimme.
+  meta_names <- c("Wahlberechtigte", "Wähler", "Wählende", "Ungültige", "Gültige")
+  vs <- wk[!is.na(stimme), .(
+    n_valid = sum(Gruppenart == "System-Gruppe" & Gruppenname == "Gültige"),
+    valid   = sum(Anzahl[Gruppenart == "System-Gruppe" & Gruppenname == "Gültige"]),
+    counted = sum(Anzahl[!(Gruppenart == "System-Gruppe" & Gruppenname %in% meta_names)], na.rm = TRUE)),
+    by = .(gnr, stimme)]
+  if (any(vs$n_valid != 1L) || !setequal(vs$gnr, unique(wk$gnr)) || nrow(vs) != 2L * uniqueN(wk$gnr))
+    stop(sprintf("Year %d: expected one Gültige row per Wahlkreis and Stimme.", year))
+  for (s_ in c("erststimme", "zweitstimme")) check_valid_sum(vs[stimme == s_]$valid, vs[stimme == s_]$counted, year, s_)
+
   # Named parties only, excluding the "sonstige"/"Übrige" residual bucket (which
   # the classic parser also drops -> it goes to `other`). Keep the Wahlkreis rows
   # and the Bund total (remapped to nr 999, matching the classic parser) so the
@@ -147,15 +232,146 @@ parse_kerg2 <- function(path, year) {
   meta <- CJ(gebiet_nr = unique(wk$gnr), stimme = c("erststimme", "zweitstimme"))
   meta <- Reduce(function(a, b) merge(a, b, by = intersect(names(a), names(b)), all.x = TRUE),
                  list(meta, nm, elig, vot, val, inv))
-  # Direktmandat winner = party with most Erststimmen per Wahlkreis (the kerg2
-  # "Gewählt" flag exists only from 2025; max-Erststimme reproduces it exactly).
+  # Wahlkreis winner = party with most Erststimmen. The kerg2 "Gewählt" column
+  # (2025 only) names the same party in 276 Wahlkreise; the other 23 winners got
+  # no seat under the 2023 electoral law and are still recorded as winners here.
   win <- wk_parties[stimme == "erststimme",
                     .(elected_raw = party_raw[which.max(votes)]), by = gebiet_nr]
   list(parties = parties, meta = meta, win = win, year = year)
 }
 
+#### Parser: classic kerg 1949-1998 ####
+## Same wide layout as 2002, but: Windows-1252 text (en dash 0x96 in names); the
+## Land as a two-letter code (1949-1994) or as the number of the file's own Land
+## row (1998, whose 912-916 run MV, BB, ST, TH, SN, not in AGS order); one vote
+## in 1949 (no Erst/Zweit row, stimme = "einzelstimme"); parties that stood for
+## one vote only have a single column; and pooled columns that are not parties
+## (`resid_labels`) go to `other`. Every column is reconciled Wahlkreis -> Land ->
+## Bund, valid votes must equal the sum of all party and pooled columns, and voters
+## must equal invalid + valid votes except in the pinned source rows below.
+resid_labels <- c("Übrige", "UEBRIGE", "Parteilose", "Einzelbewerber")
+land_codes <- c(SH = "01", HH = "02", NI = "03", HB = "04", NW = "05", HE = "06",
+                RP = "07", BW = "08", BY = "09", SL = "10", BE = "11", BB = "12",
+                MV = "13", SN = "14", ST = "15", TH = "16")
+## Wahlkreis 247 Sankt Wendel, Zweitstimmen: the source's voters exceed invalid +
+## valid votes by 80 (1980) and 1 (1983); the gap carries into the Saarland and
+## Bund rows of the file. Kept as published.
+voter_identity_exceptions <- data.table(year = c(1980L, 1983L), gebiet_nr = 247L,
+                                        stimme = "zweitstimme", gap = c(80, 1))
+
+parse_kerg_hist <- function(path, year) {
+  L <- iconv(readLines(path, warn = FALSE, encoding = "bytes"), from = "CP1252", to = "UTF-8")
+  if (anyNA(L)) stop(sprintf("Year %d: file is not valid Windows-1252 text.", year))
+  L <- L[!grepl("^#", L) & nchar(gsub("[;[:space:]]", "", L)) > 0]
+  m  <- to_matrix(L)
+  H1 <- m[1, ]; H2 <- m[2, ]
+  if (H1[1] != "Wahlkreis" || H1[3] != "Land" || H2[1] != "Nr." || H2[2] != "Name")
+    stop(sprintf("Year %d: unexpected header rows.", year))
+  D  <- m[-(1:2), , drop = FALSE]
+  nr <- suppressWarnings(as.integer(D[, 1]))
+  # Separator rows carry no Gebiet number (one in 1972 holds two zeros); drop them
+  # only if every cell is empty or zero.
+  if (any(!D[is.na(nr), ] %in% c("", "0"))) stop(sprintf("Year %d: values in a row without a Gebiet number.", year))
+  D <- D[!is.na(nr), , drop = FALSE]; nr <- nr[!is.na(nr)]
+  is_wk <- !is.na(nr) & nr >= 1 & nr <= 899
+  is_land <- !is.na(nr) & nr >= 901 & nr <= 916
+  is_bund <- !is.na(nr) & nr == 999
+  if (!all(is_wk | is_land | is_bund)) stop(sprintf("Year %d: row with an unknown Gebiet number.", year))
+
+  cols <- which(seq_along(H1) >= 4 & H1 != "")
+  if (any(D[, setdiff(4:ncol(m), cols)] != ""))
+    stop(sprintf("Year %d: values in a column without a header.", year))
+  grp <- H1[cols]
+  single <- year == 1949L
+  one_value <- grp %in% c("Wahlberechtigte", "Wähler")
+  st <- if (single) rep("einzelstimme", length(cols)) else
+    ifelse(H2[cols] == "Erststimmen", "erststimme", ifelse(H2[cols] == "Zweitstimmen", "zweitstimme", NA_character_))
+  if (single && any(H2[cols] != "")) stop("1949: unexpected Erst/Zweit labels.")
+  if (any(is.na(st[!one_value])) || any(H2[cols][one_value] != ""))
+    stop(sprintf("Year %d: column without a valid Stimme label.", year))
+  st[one_value] <- NA_character_
+  if (anyDuplicated(paste(grp, st)) || sum(grp == "Wahlberechtigte") != 1L || sum(grp == "Wähler") != 1L)
+    stop(sprintf("Year %d: duplicate or missing columns.", year))
+  V <- vapply(cols, function(c) de_num(D[, c]), numeric(nrow(D)))
+  if (anyNA(V)) stop(sprintf("Year %d: empty count cells.", year))
+
+  # Land of each row: Land rows by their name (checked against the code where the
+  # file gives one); Wahlkreis rows by code (1949-1994) or Land row number (1998).
+  key <- function(x) { x <- toupper(x); for (u in list(c("Ä", "AE"), c("Ö", "OE"), c("Ü", "UE"), c("ß", "SS"))) x <- gsub(u[1], u[2], x, fixed = TRUE); x }
+  land_state <- setNames(names(state_names), key(state_names))[key(D[is_land, 2])]
+  code_state <- unname(land_codes[D[is_land, 3]])
+  if (anyNA(land_state) || any(!is.na(code_state) & code_state != land_state) ||
+      any(D[is_land, 3] != "" & is.na(code_state)))
+    stop(sprintf("Year %d: Land rows do not match their codes.", year))
+  landrow_of_code <- setNames(nr[is_land], land_state)
+  wk_code <- D[, 3]
+  wk_land <- ifelse(grepl("^9[0-9]{2}$", wk_code), suppressWarnings(as.integer(wk_code)),
+                    unname(landrow_of_code[land_codes[wk_code]]))
+  wk_land[!is_wk] <- NA_integer_
+  check_wk_land_bund(V, nr, wk_land, year)
+  land_nr <- as.integer(setNames(land_state, nr[is_land])[as.character(wk_land)])
+
+  # Identities on every Wahlkreis row.
+  meta_grp <- grp %in% c("Wahlberechtigte", "Wähler", "Ungültige", "Gültige")
+  resid <- grp %in% resid_labels
+  stimmen <- if (single) "einzelstimme" else c("erststimme", "zweitstimme")
+  col_of <- function(g, s) { j <- which(grp == g & (is.na(s) | st == s)); if (length(j) != 1L) stop(sprintf("Year %d: no single '%s' column.", year, g)); j }
+  gaps <- rbindlist(lapply(stimmen, function(s) {
+    valid <- V[, col_of("Gültige", s)]
+    if (any((rowSums(V[, !meta_grp & st == s, drop = FALSE]) - valid)[is_wk] != 0))
+      stop(sprintf("Year %d %s: valid votes differ from the sum of the party columns.", year, s))
+    gap <- V[, col_of("Wähler", NA)] - V[, col_of("Ungültige", s)] - valid
+    data.table(gebiet_nr = nr, stimme = s, gap = gap)[is_wk & gap != 0]
+  }))
+  gap_key <- function(x) sort(paste(x$gebiet_nr, x$stimme, x$gap))
+  y_file <- year   # `year` is also a column of voter_identity_exceptions
+  if (!identical(gap_key(gaps), gap_key(voter_identity_exceptions[year == y_file])))
+    stop(sprintf("Year %d: voters != invalid + valid votes outside the pinned exceptions.", year))
+
+  name <- D[, 2]   # as published (dashes, capitals 1976-1987)
+  keep <- is_wk | is_bund
+  pcols <- which(!meta_grp & !resid)
+  parties <- rbindlist(lapply(pcols, function(j) data.table(
+    gebiet_nr = nr[keep], name = name[keep], land_nr = land_nr[keep],
+    party_raw = grp[j], stimme = st[j], votes = V[keep, j])))
+  meta <- rbindlist(lapply(stimmen, function(s) data.table(
+    gebiet_nr = nr[is_wk], name = name[is_wk], land_nr = land_nr[is_wk], stimme = s,
+    eligible_voters = V[is_wk, col_of("Wahlberechtigte", NA)],
+    number_voters = V[is_wk, col_of("Wähler", NA)],
+    valid_votes = V[is_wk, col_of("Gültige", s)], invalid_votes = V[is_wk, col_of("Ungültige", s)])))
+
+  # Direktmandat: the named party with most first (1949: only) votes. A pooled
+  # column (independents, Übrige) that beats every named party is reported as
+  # `pooled_top`; the driver then needs a pinned winner for that Wahlkreis.
+  wst <- stimmen[1]
+  W_named <- V[is_wk, pcols[st[pcols] == wst], drop = FALSE]
+  W_pool  <- V[is_wk, which(resid & st == wst), drop = FALSE]
+  top <- apply(W_named, 1, max)
+  if (any(rowSums(W_named == top) > 1L)) stop(sprintf("Year %d: tie for the most first votes.", year))
+  pool_top <- if (ncol(W_pool)) apply(W_pool, 1, max) else rep(0, sum(is_wk))
+  if (any(pool_top == top)) stop(sprintf("Year %d: pooled column ties with the top party.", year))
+  win <- data.table(gebiet_nr = nr[is_wk],
+                    elected_raw = grp[pcols[st[pcols] == wst]][max.col(W_named, ties.method = "first")],
+                    pooled_top = pool_top > top)
+  list(parties = parties, meta = meta, win = win, year = year)
+}
+
 #### Drive all elections ####
 sources <- list(
+  list(1949, "BTW49/btw49_kerg.csv",      parse_kerg_hist),
+  list(1953, "BTW53/btw53_kerg.csv",      parse_kerg_hist),
+  list(1957, "BTW57/btw57_kerg.csv",      parse_kerg_hist),
+  list(1961, "BTW61/btw61_kerg.csv",      parse_kerg_hist),
+  list(1965, "BTW65/btw65_kerg.csv",      parse_kerg_hist),
+  list(1969, "BTW69/btw69_kerg.csv",      parse_kerg_hist),
+  list(1972, "BTW72/btw72_kerg.csv",      parse_kerg_hist),
+  list(1976, "BTW76/btw76_kerg.csv",      parse_kerg_hist),
+  list(1980, "BTW80/btw80_kerg.csv",      parse_kerg_hist),
+  list(1983, "BTW83/btw83_kerg.csv",      parse_kerg_hist),
+  list(1987, "BTW87/btw87_kerg.csv",      parse_kerg_hist),
+  list(1990, "BTW90/btw90_kerg.csv",      parse_kerg_hist),
+  list(1994, "BTW94/btw94_kerg.csv",      parse_kerg_hist),
+  list(1998, "BTW98/btw98_kerg.csv",      parse_kerg_hist),
   list(2002, "BTW02/btw02_kerg.csv",      parse_classic),
   list(2005, "BTW05/btw05_kerg.csv",      parse_classic),
   list(2009, "BTW09/btw09_kerg.csv",      parse_classic),
@@ -169,8 +385,8 @@ all_parties <- list(); all_meta <- list()
 for (src in sources) {
   yr <- src[[1]]; path <- file.path(raw_root, src[[2]]); fn <- src[[3]]
   r <- fn(path, yr)
-  P <- r$parties[gebiet_nr >= 1 & gebiet_nr <= 299]
-  M <- r$meta[gebiet_nr >= 1 & gebiet_nr <= 299]
+  P <- r$parties[gebiet_nr >= 1 & gebiet_nr <= 899]
+  M <- r$meta[gebiet_nr >= 1 & gebiet_nr <= 899]
   # --- per-year national reconciliation against the parser's own summary rows ---
   natl_nr <- if (any(r$parties$gebiet_nr == 999, na.rm = TRUE)) 999L else NA_integer_
   if (!is.na(natl_nr)) {
@@ -197,22 +413,40 @@ parties <- parties[, .(votes = sum(votes, na.rm = TRUE)),
                    by = .(year, gebiet_nr, name, land_nr, stimme, party)]
 meta[, elected_party := ifelse(is.na(elected_raw), NA_character_, normalise_party_v(elected_raw))]
 
+## Direktmandate the vote columns cannot settle. In 1949 the `Parteilose` column
+## pools all independent candidates of a Wahlkreis, and in four Wahlkreise it
+## beats every party. Three of them elected an independent (Flensburg, Esslingen,
+## Mannheim-Land: the three non-party seats of 1949); in Göppingen the column
+## pooled several independents and the CDU candidate won. The Bundeswahlleiterin's
+## "Ergebnisse früherer Bundestagswahlen" (June 2025, table 10) gives the three
+## Parteilose Wahlkreissitze as one in Schleswig-Holstein and two in
+## Baden-Württemberg, and the Bundestag's member data (MdB-Stammdaten, April 2026)
+## record non-party members for 002, 168 and 180 and a CDU member for 169. A pinned value other
+## than "independent" must equal the largest party, and every Wahlkreis where a
+## pooled column is largest must be pinned.
+winner_pins <- data.table(year = 1949, gebiet_nr = c(2L, 168L, 169L, 180L),
+                          pinned = c("independent", "independent", "cdu", "independent"))
+if (!"pooled_top" %in% names(meta)) meta[, pooled_top := NA]
+pin_chk <- merge(unique(meta[, .(year, gebiet_nr, elected_party, pooled_top)]),
+                 winner_pins, by = c("year", "gebiet_nr"), all.x = TRUE)
+if (pin_chk[(pooled_top %in% TRUE) != !is.na(pinned), .N] > 0 ||
+    pin_chk[!is.na(pinned) & pinned != "independent" & pinned != elected_party, .N] > 0)
+  stop("Direktmandat pins do not match the Wahlkreise where a pooled column is largest.")
+meta <- merge(meta, winner_pins, by = c("year", "gebiet_nr"), all.x = TRUE)
+meta[!is.na(pinned), elected_party := pinned][, c("pinned", "pooled_top") := NULL]
+
 setnames(parties, c("gebiet_nr", "name"), c("wkr_nr", "wkr_name"))
 setnames(meta,    c("gebiet_nr", "name"), c("wkr_nr", "wkr_name"))
 key_cols <- c("year", "wkr_nr", "stimme")
 
 ## State identifier (zero-padded, matching federal_cty_unharm / ltw_wkr_unharm)
-## + state name + the official election date.
-state_names <- c(
-  "01" = "Schleswig-Holstein", "02" = "Hamburg", "03" = "Niedersachsen",
-  "04" = "Bremen", "05" = "Nordrhein-Westfalen", "06" = "Hessen",
-  "07" = "Rheinland-Pfalz", "08" = "Baden-Württemberg", "09" = "Bayern",
-  "10" = "Saarland", "11" = "Berlin", "12" = "Brandenburg",
-  "13" = "Mecklenburg-Vorpommern", "14" = "Sachsen", "15" = "Sachsen-Anhalt",
-  "16" = "Thüringen"
-)
+## + state name (state_names, defined at the top) + the official election date.
 election_dates <- c(
-  "2002" = "2002-09-22", "2005" = "2005-09-18", "2009" = "2009-09-27",
+  "1949" = "1949-08-14", "1953" = "1953-09-06", "1957" = "1957-09-15",
+  "1961" = "1961-09-17", "1965" = "1965-09-19", "1969" = "1969-09-28",
+  "1972" = "1972-11-19", "1976" = "1976-10-03", "1980" = "1980-10-05",
+  "1983" = "1983-03-06", "1987" = "1987-01-25", "1990" = "1990-12-02",
+  "1994" = "1994-10-16", "1998" = "1998-09-27", "2002" = "2002-09-22", "2005" = "2005-09-18", "2009" = "2009-09-27",
   "2013" = "2013-09-22", "2017" = "2017-09-24", "2021" = "2021-09-26",
   "2025" = "2025-02-23"
 )
@@ -290,11 +524,22 @@ wide[, c("named", "other_votes", "elected_raw") := NULL]
 setorder(wide, election_year, wkr_nr, stimme)
 
 #### Validation ####
+n_wkr <- c("1949" = 242, "1953" = 242, "1957" = 247, "1961" = 247, "1965" = 248,
+           "1969" = 248, "1972" = 248, "1976" = 248, "1980" = 248, "1983" = 248,
+           "1987" = 248, "1990" = 328, "1994" = 328, "1998" = 328, "2002" = 299,
+           "2005" = 299, "2009" = 299, "2013" = 299, "2017" = 299, "2021" = 299,
+           "2025" = 299)
+wkr_count <- wide[, .(n = uniqueN(wkr_nr), rows = .N,
+                      st = paste(sort(unique(stimme)), collapse = ",")), by = election_year]
 stopifnot(
-  "each election has 299 Wahlkreise" =
-    all(wide[, uniqueN(wkr_nr), by = election_year]$V1 == 299),
-  "two stimmen per Wahlkreis" =
-    nrow(wide) == wide[, uniqueN(paste(election_year, wkr_nr))] * 2
+  "every election present" = setequal(wkr_count$election_year, as.integer(names(n_wkr))),
+  "expected Wahlkreise per election" =
+    all(wkr_count$n == n_wkr[as.character(wkr_count$election_year)]),
+  "one vote in 1949, two from 1953" =
+    all(wkr_count[election_year == 1949]$st == "einzelstimme") &&
+    all(wkr_count[election_year > 1949]$st == "erststimme,zweitstimme"),
+  "one row per Wahlkreis and Stimme" =
+    all(wkr_count$rows == wkr_count$n * ifelse(wkr_count$election_year == 1949, 1, 2))
 )
 share_sum <- wide[valid_votes > 0, rowSums(.SD, na.rm = TRUE),
                   .SDcols = c(ordered_party_cols, "other")]
@@ -304,8 +549,8 @@ cat(sprintf("Turnout range: [%.3f, %.3f]; rows turnout>1: %d\n",
             min(wide$turnout, na.rm = TRUE), max(wide$turnout, na.rm = TRUE),
             sum(wide$flag_naive_turnout_above_1)))
 cat(sprintf("Direktmandate with a winner: %d / %d wkr-years\n",
-            sum(!is.na(wide[stimme == "erststimme"]$elected_party)),
-            nrow(wide[stimme == "erststimme"])))
+            sum(!is.na(wide[stimme != "zweitstimme"]$elected_party)),
+            nrow(wide[stimme != "zweitstimme"])))
 cat(sprintf("Rows: long=%d, wide=%d; party columns=%d; years=%s\n",
             nrow(long), nrow(wide), length(ordered_party_cols),
             paste(sort(unique(wide$election_year)), collapse = ",")))

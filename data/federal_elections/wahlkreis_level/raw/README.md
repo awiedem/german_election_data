@@ -1,7 +1,7 @@
 # Bundestagswahlen — Wahlkreis (constituency) level — RAW
 
-Federal election (Bundestagswahl) results broken down by **Wahlkreis** (the 299 single-member
-constituencies) — a new geographic level for the federal tree, parallel to the existing
+Federal election (Bundestagswahl) results broken down by **Wahlkreis** (the single-member
+constituencies: 299 since 2002, 242–328 before) — a new geographic level for the federal tree, parallel to the existing
 `municipality_level/` and `county_level/` splits, and analogous to
 `data/state_elections/raw/Landtagswahlen_Wahlkreis/` for the state pipeline.
 
@@ -19,18 +19,24 @@ Two result-file formats appear:
 - **`kerg2.csv`** — flat/long form (one row per `Gebiet × Gruppe × Stimme`, absolute + relative
   values + previous-period columns). Published for **2017, 2021, 2025**. Preferred by the parser.
 - **`kerg.csv`** — classic wide form (multi-row header; party columns grouped by
-  Erststimmen/Zweitstimmen × Endgültig/Vorperiode). Published for **2002–2025**.
+  Erststimmen/Zweitstimmen × Endgültig/Vorperiode). Published for **1949–2025**. The 1949–1998
+  files come from `btw_kerg.zip` (see below) and differ from the later ones: Windows-1252 text,
+  the Land as a two-letter code (1949–1994) or as the number of the file's own Land row (1998),
+  Land rows 901–916 and a Bund row 999, and only one vote in 1949.
 
-Each file reports results at three `Gebietsart` levels — Bund (99), Land (1–16), and **Wahlkreis**
-(1–299) — with Erststimme (`Stimme = 1`) and Zweitstimme (`Stimme = 2`), and marks the Direktmandat
-winner per Wahlkreis.
+Each file reports results for every Wahlkreis, every Land and the Bund (kerg2: `Gebietsart`
+Wahlkreis, Land 1–16, Bund 99; classic files: Wahlkreis rows, Land rows 901–916, Bund row 999).
+Wahlkreise run 1–242 in 1949 and 1953, 1–247 in 1957 and 1961, 1–248 in 1965–1987, 1–328 in
+1990–1998 and 1–299 since 2002. From 1953 every file has Erststimmen and Zweitstimmen (kerg2:
+`Stimme` 1 and 2); 1949 had one vote. Only the 2025 files have a `Gewählt` column (the party of the
+elected constituency member, "–" for the 23 Wahlkreis winners who got no seat under the 2023 electoral
+law); the pipeline takes the party with the most first votes in every year.
 
 ## Files on disk
 
 | Folder | File | Election | Format |
 |---|---|---|---|
-| `BTW80/` | `btw80_kerg.csv` | 1980 | classic, first-vote check only (see Notes) |
-| `BTW83/` | `btw83_kerg.csv` | 1983 | classic, first-vote check only (see Notes) |
+| `BTW49/` … `BTW98/` | `btw49_kerg.csv` … `btw98_kerg.csv` | 1949, 1953, 1957, 1961, 1965, 1969, 1972, 1976, 1980, 1983, 1987, 1990, 1994, 1998 | classic (from `btw_kerg.zip`) |
 | `BTW02/` | `btw02_kerg.csv` | 2002 | classic |
 | `BTW05/` | `btw05_kerg.csv` | 2005 | classic |
 | `BTW09/` | `btw09_kerg.csv` | 2009 | classic |
@@ -52,11 +58,21 @@ winner per Wahlkreis.
 
 - 2021 uses the **`w-` (Wiederholungswahl-corrected)** files, which fold in the February 2024 partial
   repeat election in Berlin — the definitive 2021 figures.
-- `Gebietsart = "Einzelbewerber/Wählergruppe"` rows are Wahlkreis-specific independents with no national
-  aggregate; only `Gruppenart = "Partei"` rows reconcile Wahlkreis → Bund (verified exact for 2025).
-- Coverage of `federal_wkr_unharm` is **2002–2025** (seven elections). The Bundeswahlleiterin also
-  publishes classic kerg files for the earlier elections (per election, and all of them in `btw_kerg.zip`).
-  `BTW80/` and `BTW83/` hold the 1980 and 1983 files (downloaded 2026-12-04). They are read only by
-  `code/checks/check_federal_first_votes.R`, which compares the first-vote municipality files with them per
-  constituency, and not by `01_federal_wkr_unharm.R`. Their constituencies (1-248) do not include Berlin,
-  whose members were not directly elected then.
+- In the kerg2 files, independents (`Gruppenart = "Einzelbewerber/Wählergruppe"`) are named per
+  Wahlkreis; the Land and Bund rows report their sum as one group. `01_federal_wkr_unharm.R` checks every
+  file, every group and every Stimme: the Wahlkreise of a Land add up to the Land row, and the Land rows
+  add up to the Bund row.
+- Coverage of `federal_wkr_unharm` is **1949–2025** (21 elections). The 1949–1998 files are the members
+  of `btw_kerg.zip` ("Endgültige Ergebnisse nach Wahlkreisen aller Bundestagswahlen",
+  https://www.bundeswahlleiterin.de/dam/jcr/ce2d2b6a-f211-4355-8eea-355c98cd4e47/btw_kerg.zip, 2,035,332
+  bytes, last modified 14 March 2025, SHA-256 `02e7077f…7512`), downloaded on 2026-12-04, renamed to the
+  `BTW{yy}/btw{yy}_kerg.csv` scheme and otherwise unchanged. `00_download_raw.R` pins the SHA-256 of the
+  zip and of each of the 14 files and checks the stored files on every run. The zip itself is not stored:
+  its 2002–2025 members duplicate the files above. `BTW80/` and `BTW83/` were first downloaded one by one for the
+  first-vote check (`code/checks/check_federal_first_votes.R`) and are byte-identical to the zip members.
+- Before 1990 the files have no Berlin Wahlkreise: West Berlin's members of the Bundestag were chosen by
+  its Abgeordnetenhaus, not elected directly. The Saarland is included from 1957. The "Bundesgebiet ohne
+  Berlin" rows of 1949–1987 therefore exclude Berlin.
+- Known source quirks, kept as published: in Wahlkreis 247 (St. Wendel) the 1980 and 1983 Zweitstimmen
+  voters exceed invalid + valid votes by 80 and 1; one separator row of the 1972 file holds two zeros and
+  no Gebiet number.
