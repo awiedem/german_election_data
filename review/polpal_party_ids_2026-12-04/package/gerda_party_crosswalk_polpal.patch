@@ -1,0 +1,212 @@
+diff --git a/NEWS.md b/NEWS.md
+index a1aed9f..c7c6f7c 100644
+--- a/NEWS.md
++++ b/NEWS.md
+@@ -4,6 +4,14 @@
+ 
+ * `load_gerda_web()` now stops with an error when a load fails (unknown dataset name, failed download, corrupt file, invalid `file_format`): the default of `on_error` changed from `"warn"` to `"stop"`. Previously a failed load returned `NULL` with only a warning, so code that did not check for `NULL` failed later with a confusing error, or silently worked on no data. To get the old behaviour back, pass `on_error = "warn"` or set `options(gerda.on_error = "warn")`.
+ 
++## Party crosswalk
++
++* `party_crosswalk()` has three new destinations with PolPaL party IDs (snapshot of 2026-12-04): `polpal_id`, `polpal_id_earlier` and `polpal_id_since`. PolPaL IDs equal Party Facts IDs where Party Facts has the party, and other party datasets link to them. Six columns hold one party up to an election and a different party from then on (`grune`/`gruene`, `die_linke`/`linke_pds`, `graue`/`die_grauen`); for an election year before `polpal_id_since`, use `polpal_id_earlier`. PolPaL is licensed under ODC-By 1.0: cite it when you use these IDs.
++* The crosswalk now has a row for each of the 121 party columns of the federal municipality files (was 115), including the 2025 parties (`bsw`, `bundnis_deutschland`, `mera25`, `werteunion`, `pdh`, `verjungungsforschung`).
++* Changed values: `dkp` no longer returns the attributes of the KPD (ParlGov 649); ParlGov does not have the DKP, so all ParlGov destinations are `NA` for it. `b90_gr` now returns the 1990 East German list Bündnis 90/Grüne (ParlGov 255) instead of Bündnis 90/Die Grünen (772); its `left_right` changes from 2.93 to 2.5.
++* New ParlGov matches for `rep`, `dvu`, `bfb`, `bp`, `familie` and `graue`. The ParlGov attributes of `graue` and `die_grauen` describe the Graue Panther and do not apply to their 2017 and 2021 votes, which went to a party founded in 2017.
++* The ParlGov values come from the 2024 release as downloaded in September 2026 and are unchanged for all other parties.
++
+ # gerda 0.8.1
+ 
+ ## CRAN Policy Compliance
+diff --git a/R/party_crosswalk.R b/R/party_crosswalk.R
+index c7e328c..74a767d 100644
+--- a/R/party_crosswalk.R
++++ b/R/party_crosswalk.R
+@@ -1,10 +1,28 @@
+-#' Map GERDA Party Names to ParlGov Attributes
++#' Map GERDA Party Names to ParlGov Attributes and PolPaL IDs
+ #'
+ #' @description
+-#' Creates a crosswalk between GERDA party names and ParlGov's `view_party` attributes.
+-#' If a party name is not found, the corresponding output element is `NA`. This function
+-#' expects GERDA party names (lowercase, underscores); other naming schemes will mostly
+-#' return `NA`.
++#' Looks up GERDA party names in a crosswalk to ParlGov's `view_party` attributes
++#' (2024 release) and to PolPaL party IDs (snapshot of 2026-12-04). The crosswalk has
++#' one row per party column of the federal municipality files. If a party name is not
++#' found, or the source has no entry for the party, the corresponding output element is
++#' `NA`. This function expects GERDA party names (lowercase, underscores); other naming
++#' schemes will mostly return `NA`.
++#'
++#' @details
++#' Six party columns hold one party up to an election and a different party from then
++#' on: `grune` and `gruene` (Die Gruenen, then Buendnis 90/Die Gruenen from 1994),
++#' `die_linke` and `linke_pds` (PDS, then Die Linke from 2009), and `graue` and
++#' `die_grauen` (Die Grauen - Graue Panther, then Die Grauen - Fuer alle Generationen
++#' from 2017). For these, `polpal_id` is the party of the column's latest election,
++#' `polpal_id_earlier` the party before, and `polpal_id_since` the first federal
++#' election year of `polpal_id`. The PolPaL ID for a given election year is
++#' `ifelse(!is.na(polpal_id_since) & election_year < polpal_id_since,
++#' polpal_id_earlier, polpal_id)`. The rule uses the year only: in 1990, `gruene` in
++#' the unharmonized and harmonized federal files holds the East German list
++#' Buendnis 90/Gruene (`b90_gr`, PolPaL 865) in East German municipalities, and both
++#' Green lists in Berlin, which is a single row.
++#' The ParlGov attributes of `graue` and `die_grauen` describe the Graue Panther and
++#' do not apply to the 2017 and 2021 votes.
+ #'
+ #' @param party_gerda A character vector containing the GERDA party names to be converted.
+ #' @param destination A single string naming the target column. Available destinations:
+@@ -12,14 +30,24 @@
+ #'     \item \strong{Names}: `party_name`, `party_name_ascii`, `party_name_short`, `party_name_english`
+ #'     \item \strong{Party family}: `family_name`, `family_name_short`
+ #'     \item \strong{Ideology scales (ParlGov)}: `left_right`, `state_market`, `liberty_authority`, `eu_anti_pro`
+-#'     \item \strong{External ideology scores}: `cmp`, `euprofiler`, `ees`, `castles_mair`, `huber_inglehart`, `ray`, `benoit_laver`, `chess`
+-#'     \item \strong{Identifiers}: `country_id`, `party_id`, `family_id`
++#'     \item \strong{IDs in other datasets, as recorded by ParlGov}: `cmp`, `euprofiler`, `ees`, `castles_mair`, `huber_inglehart`, `ray`, `benoit_laver`, `chess`
++#'     \item \strong{ParlGov IDs}: `country_id`, `party_id`, `family_id`
++#'     \item \strong{PolPaL}: `polpal_id`, `polpal_id_earlier`, `polpal_id_since`
+ #'   }
+ #' @return A vector of the same length as `party_gerda` with the mapped values.
++#' @source
++#' ParlGov: Doering, H., C. Huber and P. Manow (2024). ParlGov 2024 Release. Harvard
++#' Dataverse. \doi{10.7910/DVN/2VZ5ZC}.
++#'
++#' PolPaL: Bederke, P. and L. Kaftan (2026). PolPaL - Political Party Links, snapshot
++#' of 2026-12-04. <https://polpal.org>. Licensed under the Open Data Commons
++#' Attribution License (ODC-By 1.0): cite PolPaL when you use the `polpal_*`
++#' destinations.
+ #' @export
+ #' @examples
+ #' party_crosswalk(c("cdu", "spd", "linke_pds", NA), "left_right")
+ #' party_crosswalk(c("cdu", "afd"), "family_name_short")
++#' party_crosswalk(c("cdu", "grune", "dkp"), "polpal_id")
+ #'
+ party_crosswalk <- function(party_gerda, destination) {
+     lt <- lookup_table
+diff --git a/README.md b/README.md
+index 2be91a5..011d9c8 100644
+--- a/README.md
++++ b/README.md
+@@ -13,7 +13,7 @@ This R package provides data on German elections since 1945, together with helpe
+ - AGS and county crosswalks between boundary vintages (1990 through 2025)
+ - municipality and county crosswalk covariates
+ 
+-The package also bundles INKAR county covariates (1995–2022), Zensus 2022 municipality data, and a ParlGov party crosswalk.
++The package also bundles INKAR county covariates (1995–2022), Zensus 2022 municipality data, and a party crosswalk with ParlGov attributes and PolPaL party IDs.
+ 
+ GERDA was compiled by Vincent Heddesheimer, Florian Sichart, Andreas Wiedemann, and Hanno Hilbig. See the [GERDA website](https://www.german-elections.com) and the accompanying publication: [doi.org/10.1038/s41597-025-04811-5](https://doi.org/10.1038/s41597-025-04811-5). The package is under active development; comments and bug reports are welcome at <hhilbig@ucdavis.edu> or via GitHub issues.
+ 
+@@ -54,7 +54,7 @@ Merging helpers:
+ 
+ Party mapping:
+ 
+-- `party_crosswalk(party_gerda, destination)` maps GERDA party names to a column of ParlGov's `view_party` table (e.g. `"left_right"` for ideology scores).
++- `party_crosswalk(party_gerda, destination)` maps GERDA party names to a column of ParlGov's `view_party` table (e.g. `"left_right"` for ideology scores) or to a PolPaL party ID (`"polpal_id"`).
+ 
+ ## Choosing an election dataset
+ 
+diff --git a/man/party_crosswalk.Rd b/man/party_crosswalk.Rd
+index 2fadffe..d863215 100644
+--- a/man/party_crosswalk.Rd
++++ b/man/party_crosswalk.Rd
+@@ -2,7 +2,16 @@
+ % Please edit documentation in R/party_crosswalk.R
+ \name{party_crosswalk}
+ \alias{party_crosswalk}
+-\title{Map GERDA Party Names to ParlGov Attributes}
++\title{Map GERDA Party Names to ParlGov Attributes and PolPaL IDs}
++\source{
++ParlGov: Doering, H., C. Huber and P. Manow (2024). ParlGov 2024 Release. Harvard
++Dataverse. \doi{10.7910/DVN/2VZ5ZC}.
++
++PolPaL: Bederke, P. and L. Kaftan (2026). PolPaL - Political Party Links, snapshot
++of 2026-12-04. \url{https://polpal.org}. Licensed under the Open Data Commons
++Attribution License (ODC-By 1.0): cite PolPaL when you use the \verb{polpal_*}
++destinations.
++}
+ \usage{
+ party_crosswalk(party_gerda, destination)
+ }
+@@ -14,21 +23,40 @@ party_crosswalk(party_gerda, destination)
+ \item \strong{Names}: \code{party_name}, \code{party_name_ascii}, \code{party_name_short}, \code{party_name_english}
+ \item \strong{Party family}: \code{family_name}, \code{family_name_short}
+ \item \strong{Ideology scales (ParlGov)}: \code{left_right}, \code{state_market}, \code{liberty_authority}, \code{eu_anti_pro}
+-\item \strong{External ideology scores}: \code{cmp}, \code{euprofiler}, \code{ees}, \code{castles_mair}, \code{huber_inglehart}, \code{ray}, \code{benoit_laver}, \code{chess}
+-\item \strong{Identifiers}: \code{country_id}, \code{party_id}, \code{family_id}
++\item \strong{IDs in other datasets, as recorded by ParlGov}: \code{cmp}, \code{euprofiler}, \code{ees}, \code{castles_mair}, \code{huber_inglehart}, \code{ray}, \code{benoit_laver}, \code{chess}
++\item \strong{ParlGov IDs}: \code{country_id}, \code{party_id}, \code{family_id}
++\item \strong{PolPaL}: \code{polpal_id}, \code{polpal_id_earlier}, \code{polpal_id_since}
+ }}
+ }
+ \value{
+ A vector of the same length as \code{party_gerda} with the mapped values.
+ }
+ \description{
+-Creates a crosswalk between GERDA party names and ParlGov's \code{view_party} attributes.
+-If a party name is not found, the corresponding output element is \code{NA}. This function
+-expects GERDA party names (lowercase, underscores); other naming schemes will mostly
+-return \code{NA}.
++Looks up GERDA party names in a crosswalk to ParlGov's \code{view_party} attributes
++(2024 release) and to PolPaL party IDs (snapshot of 2026-12-04). The crosswalk has
++one row per party column of the federal municipality files. If a party name is not
++found, or the source has no entry for the party, the corresponding output element is
++\code{NA}. This function expects GERDA party names (lowercase, underscores); other naming
++schemes will mostly return \code{NA}.
++}
++\details{
++Six party columns hold one party up to an election and a different party from then
++on: \code{grune} and \code{gruene} (Die Gruenen, then Buendnis 90/Die Gruenen from 1994),
++\code{die_linke} and \code{linke_pds} (PDS, then Die Linke from 2009), and \code{graue} and
++\code{die_grauen} (Die Grauen - Graue Panther, then Die Grauen - Fuer alle Generationen
++from 2017). For these, \code{polpal_id} is the party of the column's latest election,
++\code{polpal_id_earlier} the party before, and \code{polpal_id_since} the first federal
++election year of \code{polpal_id}. The PolPaL ID for a given election year is
++\code{ifelse(!is.na(polpal_id_since) & election_year < polpal_id_since, polpal_id_earlier, polpal_id)}. The rule uses the year only: in 1990, \code{gruene} in
++the unharmonized and harmonized federal files holds the East German list
++Buendnis 90/Gruene (\code{b90_gr}, PolPaL 865) in East German municipalities, and both
++Green lists in Berlin, which is a single row.
++The ParlGov attributes of \code{graue} and \code{die_grauen} describe the Graue Panther and
++do not apply to the 2017 and 2021 votes.
+ }
+ \examples{
+ party_crosswalk(c("cdu", "spd", "linke_pds", NA), "left_right")
+ party_crosswalk(c("cdu", "afd"), "family_name_short")
++party_crosswalk(c("cdu", "grune", "dkp"), "polpal_id")
+ 
+ }
+diff --git a/tests/testthat/test-party_crosswalk.R b/tests/testthat/test-party_crosswalk.R
+index f6a1448..15371c5 100644
+--- a/tests/testthat/test-party_crosswalk.R
++++ b/tests/testthat/test-party_crosswalk.R
+@@ -116,7 +116,7 @@ test_that("party_crosswalk works with different destination columns", {
+     )
+     destinations_num <- c(
+         "left_right", "state_market", "liberty_authority",
+-        "eu_anti_pro", "country_id", "party_id"
++        "eu_anti_pro", "country_id", "party_id", "polpal_id"
+     )
+ 
+     # Test character destinations
+@@ -165,3 +165,23 @@ test_that("party_crosswalk specific party mappings", {
+     expect_true(all(!is.na(lr_scores)))
+     expect_true(all(lr_scores >= 0 & lr_scores <= 10)) # Typical left-right scale
+ })
++
++test_that("party_crosswalk returns PolPaL IDs", {
++    ids <- party_crosswalk(c("cdu", "grune", "dkp", "kpd", "unknown"), "polpal_id")
++    expect_equal(ids, c(1375, 1816, 9629, NA, NA))
++    expect_true(is.double(ids))
++    expect_true(is.double(party_crosswalk("cdu", "polpal_id")))
++
++    # Columns that hold two parties in different years
++    split <- c("grune", "linke_pds", "die_grauen")
++    expect_equal(party_crosswalk(split, "polpal_id_earlier"), c(10, 86, 1652))
++    expect_equal(party_crosswalk(split, "polpal_id_since"), c(1994, 2009, 2017))
++    expect_true(is.na(party_crosswalk("cdu", "polpal_id_since")))
++})
++
++test_that("party_crosswalk ParlGov IDs", {
++    # ParlGov has no DKP; dkp no longer maps to the KPD (ParlGov 649)
++    expect_true(is.na(party_crosswalk("dkp", "party_id")))
++    # b90_gr is the 1990 East German list, not Buendnis 90/Die Gruenen
++    expect_equal(party_crosswalk(c("b90_gr", "grune"), "party_id"), c(255, 772))
++})

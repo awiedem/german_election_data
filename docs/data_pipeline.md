@@ -130,8 +130,8 @@ Crosswalks are the foundation of all boundary harmonization. They map each histo
 ### 2.4 Party code mapping
 
 **Script:** `code/crosswalks/03_partycodes.R`
-**Source:** `data/crosswalks/raw/partyfacts-mapping.csv` (9 MB)
-Maps party names across different data sources and election types.
+**Sources:** `data/crosswalks/raw/parlgov_2024/view_party_germany.csv` (German rows of the ParlGov 2024 release) and `data/crosswalks/raw/polpal_2026-12-04/` (German entities of a PolPaL snapshot and PolPaL's links of ParlGov parties). `code/crosswalks/03a_pin_party_sources.R` writes both subsets from the full downloads.
+**Output:** `data/crosswalks/party_crosswalk.rds`, one row per party column of the federal municipality files, with ParlGov party attributes and PolPaL party IDs. The `gerda` package ships the same table as `party_crosswalk()`. See the "Party crosswalk" section of the codebook.
 
 ---
 
