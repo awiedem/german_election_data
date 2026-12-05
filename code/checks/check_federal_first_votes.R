@@ -13,11 +13,10 @@
 #    first votes; 1980-1987 hold second votes only): first votes per county,
 #    invalid votes exactly. 1980 and 1983: against the official constituency
 #    results (raw btw80_kerg.csv, btw83_kerg.csv), per constituency and party.
-# 5. Links to the Bundestag candidates data (if the local clone is there): every
+# 5. Links to a candidate list, if GERDA_CANDIDATES_FILE points to one: every
 #    constituency x party with first votes for one of the seven parties has
 #    exactly one direct candidate. Reads only election year, constituency, party
-#    and the direct-candidate indicator; writes nothing. Set GERDA_CANDIDATES_DIR
-#    if the clone is not next to this repository.
+#    and the direct-candidate indicator; writes nothing. Skipped otherwise.
 # 6. The harmonised files federal_muni_harm_21_first / _25_first (02b): the
 #    mapping helper reproduces the second-vote harmonised files exactly; same
 #    municipalities and electorates as those files; constituency x party totals
@@ -279,10 +278,11 @@ for (y in c(1980, 1983)) {
 }
 
 # 5. Candidates ------------------------------------------------------------------
-cand_dir <- Sys.getenv("GERDA_CANDIDATES_DIR", file.path(dirname(normalizePath(".")), "bundestag-candidates"))
-cand_file <- file.path(cand_dir, "data/consolidated/candidate_records_consolidated.csv")
-if (!file.exists(cand_file)) {
-  cat("SKIP candidates: no local clone at", cand_dir, "\n")
+# GERDA_CANDIDATES_FILE: a local CSV with one row per candidacy and the columns
+# elec_year, party, elec_district and direct_cand (1 = direct candidate).
+cand_file <- Sys.getenv("GERDA_CANDIDATES_FILE")
+if (!nzchar(cand_file) || !file.exists(cand_file)) {
+  cat("SKIP candidates: GERDA_CANDIDATES_FILE is not set or not found\n")
 } else {
   cand <- fread(cand_file, select = c("elec_year", "party", "elec_district", "direct_cand"))
   cand <- cand[direct_cand == 1, .(election_year = elec_year, wkr_nr = sprintf("%03d", elec_district), cparty = party)]
