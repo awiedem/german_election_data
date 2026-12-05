@@ -1,35 +1,38 @@
 # Allocation of joint mail-in district votes to member municipalities.
 #
 # Municipalities without their own mail-in district share a joint district
-# (ags ending in 9xx). The default ("proportional") rule gives each member a
-# share of every party's joint mail-in votes equal to its share of the
-# district's polling-card holders (A2 + A3). All members then receive the
-# district's mail-in party shares, which compresses their total vote shares
-# toward the district average (GitHub issue #10).
+# (ags ending in 9xx). Each member gets a share of the district's mail-in votes
+# equal to its share of the district's polling-card holders (A2 + A3). Two
+# rules then split these votes across parties.
 #
-# The "raked" rule keeps each member's number of mail-in votes from the
-# proportional rule, but splits them across parties by iterative proportional
-# fitting: rows sum to each member's mail-in votes, columns sum to the
-# district's mail-in votes per party. Starting values are the member's
-# in-person party shares, shrunk toward the district's in-person shares with
-# weight `kappa` (in votes). Integer votes come from round_two_margins(): party
-# votes add up to each member's mail-in votes, and district party totals are
-# kept up to a few votes of rounding.
+# The "raked" rule (the default since the December 2026 release) splits each
+# member's mail-in votes across parties by iterative proportional fitting: rows
+# sum to each member's mail-in votes, columns sum to the district's mail-in
+# votes per party. Starting values are the member's in-person party shares,
+# shrunk toward the district's in-person shares with weight `kappa` (in votes).
+# Integer votes come from round_two_margins(): party votes add up to each
+# member's mail-in votes, and district party totals are kept up to a few votes
+# of rounding.
+#
+# The "proportional" rule (the default until December 2026, and the rule the
+# GERDA paper describes) gives every member the district's mail-in party
+# shares. This compresses members' total vote shares toward the district
+# average (GitHub issue #10).
 #
 # The method is chosen with the environment variable GERDA_MAILIN_METHOD
-# ("proportional", the default, or "raked"). Output files of the raked run
-# carry the suffix "_raked".
+# ("raked", the default, or "proportional"). Output files of the proportional
+# run carry the suffix "_proportional".
 
 gerda_mailin_method <- function() {
-  m <- Sys.getenv("GERDA_MAILIN_METHOD", "proportional")
-  if (!m %in% c("proportional", "raked")) {
-    stop("GERDA_MAILIN_METHOD must be 'proportional' or 'raked', not '", m, "'")
+  m <- Sys.getenv("GERDA_MAILIN_METHOD", "raked")
+  if (!m %in% c("raked", "proportional")) {
+    stop("GERDA_MAILIN_METHOD must be 'raked' or 'proportional', not '", m, "'")
   }
   m
 }
 
 gerda_mailin_suffix <- function() {
-  if (gerda_mailin_method() == "raked") "_raked" else ""
+  if (gerda_mailin_method() == "proportional") "_proportional" else ""
 }
 
 # X: members x parties in-person votes; rows: target mail-in votes per member

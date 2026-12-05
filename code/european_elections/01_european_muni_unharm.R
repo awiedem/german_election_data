@@ -11,8 +11,9 @@ options(scipen = 999)
 pacman::p_load("tidyverse", "data.table", "haschaR")
 conflict_prefer("filter", "dplyr")
 
-# Joint mail-in allocation: GERDA_MAILIN_METHOD = "proportional" (default) or
-# "raked" (writes european_muni_unharm_raked). See code/shared/mailin_raking.R.
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "raked" (default) or
+# "proportional" (writes european_muni_unharm_proportional). See
+# code/shared/mailin_raking.R.
 source("code/shared/mailin_raking.R")
 mailin_suffix <- gerda_mailin_suffix()
 
@@ -370,13 +371,14 @@ round_to_total <- function(target, total) {
 # holders, section 6c).
 # Counts stay whole numbers and add up to exactly the pool's. Invalid votes and
 # Wahlschein voters follow the allocated voters, so voters = valid + invalid in
-# every municipality. Party votes are the allocated valid votes split in the
-# pool's party proportions and are not rounded: rounding each party on its own
-# made party votes miss valid_votes, so vote shares did not sum to 1.
-# Under the raked method (code/shared/mailin_raking.R), party votes are instead
-# fitted to both each municipality's allocated valid votes and the pool's party
-# votes, starting from the municipality's in-person party votes `X` (members x
-# parties, columns in `party_cols` order).
+# every municipality. Under the raked method (the default; see
+# code/shared/mailin_raking.R), party votes are fitted to both each
+# municipality's allocated valid votes and the pool's party votes, starting
+# from the municipality's in-person party votes `X` (members x parties, columns
+# in `party_cols` order). Under the proportional method, party votes are the
+# allocated valid votes split in the pool's party proportions. Party votes are
+# not rounded under either method: rounding each party on its own made party
+# votes miss valid_votes, so vote shares did not sum to 1.
 allocate_pool <- function(w, pool, party_cols, X = NULL) {
   out <- matrix(0, length(w), length(pool), dimnames = list(NULL, names(pool)))
   for (v in c("eligible_voters", "voters_wo_sperrvermerk",

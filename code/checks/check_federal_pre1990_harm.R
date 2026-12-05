@@ -37,7 +37,7 @@ cw21 <- fread("data/crosswalks/final/ags_crosswalks.csv", colClasses = list(char
 cw21[, ags := sprintf("%08d", as.integer(ags))]
 pop90 <- cw21[, .(pop = sum(population), n_edges = .N), by = ags]
 
-for (suffix in c("", "_raked")) {
+for (suffix in c("", "_proportional")) {
   un_all <- as.data.table(readRDS(file.path(dir, paste0("federal_muni_unharm", suffix, ".rds"))))
   un <- un_all[election_year %in% years]
   # the pinned Kreis rows without voters are left out of the harmonized files

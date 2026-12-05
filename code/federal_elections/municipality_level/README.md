@@ -27,6 +27,10 @@ This script harmonizes the same data to 2025 municipality boundaries. Key featur
 
 First votes (Erststimmen) per municipality and constituency, 1980, 1983 and 1990-2025 (GitHub issue #11; no first-vote file exists for 1987). `01b` reads the first-vote files with `code/shared/federal_first_votes_read.R` and allocates joint mail-in districts as `01` does, but only to members in the district's constituency. For 1983-1998 it compares each municipality's voters with the second-vote polling-district file to find where its postal votes are counted (`mailin_wbz()`, `mailin_1998()`). `02b` harmonizes to 2021 and 2025 boundaries with the weights of `02` and `03` (`code/shared/federal_harm_map.R`), keeping one row per municipality and constituency. Shares are proportions of `valid_votes`. Run both after `01`-`03`, then `code/checks/check_federal_first_votes.R`. Details: `docs/codebook.md`, "Municipality level, first votes".
 
+### 4. Mail-in allocation method
+
+Votes of joint mail-in districts go to the member municipalities in proportion to their polling-card holders, and by default their party votes are raked (`code/shared/mailin_raking.R`). Running `01`-`03` with `GERDA_MAILIN_METHOD=proportional` writes `_proportional` files that give every member the district's party shares, the rule of releases before December 2026 (`01b` and `02b` build first-vote versions the same way). Run both methods, then `code/checks/checks_federal_mailin_raking.R`.
+
 ## Crosswalk Creation
 
 The harmonization process relies on several crosswalk files that track municipality changes over time:

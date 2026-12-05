@@ -1,7 +1,9 @@
 ### Compare the proportional and raked joint mail-in allocations (issue #10)
-# Reads the default federal files and their _raked versions and reports, by
-# election year, how much the raked allocation changes municipal results.
-# Run after both pipeline variants (see code/shared/mailin_raking.R).
+# Reads the default (raked) federal files and their _proportional versions and
+# reports, by election year, how much the raked allocation changes municipal
+# results. First-vote files are compared too where their _proportional
+# versions exist. Run after both pipeline variants (see
+# code/shared/mailin_raking.R).
 # Writes data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv.
 
 set.seed(20261201)
@@ -9,15 +11,14 @@ library(data.table)
 
 fin <- "data/federal_elections/municipality_level/final"
 main <- c("cdu_csu", "spd", "gruene", "fdp", "linke_pds", "afd", "bsw")
-keys <- c("ags", "election_year")
 same_cols <- c("eligible_voters", "number_voters", "valid_votes", "invalid_votes", "turnout")
 
-compare <- function(file) {
-  p <- as.data.table(readRDS(file.path(fin, paste0(file, ".rds"))))
-  r <- as.data.table(readRDS(file.path(fin, paste0(file, "_raked.rds"))))
+compare <- function(file, keys = c("ags", "election_year")) {
+  p <- as.data.table(readRDS(file.path(fin, paste0(file, "_proportional.rds"))))
+  r <- as.data.table(readRDS(file.path(fin, paste0(file, ".rds"))))
   stopifnot(nrow(p) == nrow(r), identical(names(p), names(r)))
   setkeyv(p, keys); setkeyv(r, keys)
-  stopifnot(identical(p$ags, r$ags), identical(p$election_year, r$election_year))
+  stopifnot(!anyDuplicated(p, by = keys), identical(p[, ..keys], r[, ..keys]))
   for (v in intersect(same_cols, names(p))) {
     d <- max(abs(p[[v]] - r[[v]]), na.rm = TRUE)
     if (d > 1e-9) stop(file, ": ", v, " differs between methods (max ", d, ")")
@@ -47,9 +48,12 @@ compare <- function(file) {
       share_incongruent_raked = if ("flag_total_votes_incongruent" %in% names(r)) round(mean(r$flag_total_votes_incongruent[i], na.rm = TRUE), 4) else NA
     )
   }))
-  # Party vote counts per county and year are preserved up to rounding
+  # Party vote counts per county and year are preserved up to rounding. Shares
+  # are of number_voters in federal_muni_unharm, of total_votes in the
+  # harmonized second-vote files and of valid_votes in the first-vote files.
   if ("county" %in% names(p)) {
-    cnt <- function(d) d[, lapply(.SD, function(s) sum(s * valid_votes, na.rm = TRUE)),
+    den <- if (file == "federal_muni_unharm") "number_voters" else if (grepl("_first$", file)) "valid_votes" else "total_votes"
+    cnt <- function(d) d[, lapply(.SD, function(s) sum(s * get(den), na.rm = TRUE)),
                          by = .(county, election_year), .SDcols = parties]
     cp <- cnt(p); cr <- cnt(r)
     dev <- as.matrix(cr[, ..parties]) - as.matrix(cp[, ..parties])
@@ -61,12 +65,15 @@ compare <- function(file) {
 }
 
 res <- rbindlist(lapply(c("federal_muni_unharm", "federal_muni_harm_21", "federal_muni_harm_25"), compare))
+first <- c("federal_muni_unharm_first", "federal_muni_harm_21_first", "federal_muni_harm_25_first")
+first <- first[file.exists(file.path(fin, paste0(first, "_proportional.rds")))]
+res <- rbind(res, rbindlist(lapply(first, compare, keys = c("ags", "election_year", "wkr_nr"))))
 print(res, nrows = 200)
 fwrite(res, "data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv")
 
 # Persistence check on 2025 boundaries: correlation of AfD shares 2021 -> 2025
 # and SD of the 2021 -> 2025 change, among small municipalities
-h <- lapply(c("", "_raked"), function(s) as.data.table(readRDS(file.path(fin, paste0("federal_muni_harm_25", s, ".rds")))))
+h <- lapply(c("_proportional", ""), function(s) as.data.table(readRDS(file.path(fin, paste0("federal_muni_harm_25", s, ".rds")))))
 for (k in 1:2) {
   w <- dcast(h[[k]][election_year %in% c(2021, 2025)], ags ~ election_year, value.var = "afd")
   setnames(w, c("ags", "y21", "y25"))

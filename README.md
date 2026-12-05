@@ -63,7 +63,7 @@ Coverage within these ranges differs by state. The mayoral data also include can
 
 ## Harmonization
 
-We use the official BBSR crosswalks, which track municipal mergers, splits, and boundary changes. Votes from merged municipalities are aggregated using population weights. Votes from joint mail-in voting districts are allocated to municipalities in proportion to their polling-card voters. Mayoral results are harmonized by municipality and election date, because mayoral elections are not held on the same day across municipalities. The legacy `state_harm` file is kept for backward compatibility; use `state_harm_21` or `state_harm_25` for new work.
+We use the official BBSR crosswalks, which track municipal mergers, splits, and boundary changes. Votes from merged municipalities are aggregated using population weights. Votes from joint mail-in voting districts are allocated to municipalities in proportion to their polling-card voters and split across parties by raking; the `_proportional` files give every municipality the district's party shares instead. Mayoral results are harmonized by municipality and election date, because mayoral elections are not held on the same day across municipalities. The legacy `state_harm` file is kept for backward compatibility; use `state_harm_21` or `state_harm_25` for new work.
 
 Details are in the [pipeline reference](docs/data_pipeline.md), the [mayoral README](data/mayoral_elections/final/README.md), and the [federal harmonization README](code/federal_elections/municipality_level/README.md).
 

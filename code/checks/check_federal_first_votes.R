@@ -4,6 +4,9 @@
 #
 #   Rscript code/checks/check_federal_first_votes.R
 #
+# Checks the default (raked) files; with GERDA_MAILIN_METHOD=proportional, the
+# _proportional files of both votes (see code/shared/mailin_raking.R).
+#
 # 1. Structure: keys, codes, shares, voters = valid + invalid.
 # 2. Against the second-vote file: same municipalities and electorates; voters
 #    per municipality close (1983-1994); no new turnout above 1.
@@ -27,8 +30,10 @@ pacman::p_load(data.table, dplyr, readr, readxl, haschaR)
 fail <- function(...) stop(sprintf(...), call. = FALSE)
 ok <- function(...) cat("OK  ", sprintf(...), "\n")
 
-fv <- as.data.table(readRDS("data/federal_elections/municipality_level/final/federal_muni_unharm_first.rds"))
-sv <- as.data.table(readRDS("data/federal_elections/municipality_level/final/federal_muni_unharm.rds"))
+source("code/shared/mailin_raking.R")
+sfx <- gerda_mailin_suffix()
+fv <- as.data.table(readRDS(paste0("data/federal_elections/municipality_level/final/federal_muni_unharm_first", sfx, ".rds")))
+sv <- as.data.table(readRDS(paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", sfx, ".rds")))
 years <- c(1980, 1983, 1990, 1994, 1998, 2002, 2005, 2009, 2013, 2017, 2021, 2025)
 
 meta_cols <- c("ags", "election_year", "election_date", "ags_name", "state_name", "state", "county", "wkr_nr",
@@ -317,8 +322,8 @@ source("code/shared/federal_harm_map.R")
 sv0 <- as.data.table(gerda_pre1990_drop(as.data.frame(sv)))
 for (tg in c("21", "25")) {
   tcol <- paste0("ags_", tg)
-  fh <- as.data.table(readRDS(sprintf("data/federal_elections/municipality_level/final/federal_muni_harm_%s_first.rds", tg)))
-  sh <- as.data.table(readRDS(sprintf("data/federal_elections/municipality_level/final/federal_muni_harm_%s.rds", tg)))
+  fh <- as.data.table(readRDS(sprintf("data/federal_elections/municipality_level/final/federal_muni_harm_%s_first%s.rds", tg, sfx)))
+  sh <- as.data.table(readRDS(sprintf("data/federal_elections/municipality_level/final/federal_muni_harm_%s%s.rds", tg, sfx)))
 
   # (a) the helper reproduces the second-vote harmonisation of 02 / 03
   mp <- as.data.table(federal_harm_map(sv0, tg))

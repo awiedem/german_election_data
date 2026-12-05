@@ -27,8 +27,8 @@ source("code/shared/mailin_raking.R")
 source("code/shared/harmonization_audit.R") # gerda_flag_max()
 source("code/shared/federal_pre1990.R")
 source("code/shared/federal_harm_map.R")
+# GERDA_MAILIN_METHOD = "proportional" reads and writes the _proportional files
 mailin_suffix <- gerda_mailin_suffix()
-if (mailin_suffix != "") stop("02b: first votes are built with the default mail-in allocation only")
 dir_final <- "data/federal_elections/municipality_level/final/"
 
 un <- read_rds(paste0(dir_final, "federal_muni_unharm_first", mailin_suffix, ".rds"))

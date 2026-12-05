@@ -8,11 +8,12 @@ rm(list = ls())
 # Disallow scientific notation: leads to errors when loading data
 source("code/shared/harmonization_audit.R")
 
-# Mail-in allocation variant: GERDA_MAILIN_METHOD = "proportional" (default) or
-# "raked" (reads and writes the _raked files). See code/shared/mailin_raking.R.
+# Mail-in allocation variant: GERDA_MAILIN_METHOD = "raked" (default) or
+# "proportional" (reads and writes the _proportional files). See
+# code/shared/mailin_raking.R.
 source("code/shared/mailin_raking.R")
 mailin_suffix <- gerda_mailin_suffix()
-if (mailin_suffix != "" && is.null(getOption("gerda.audit_dir"))) options(gerda.audit_dir = "data/data_checks/harmonization/raked")
+if (mailin_suffix != "" && is.null(getOption("gerda.audit_dir"))) options(gerda.audit_dir = "data/data_checks/harmonization/proportional")
 
 options(scipen = 999)
 pacman::p_load(

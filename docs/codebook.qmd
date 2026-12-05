@@ -263,7 +263,9 @@ files and the first-vote municipality files use `valid_votes`.
 ## Municipality level
 
 **Files:** `federal_muni_raw`, `federal_muni_unharm`, `federal_muni_harm_21`,
-`federal_muni_harm_25` in
+`federal_muni_harm_25`, and `federal_muni_unharm_proportional`,
+`federal_muni_harm_21_proportional` and `federal_muni_harm_25_proportional`
+(an older rule for shared mail-in votes, below) in
 `data/federal_elections/municipality_level/final/`.
 
 `federal_muni_raw` (160,313 x 145) is the ingested source data before
@@ -307,9 +309,9 @@ municipality source labels DIE FRAUEN "FRAUEN". The 1987 county source does not
 list the FRAUENPARTEI separately.
 
 **Mail-in vote bookkeeping.** Municipalities in shared Briefwahl districts do
-not report mail-in votes separately, so the pipeline allocates them
-proportionally. These columns record the inputs and the result of that
-allocation.
+not report mail-in votes separately, so the pipeline allocates them to the
+member municipalities (see "Mail-in allocation" below). These columns record
+the inputs and the result of that allocation.
 
 | Variable | Type | Description |
 | :------------------------------ | :-------- | :---------------------------------------------------- |
@@ -351,33 +353,39 @@ rows a year had `number_voters` unequal to `valid_votes` + `invalid_votes`.
 | `perc_total_votes_incogruence` | numeric | The same discrepancy as a share of `valid_votes`. |
 | `flag_total_votes_incongruent` | integer | 1 where the discrepancy is non-zero. |
 
-**Raked mail-in allocation (`_raked` files).** `federal_muni_unharm_raked`,
-`federal_muni_harm_21_raked` and `federal_muni_harm_25_raked` have the same
-rows and columns as the default files and differ only in how a shared mail-in
-district's votes are split across parties among its member municipalities
-(`unique_mailin == 0`). The default files, described in the GERDA data paper,
-give every member the district's mail-in party shares, which pulls small
-municipalities' vote shares toward the district average. The raked files keep
-each member's number of mail-in voters and split those votes by iterative
-proportional fitting: each member's party votes add up to its mail-in votes,
-and each party's votes add up to the district's mail-in votes for that party.
-Starting values are the member's in-person party shares, shrunk toward the
-district's in-person shares with a weight of 300 votes. Votes are rounded so
-that both totals hold up to a few votes per district. Eligible voters, voters,
-valid and invalid votes and turnout are identical in both versions.
+**Mail-in allocation: raked default and `_proportional` files.** A member of a
+shared mail-in district (`unique_mailin == 0`) receives a share of the
+district's mail-in votes in proportion to its polling-card holders. Since
+December 2026 the default files split those votes across parties by iterative
+proportional fitting (raking): each member's party votes add up to its mail-in
+votes, and each party's votes add up to the district's mail-in votes for that
+party. Starting values are the member's in-person party shares, shrunk toward
+the district's in-person shares with a weight of 300 votes. Votes are rounded
+so that both totals hold up to a few votes per district. The `_proportional`
+files (`federal_muni_unharm_proportional`, `federal_muni_harm_21_proportional`
+and `federal_muni_harm_25_proportional`) keep the rule of earlier releases,
+which the GERDA data paper describes: every member gets the district's mail-in
+party shares, which pulls small municipalities' vote shares toward the district
+average. Both versions have the same rows and columns and differ only in the
+members' party votes and shares; eligible voters, voters, valid and invalid
+votes and turnout are identical. The `_proportional` files apply the older rule
+to this release's corrected data, so they do not reproduce the files of earlier
+releases. The `_raked` files added on 1 December 2026 are now the default files
+and are no longer built.
 
 In a validation on municipalities with their own mail-in district, grouped
 into pseudo-districts, the raked rule lowers the mean absolute error of
 municipal vote shares by about 15--25% and removes most of the pull toward
-the district average (GitHub issue #10). Compared with the default files,
-party shares of members change by 0.15--0.28 percentage points on average in
-1983--2017 and by 0.42 (2021) and 0.34 (2025); 15--17% of municipalities
-change by more than 1 point in 2021 and 2025. `flag_total_votes_incongruent`
-is set for under 0.5% of rows in both versions (29--38% in default files before December 2026). Per-year results are in
+the district average (GitHub issue #10). Compared with the `_proportional`
+files, party shares of members change by 0.15--0.28 percentage points on
+average in 1983--2017 and by 0.42 (2021) and 0.34 (2025); 15--18% of
+municipalities change by more than 1 point in 2021 and 2025.
+`flag_total_votes_incongruent` is set for under 0.5% of rows in both versions
+(29--38% in the default files before December 2026). Per-year results are in
 `data/federal_elections/municipality_level/additional/federal_mailin_raking_comparison.csv`
-(`code/checks/checks_federal_mailin_raking.R`). The files are built by running
-the three federal municipality scripts with the environment variable
-`GERDA_MAILIN_METHOD=raked`.
+(`code/checks/checks_federal_mailin_raking.R`). The `_proportional` files are
+built by running the three federal municipality scripts with the environment
+variable `GERDA_MAILIN_METHOD=proportional`.
 
 **Joint mail-in districts outside the county, 1994--2002.** Releases before
 December 2026 dropped the votes of joint mail-in districts that the source books
@@ -398,11 +406,11 @@ Verbandsgemeinden carry a VG code ending in 99 whose first two digits match
 their members' VG codes; they are now allocated to those members. State totals
 of valid votes and of the main parties now match the ballot-district files to
 within 0.05%, except for REP in two states in 2002 (0.08--0.17%, 2 to 5 votes;
-`code/checks/checks_mailin_issue12.R`). From December 2026 the default files round each member's
+`code/checks/checks_mailin_issue12.R`). From December 2026 both versions round each member's
 party votes so that the pool's party totals are kept, in all years. Rounding each
 party on its own had cost small parties up to 6.6% of a state's votes (NPD,
-2021). State totals of seven main parties now match the raw files to within 0.22%
-in the default files, for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
+2021). State totals of seven main parties now match the raw files to within 0.35%
+in the default files (0.22% in the `_proportional` files), for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
 are shares of the Wahlkreis pool in 1994 and 1998 and of the VG board in 2002.
 
 **Postal votes counted in another municipality's mail-in district, 1980--1998.**
@@ -448,8 +456,11 @@ and the PDS lineage) into single series.
 
 **Files:** `federal_muni_unharm_first` (144,047 x 142),
 `federal_muni_harm_21_first` (125,428 x 143) and `federal_muni_harm_25_first`
-(125,112 x 143) in `data/federal_elections/municipality_level/final/` (GitHub
-issue #11).
+(125,112 x 143), and `federal_muni_unharm_first_proportional`,
+`federal_muni_harm_21_first_proportional` and
+`federal_muni_harm_25_first_proportional` (an older rule for shared mail-in
+votes, below; same rows and columns) in
+`data/federal_elections/municipality_level/final/` (GitHub issue #11).
 
 First votes (Erststimmen) for the constituency candidates in 1980, 1983 and
 1990--2025, from the Bundeswahlleiterin's first-vote files: municipality files
@@ -485,7 +496,9 @@ not included.
 files: to the member municipalities in proportion to their polling-card holders
 (A2 + A3; A2 in 1983), within the same pools (the county; Wahlkreis pools in
 1994 and 1998, Verwaltungsgemeinschaften in 1990 and 1994, VG boards in 2002,
-Briefwahlbezirke from 2005) and with the same rounding. A joint mail-in district
+Briefwahlbezirke from 2005) and with the same rounding, and their party votes
+are raked as in the default second-vote files, starting from the member's
+in-person first votes. A joint mail-in district
 counts the ballots of one constituency, so its first votes go only to members in
 that constituency, and each row of a split municipality takes the Wahlkreis pool
 of its own constituency. Every joint district has a member in its constituency.
@@ -533,11 +546,11 @@ Constituency totals match the official constituency results of 2002--2025 within
 25 votes per party, and county totals match the county files of 1990--1998.
 For 1980 and 1983 the official constituency results are the check: all 248
 constituencies match exactly in 1980; in 1983 eligible voters and invalid votes
-match exactly and parties within 10 votes per constituency (34 nationally). In
+match exactly and parties within 10 votes per constituency (35 nationally). In
 every year eligible voters and invalid votes equal the raw files exactly; valid
 and party votes differ from them nationally by the rounding of the mail-in
-allocation, by at most 278 valid votes (1990) and 0.34% of a party's votes
-(Zentrum 1998, 7 of 2,076).
+allocation, by at most 278 valid votes (1990) and 0.24% of a party's votes
+(Zentrum 1998, 5 of 2,076).
 Berlin 2021 is the original count of September 2021; the constituency file holds
 the result after the repeat election of February 2024.
 
@@ -561,8 +574,12 @@ version). The state and county columns follow the target municipality, so in
 example). `flag_no_mailin_district`, `flag_pooled` and
 `flag_unsuccessful_naive_merge` (set as in the second-vote files) are 1 if the
 flag is 1 for any part with a positive weight; `flag_naive_turnout_above_1` and
-`flag_wkr_split` are computed anew on the harmonized rows. No raked version
-(`_raked`) is built for first votes.
+`flag_wkr_split` are computed anew on the harmonized rows. The `_proportional`
+first-vote files give every member of a shared mail-in district the party
+shares of the district's part in its constituency, as the `_proportional`
+second-vote files do; eligible voters, voters, valid and invalid votes are the
+same in both versions. They are built by running `01b` and `02b` with
+`GERDA_MAILIN_METHOD=proportional`.
 
 | Variable | Type | Description |
 | :------------------------------ | :-------- | :---------------------------------------------------- |
@@ -1201,7 +1218,9 @@ Releases before September 2026 used `number_voters`; multiply such an older
 share by `number_voters / valid_votes` to convert it.
 
 **Files:** `european_muni_unharm` (44,862 x 88), `european_muni_harm`
-(43,149 x 91) in `data/european_elections/final/`.
+(43,149 x 91), and `european_muni_unharm_proportional` and
+`european_muni_harm_proportional` (an older rule for shared mail-in votes,
+below) in `data/european_elections/final/`.
 
 Shared blocks apply, with 71 party columns.
 
@@ -1256,24 +1275,25 @@ receiver; the federal Leitbands of 2021 and 2025 count it in Manderscheid, which
 is therefore its receiver here too.
 
 Each state's eligible voters, voters, valid and invalid votes add up exactly to
-the ballot-district source file, and party shares sum to exactly 1 in every row that has a result. Allocated voter counts are whole numbers. Allocated party votes are the
-municipality's allocated valid votes split in the pool's party proportions and
-are not rounded, so in municipalities that receive shared mail-in votes
+the ballot-district source file, and party shares sum to exactly 1 in every row that has a result. Allocated voter counts are whole numbers. Allocated party votes
+(below) are not rounded, so in municipalities that receive shared mail-in votes
 `share * valid_votes` is not a whole number.
 
-**Raked mail-in allocation (`_raked` files).** `european_muni_unharm_raked` and
-`european_muni_harm_raked` have the same rows and columns as the default files
-and differ only in how a shared mail-in district's party votes are split among
-its member municipalities. As in the federal `_raked` files, each member keeps
-its allocated valid votes, and its party votes are fitted by iterative
+**Mail-in allocation: raked default and `_proportional` files.** As in the
+federal files, the default files split a shared mail-in district's party votes
+among its member municipalities by raking since December 2026: each member
+keeps its allocated valid votes, and its party votes are fitted by iterative
 proportional fitting to both its valid votes and the district's party votes,
 starting from its in-person party shares shrunk toward the district's with a
-weight of 300 votes. Party votes are not rounded. In the 2024 pseudo-district
-test, raking lowers the mean absolute error of main-party shares from 0.55 to
-0.41 percentage points. Compared with the default files, party shares of
-changed municipalities move by 0.10 (2009) to 0.26 (2024) points on average,
-and by more than 1 point in 5% (2009) to 15% (2024) of municipalities. Built by
-running both European scripts with `GERDA_MAILIN_METHOD=raked`; checks are in
+weight of 300 votes. `european_muni_unharm_proportional` and
+`european_muni_harm_proportional` keep the rule of earlier releases: every
+member gets the pool's party proportions. Both versions have the same rows and
+columns. In the 2024 pseudo-district test, raking lowers the mean absolute
+error of main-party shares from 0.55 to 0.41 percentage points. Compared with
+the `_proportional` files, party shares of changed municipalities move by 0.10
+(2009) to 0.26 (2024) points on average, and by more than 1 point in 5% (2009)
+to 15% (2024) of municipalities. The `_proportional` files are built by running
+both European scripts with `GERDA_MAILIN_METHOD=proportional`; checks are in
 `code/checks/checks_mailin_issue12.R`.
 
 # Mayoral elections

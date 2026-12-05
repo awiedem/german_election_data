@@ -29,8 +29,11 @@
 # - flag_no_mailin_district is set per row: a municipality split across
 #   constituencies can have a joint district in one and none in the other.
 #
-# Default mail-in allocation only: there is no _raked version of the first-vote
-# files (GERDA_MAILIN_METHOD=raked stops the script).
+# Mail-in allocation as in the second-vote file: GERDA_MAILIN_METHOD = "raked"
+# (default) or "proportional" (writes federal_muni_unharm_first_proportional
+# and reads the second-vote file of the same method). Raking runs within each
+# pool's part in one constituency, starting from the members' in-person first
+# votes. See code/shared/mailin_raking.R.
 
 rm(list = ls())
 options(scipen = 999)
@@ -42,7 +45,6 @@ source("code/shared/mailin_raking.R")
 source("code/shared/federal_mailin_pools.R")
 source("code/shared/federal_first_votes_read.R")
 mailin_suffix <- gerda_mailin_suffix()
-if (mailin_suffix != "") stop("01b: first votes are built with the default mail-in allocation only")
 
 years <- c(1980, 1983, 1990, 1994, 1998, 2002, 2005, 2009, 2013, 2017, 2021, 2025)
 

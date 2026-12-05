@@ -15,8 +15,9 @@ pacman::p_load(
 # conflict filter dplyr, take dplyr::filter!
 conflict_prefer("filter", "dplyr")
 
-# Joint mail-in allocation: GERDA_MAILIN_METHOD = "proportional" (default) or
-# "raked" (writes federal_muni_unharm_raked). See code/shared/mailin_raking.R.
+# Joint mail-in allocation: GERDA_MAILIN_METHOD = "raked" (default) or
+# "proportional" (writes federal_muni_unharm_proportional). See
+# code/shared/mailin_raking.R.
 source("code/shared/mailin_raking.R")
 # Joint mail-in districts booked above the county (1994-1998) or across
 # Verbandsgemeinden (2002); see code/shared/federal_mailin_pools.R

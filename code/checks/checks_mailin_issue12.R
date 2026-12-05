@@ -1,6 +1,6 @@
 ### Checks for the mail-in fixes of GitHub issue #12
 # 1. Federal 1994, 1998, 2002: per-state valid votes and party votes in
-#    federal_muni_unharm (and _raked) against the ballot-district files. Before
+#    federal_muni_unharm (and _proportional) against the ballot-district files. Before
 #    the fix the joint mail-in districts booked on the state (1994, 1998) or
 #    across Verbandsgemeinden (2002) were dropped: up to -8% in Brandenburg.
 # 1b. Polling-card test of the 1994 and 1998 pools: mail-in voters of a pool
@@ -9,7 +9,8 @@
 # 2. European 2024 pseudo-district test of the allocation rules: municipalities
 #    with their own Briefwahl are pooled per county as if they shared a mail-in
 #    board, and their known mail-in votes are re-allocated by each rule.
-# 3. European default vs _raked files: how much raking changes party shares.
+# 3. European default (raked) vs _proportional files: how much raking changes
+#    party shares.
 # Run after both pipeline variants (see code/shared/mailin_raking.R).
 
 set.seed(20261201)
@@ -41,7 +42,7 @@ read_raw <- function(y) {
   }
   melt(r[, lapply(.SD, sum), by = state], id.vars = "state", value.name = "raw", variable.factor = FALSE)
 }
-fed <- rbindlist(lapply(c("", "_raked"), function(s) {
+fed <- rbindlist(lapply(c("", "_proportional"), function(s) {
   f <- as.data.table(readRDS(file.path(fin, paste0("federal_muni_unharm", s, ".rds"))))
   rbindlist(lapply(names(raw_files), function(y) {
     o <- f[election_year == as.integer(y)]
@@ -137,7 +138,7 @@ read_other <- function(y) {
   stopifnot(all(c("spd", "fdp", "gruene") %in% r$variable))
   r[raw > 0]
 }
-oth <- rbindlist(lapply(c("", "_raked"), function(s) {
+oth <- rbindlist(lapply(c("", "_proportional"), function(s) {
   f <- as.data.table(readRDS(file.path(fin, paste0("federal_muni_unharm", s, ".rds"))))
   rbindlist(lapply(names(other_files), function(y) {
     o <- f[election_year == as.integer(y), lapply(.SD, function(x) sum(x * number_voters, na.rm = TRUE)),
@@ -193,16 +194,16 @@ cat(sprintf("\nEuropean 2024 pseudo-district test: %d pools, %d municipalities\n
 print(pseudo[, .(mean_valid_votes_error_pct = round(100 * mean(valid_err), 2),
                  share_mae_pp = round(mean(share_mae), 3)), by = rule])
 
-# --- 3. European default vs _raked --------------------------------------------
+# --- 3. European default (raked) vs _proportional ---------------------------
 main <- c("cdu", "csu", "spd", "gruene", "afd", "die_linke", "fdp", "bsw", "freie_waehler", "volt")
 for (f in c("european_muni_unharm", "european_muni_harm")) {
-  p <- as.data.table(readRDS(file.path("data/european_elections/final", paste0(f, ".rds"))))
-  r <- as.data.table(readRDS(file.path("data/european_elections/final", paste0(f, "_raked.rds"))))
+  p <- as.data.table(readRDS(file.path("data/european_elections/final", paste0(f, "_proportional.rds"))))
+  r <- as.data.table(readRDS(file.path("data/european_elections/final", paste0(f, ".rds"))))
   stopifnot(nrow(p) == nrow(r), identical(names(p), names(r)))
   key <- intersect(c("ags", "election_year"), names(p))
   stopifnot(length(key) == 2, !anyDuplicated(p, by = key), !anyDuplicated(r, by = key))
   setkeyv(p, key); setkeyv(r, key)
-  # same rows, and no NA that the default file does not have
+  # same rows, and the same NA in both files
   stopifnot(identical(p[, ..key], r[, ..key]),
             all(sapply(names(p), function(v) identical(is.na(p[[v]]), is.na(r[[v]])))))
   for (v in c("eligible_voters", "number_voters", "valid_votes", "turnout")) {
@@ -211,7 +212,7 @@ for (f in c("european_muni_unharm", "european_muni_harm")) {
   pc <- intersect(main, names(p))
   dif <- abs(as.matrix(r[, ..pc]) - as.matrix(p[, ..pc])) * 100
   ch <- rowSums(dif > 1e-7, na.rm = TRUE) > 0
-  cat("\n", f, "vs _raked\n")
+  cat("\n", f, "(raked) vs _proportional\n")
   print(data.table(year = p$election_year, ch, dif_max = apply(dif, 1, max, na.rm = TRUE), dif_mean = rowMeans(dif, na.rm = TRUE))[
     , .(rows = .N, changed = sum(ch), mean_pp_changed = round(mean(dif_mean[ch] * length(pc) / length(pc)), 3),
         share_over_1pp = round(mean(dif_max > 1, na.rm = TRUE), 3)), by = year])
