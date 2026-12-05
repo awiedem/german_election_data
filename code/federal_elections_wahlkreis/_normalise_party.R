@@ -18,6 +18,38 @@ normalise_party <- function(pname) {
   # some Wahlkreis sources (RP writes "C D U", "S P D", "F D P", "N P D", "R E P",
   # "P B C", "F W G ...") collapse to the canonical party. Exact-match only (safe).
   p_cmp <- gsub("[[:space:].]+", "", p_up)
+  # Labels of the 1949-1998 constituency files (letter-spaced in 1976-1987,
+  # umlauts written AE/OE/UE). Exact match on the upper-cased label. Full names
+  # per election: docs/codebook. "D U" (1980) is the Deutsche Union, not
+  # "Die Urbane" (`du`, 2017-2021). B90/Gr (1990) joins `gruene`, as in the
+  # municipality and county files. KPD is one column by label: in 1949-1953,
+  # 1976, 1983 and 1990-1994 it names different organisations. "V" (1980, Volksfront)
+  # stays `v`, the name the first-vote files (01b_federal_muni_unharm_first.R,
+  # which source this file) already use.
+  hist_slug <- c(
+    "5%-BLOCK" = "fuenf_prozent_block", "A S D" = "asd", "AB 2000" = "ab_2000",
+    "ADF" = "adf", "APD" = "apd", "AUD" = "aud", "AVP" = "avp", "B P" = "bp",
+    "B W K" = "bwk", "B90/GR" = "gruene", "BDD" = "bdd", "BSA" = "bsa",
+    "BUERGERP" = "buergerpartei", "C.B.V." = "cbv", "CHANCE 2000" = "chance_2000",
+    "CVP" = "cvp", "D F P" = "dfp", "D U" = "deutsche_union", "DDD" = "ddd",
+    "DEMOKRATEN" = "demokraten", "DFU" = "dfu", "DG" = "dg", "DKP/DRP" = "dkp_drp",
+    "DMP" = "dmp", "DNS" = "dns", "DP" = "dp", "DPD" = "dpd", "DRP" = "drp",
+    "DV" = "dv", "DVP" = "dvp", "E A P" = "eap", "EFP" = "efp", "EP" = "ep",
+    "EVD" = "evd", "F A P" = "fap", "F S U" = "fsu", "FSU" = "fsu", "FBU" = "fbu",
+    "FORUM" = "forum", "FRAUEN" = "frauen", "FU" = "fu", "GDP" = "gdp", "GIM" = "gim",
+    "GPD" = "gpd", "GRUENE" = "gruene", "GVP" = "gvp", "H P" = "hp", "K B W" = "kbw",
+    "K P D" = "kpd", "KPD" = "kpd", "LD" = "ld", "LIGA" = "liga", "M L P D" = "mlpd",
+    "MITTELSTAND" = "mittelstand", "MUENDIGE" = "muendige", "MÜNDIGE" = "muendige",
+    "OE D P" = "odp", "PASS" = "pass", "PDGD" = "pdgd", "RFP" = "rfp", "RSF" = "rsf",
+    "RWVP" = "rwvp", "SHLP" = "shlp", "SOLIDARITAET" = "solidaritaet", "SPAD" = "spad",
+    "U A P" = "uap", "UAP" = "uap", "U S D" = "usd", "V" = "v", "VAA" = "vaa",
+    "VL" = "vl", "VU" = "vu", "WAV" = "wav", "WGND" = "wgnd", "ÖKO-UNION" = "oeko_union",
+    # 1990-1998 labels that 2002-2013 files also use; same slug as there
+    "APPD" = "appd", "BGD" = "bgd", "CM" = "cm", "DEUTSCHLAND" = "deutschland",
+    "DIE FRAUEN" = "die_frauen", "FP DEUTSCHL." = "fp_deutschl", "HP" = "hp",
+    "NICHTWÄHLER" = "nichtwaehler", "PRO DM" = "pro_dm", "PSG" = "psg"
+  )
+  if (p_up %in% names(hist_slug))                      return(unname(hist_slug[p_up]))
   if (p_cmp == "CDU")                                   return("cdu")
   if (p_cmp == "CSU")                                   return("csu")
   if (p_cmp == "SPD")                                   return("spd")
