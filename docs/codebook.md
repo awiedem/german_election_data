@@ -400,7 +400,7 @@ their members' VG codes; they are now allocated to those members. State totals
 of valid votes and of the main parties now match the ballot-district files to
 within 0.05%, except for REP in two states in 2002 (0.08--0.17%, 2 to 5 votes;
 `code/checks/checks_mailin_issue12.R`). From December 2026 both versions round each member's
-party votes so that the pool's party totals are kept, in all years. Rounding each
+party votes so that the pool's party totals are kept to within a few votes, in all years. Rounding each
 party on its own had cost small parties up to 6.6% of a state's votes (NPD,
 2021). State totals of seven main parties now match the raw files to within 0.35%
 in the default files (0.22% in the `_proportional` files), for parties with more than 2,000 votes in the state. For the affected municipalities `blocked_weight` and the other weights
