@@ -139,7 +139,9 @@ Party results are stored one column per party, named in snake_case
 Party labels are normalized within pipelines. Aliases can differ across files
 (e.g. `freie_wahler` and `fr_waehler`); column names alone do not establish
 party identity. Do not merge distinct regional lists or similarly named voter
-groups without reviewing the source.
+groups without reviewing the source. For the federal municipality files, the
+party crosswalk links each column to ParlGov and PolPaL party IDs (see "Party
+crosswalk").
 
 Values are **vote shares as proportions (0--1)**, not percentages. The
 denominator differs by pipeline and is stated in each dataset section — most use
@@ -1536,6 +1538,129 @@ When chaining crosswalks across several target years, verify that the resulting
 weights still sum to 1 per source `(code, year)`. Un-rescaled chained weights
 silently inflate or deflate harmonized vote counts.
 :::
+
+# Party crosswalk
+
+Links the party columns of the federal municipality files to two party
+datasets: ParlGov, for party families and positions, and PolPaL, for a party ID
+that other party datasets link to as well. The `gerda` R package ships the same
+table; its `party_crosswalk()` returns one column of it for a vector of party
+names.
+
+**File:** `party_crosswalk` (121 x 25) in `data/crosswalks/`, built by
+`code/crosswalks/03_partycodes.R`.
+
+The table has one row per party column of `federal_muni_raw`,
+`federal_muni_unharm`, `federal_muni_harm_21` and `federal_muni_harm_25`;
+`party_gerda` is unique. The `_raked` versions of these files have the same
+party columns. The table does not cover the other GERDA files. The federal
+county files spell some parties differently (`freie_waehler`, `oedp`, `bueso`,
+`die_basis`), so those names do not match `party_gerda`.
+
+| Variable | Type | Description |
+| :------------------------------ | :-------- | :---------------------------------------------------- |
+| `party_gerda` | character | GERDA party column name. |
+| `party_name`, `party_name_ascii`, `party_name_short`, `party_name_english` | character | ParlGov party name. |
+| `family_name`, `family_name_short`, `family_id` | character, numeric | ParlGov party family. |
+| `left_right`, `state_market`, `liberty_authority`, `eu_anti_pro` | numeric | ParlGov party positions on 0--10 scales, from expert surveys. One value per party, not per election. |
+| `cmp`, `euprofiler`, `ees`, `castles_mair`, `huber_inglehart`, `ray`, `benoit_laver`, `chess` | numeric | The party's ID in other datasets, as recorded by ParlGov. |
+| `country_id`, `party_id` | numeric | ParlGov country ID (54, Germany) and party ID. All ParlGov columns are `NA` where `party_id` is `NA`. |
+| `polpal_id` | numeric | PolPaL party ID. Where `polpal_id_since` is not `NA`, the party of the column's latest election. |
+| `polpal_id_earlier` | numeric | PolPaL ID of the party the column holds before `polpal_id_since`. |
+| `polpal_id_since` | numeric | First federal election year in which the column holds `polpal_id`. |
+
+**Matching.** ParlGov rows are matched by ParlGov `party_id`. For a party that
+ParlGov has, the crosswalk's PolPaL ID for an election year must equal every ID
+that PolPaL links to that ParlGov party or to its result in that election; the
+build script stops if one differs. PolPaL has at least one such link for 167 of
+the 195 party-years with a ParlGov ID. The other 28 are all years of `familie`
+and `bfb`, the years other than 2021 of the three Tierschutzpartei columns,
+`rep` 2005--2013, `dvu` 2009, and 2025 for `afd`, `spd`, `ssw`, `grune` and
+`gruene`: ParlGov 2024 has no 2025 election, and PolPaL links these five
+ParlGov parties only through their election results. Parties that ParlGov lacks
+were matched to PolPaL by name and checked by hand against the party names of
+the Bundeswahlleiterin's files and the years the party ran. PolPaL IDs equal Party Facts IDs where Party Facts has
+the party. A column without an ID either has no counterpart in the source or
+cannot be assigned to one party (see below).
+
+**Columns that hold two parties.** Six columns hold one party up to an election
+and a different party from then on. For these, `polpal_id` is the party of the
+latest election. The ID for a given election year is
+
+```r
+if_else(!is.na(polpal_id_since) & election_year < polpal_id_since,
+        polpal_id_earlier, polpal_id)
+```
+
+| Columns | `polpal_id_earlier` | `polpal_id` | `polpal_id_since` |
+| :--------------------- | :------------------------------ | :------------------------------ | :---- |
+| `grune`, `gruene` | 10 Die Grünen | 1816 Bündnis 90/Die Grünen | 1994 |
+| `die_linke`, `linke_pds` | 86 PDS (Linkspartei.PDS in 2005) | 1545 Die Linke | 2009 |
+| `graue`, `die_grauen` | 1652 Die Grauen – Graue Panther | 9630 Die Grauen – Für alle Generationen | 2017 |
+
+The rule uses the year only, which leaves one exception. In 1990 `gruene` in
+`federal_muni_unharm` and the harmonized files holds the East German list
+(`b90_gr`, PolPaL 865, ParlGov 255) in the East German states and both lists in
+Berlin, which is a single row; the rule gives 10 for all of them.
+`federal_muni_raw` keeps the two lists apart in `grune` and `b90_gr`.
+
+ParlGov treats the Greens and PDS/Die Linke as one party each (ParlGov 772 and
+791), so their ParlGov columns apply to every year. This does not hold for
+`graue` and `die_grauen`: ParlGov 292 is the Graue Panther, dissolved in 2008,
+and its attributes do not describe the 2017 and 2021 votes, which went to a
+party founded in 2017.
+
+Other columns to note:
+
+- `b90_gr` is the East German list Bündnis 90/Grüne – BürgerInnenbewegung of
+  1990 (ParlGov 255, PolPaL 865), which ran separately from the West German
+  Greens. In `federal_muni_unharm` and the harmonized files its votes are part
+  of `gruene` (see above).
+- `dkp` is the Deutsche Kommunistische Partei (PolPaL 9629). ParlGov does not
+  have it, so its ParlGov columns are empty. Versions of the crosswalk before
+  December 2026 gave it the attributes of the KPD (ParlGov 649).
+- `kpd` has no ID. Its votes (1983, 1990, 2002) went to later parties of that
+  name, not to the KPD banned in 1956.
+- `frauen` and `die_frauen` have no ID. They hold the Frauenpartei and the
+  Feministische Partei DIE FRAUEN, which the Frauenpartei joined in 1997.
+  PolPaL has only the Frauenpartei (10093), with no link to DIE FRAUEN.
+- `bfb` has a ParlGov row but no PolPaL entity.
+
+**Coverage.** Share of federal valid votes in columns with an ID, from the
+counts in `federal_muni_raw` (percent):
+
+| Election | `party_id` (ParlGov) | `polpal_id` |
+| :------- | ----: | ----: |
+| 1980 | 99.70 | 99.89 |
+| 1983 | 99.74 | 99.91 |
+| 1987 | 99.65 | 99.69 |
+| 1990 | 99.58 | 99.58 |
+| 1994 | 99.40 | 99.58 |
+| 1998 | 98.57 | 98.50 |
+| 2002 | 98.77 | 99.86 |
+| 2005 | 99.38 | 99.84 |
+| 2009 | 99.20 | 99.53 |
+| 2013 | 99.38 | 99.52 |
+| 2017 | 98.99 | 99.68 |
+| 2021 | 98.47 | 99.65 |
+| 2025 | 93.93 | 99.82 |
+
+The largest parties without a PolPaL ID are Pro DM (0.87 % in 1998), BFB (0.25 %
+in 1998), RRP (0.23 % in 2009) and DSU (0.19 % in 1990). ParlGov lacks BSW,
+which explains most of the 2025 gap.
+
+**Sources.** Both inputs are kept as German subsets in `data/crosswalks/raw/`,
+with checksums in the README of each folder:
+
+- ParlGov, 2024 release, table `view_party`, as downloaded on 2026-09-28:
+  Döring, Holger, Constantin Huber and Philip Manow. 2024. "ParlGov 2024
+  Release." Harvard Dataverse.
+  [doi:10.7910/DVN/2VZ5ZC](https://doi.org/10.7910/DVN/2VZ5ZC).
+- PolPaL, snapshot of 2026-12-04: Bederke, P., and L. Kaftan. 2026. "PolPaL -
+  Political Party Links (2026-12-04)." <https://polpal.org>. PolPaL has no versioned
+  releases, so the IDs are those of the database on that date. The data are
+  licensed under the Open Data Commons Attribution License (ODC-By 1.0): cite
+  PolPaL when you use the `polpal_*` columns.
 
 # Covariates
 
