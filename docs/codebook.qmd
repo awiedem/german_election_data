@@ -904,8 +904,8 @@ recoverable and which are not is `docs/ltw_wkr_recoverability.md`.
 
 Kommunalwahlen — municipal council (Gemeinderat / Stadtrat) elections.
 
-**Files:** `municipal_unharm` (92,770 x 52, 1969--2026), `municipal_harm`
-(68,057 x 58, 1990--2026, 2021 boundaries), `municipal_harm_25` (79,289 x 58,
+**Files:** `municipal_unharm` (93,463 x 54, 1969--2026), `municipal_harm`
+(68,085 x 60, 1990--2026, 2021 boundaries), `municipal_harm_25` (79,317 x 60,
 2025 boundaries) in `data/municipal_elections/final/`.
 
 Municipalities formed after 2021 (Jahnatal, Uder, Berga-Wünschendorf, ...) have
@@ -1188,7 +1188,8 @@ in `data/municipal_elections/metadata/council_seats_sources.csv`, and
 `data/municipal_elections/processed/council_seats_total_sources.csv` keeps
 every value each source gives. The values come from GERDA's own raw files and,
 where those have no total, from a collection of statistical-office files
-contributed in November 2026. Where both give a total they agree, except in
+that Marlon Boehmer compiled and contributed in November 2026. They supply
+Bayern 1990--2020, Sachsen 2004--2014 and several other states and years. Where both give a total they agree, except in
 three Gemeinde-elections, where GERDA's file is used: Datteln 2009, Tauberbischofsheim
 2019 and Rogätz 2019 (`processed/council_seats_total_disagreements.csv`).
 
@@ -1314,8 +1315,8 @@ are proportions of **`valid_votes`**, as in the state and municipal files.
 Releases before September 2026 used `number_voters`; multiply such an older
 share by `number_voters / valid_votes` to convert it.
 
-**Files:** `european_muni_unharm` (44,862 x 88), `european_muni_harm`
-(43,149 x 91), and `european_muni_unharm_proportional` and
+**Files:** `european_muni_unharm` (44,863 x 89), `european_muni_harm`
+(43,150 x 92), and `european_muni_unharm_proportional` and
 `european_muni_harm_proportional` (an older rule for shared mail-in votes,
 below) in `data/european_elections/final/`.
 
@@ -1647,8 +1648,8 @@ names.
 
 The table has one row per party column of `federal_muni_raw`,
 `federal_muni_unharm`, `federal_muni_harm_21` and `federal_muni_harm_25`;
-`party_gerda` is unique. The `_raked` versions of these files have the same
-party columns. The table does not cover the other GERDA files. The federal
+`party_gerda` is unique. The `_proportional` versions of these files have the
+same party columns. The table does not cover the other GERDA files. The federal
 county files spell some parties differently (`freie_waehler`, `oedp`, `bueso`,
 `die_basis`), so those names do not match `party_gerda`.
 

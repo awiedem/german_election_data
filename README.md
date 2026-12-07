@@ -86,4 +86,4 @@ Federal results come from the Federal Returning Officer (Bundeswahlleiterin), st
 
 ## Acknowledgements
 
-We thank Cornelius Erfort, Sascha Riaz and Moritz Marbach for helpful comments. We also thank the anonymous reviewers at *Scientific Data* for their constructive feedback. Thanks to Daniela Gaus for excellent research assistance and Victor Kreitman for providing code and data on election dates.
+We thank Cornelius Erfort, Sascha Riaz and Moritz Marbach for helpful comments. We also thank the anonymous reviewers at *Scientific Data* for their constructive feedback. Thanks to Daniela Gaus for excellent research assistance and Victor Kreitman for providing code and data on election dates. We thank Marlon Boehmer for contributing council sizes collected from the statistical offices.
