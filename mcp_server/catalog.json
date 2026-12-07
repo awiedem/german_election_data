@@ -6,22 +6,22 @@
       "description": "German federal election results mapped to stable 2025 municipality boundaries. Party results are vote shares stored as proportions.",
       "geographic_level": "municipality",
       "coverage": {
-        "start_year": 1990,
+        "start_year": 1980,
         "end_year": 2025
       },
       "harmonization_year": 2025,
-      "release_identifier": "git:88b28fc0e4b7f876111f00a91afcd3803004aa38",
+      "release_identifier": "git:b70bfc1064eef7cb2c89326ce441b7f080bab165",
       "source": {
-        "commit": "88b28fc0e4b7f876111f00a91afcd3803004aa38",
-        "url": "https://media.githubusercontent.com/media/awiedem/german_election_data/88b28fc0e4b7f876111f00a91afcd3803004aa38/data/federal_elections/municipality_level/final/federal_muni_harm_25.csv",
+        "commit": "b70bfc1064eef7cb2c89326ce441b7f080bab165",
+        "url": "https://media.githubusercontent.com/media/awiedem/german_election_data/b70bfc1064eef7cb2c89326ce441b7f080bab165/data/federal_elections/municipality_level/final/federal_muni_harm_25.csv",
         "canonical_download_url": "https://github.com/awiedem/german_election_data/raw/main/data/federal_elections/municipality_level/final/federal_muni_harm_25.csv",
-        "size_bytes": 64938273,
-        "sha256": "6bc8a33da74ce3c16ade544717f855268d2da775dbfc07f5dc79fea08b273f15"
+        "size_bytes": 76314041,
+        "sha256": "3a006c8f0fd0a2e7ed3f44b4a4f0b419e85e30f190d528705e5d641271b983e2"
       },
       "artifact": {
         "filename": "federal_muni_harm_25.parquet",
         "metadata_filename": "federal_muni_harm_25.metadata.json",
-        "expected_rows": 107515
+        "expected_rows": 132631
       },
       "license": {
         "status": "CC-BY-4.0",
@@ -40,7 +40,8 @@
         "Party shares in this harmonized file sum to 1 within a row: they are shares of valid_votes, so multiply by valid_votes to recover counts, not by number_voters."
       ],
       "caveats": [
-        "Joint mail-in voting district results are allocated to municipalities using polling-card voter weights.",
+        "Votes of mail-in districts shared by several municipalities go to the members by their polling-card holders, and each member's mail-in votes are split across parties by raking on its own in-person result, keeping the district's party totals. The federal_muni_harm_25_proportional file, not served here, keeps the earlier rule under which every member gets the district's party shares.",
+        "The 1980, 1983 and 1987 elections cover West Germany only and are mapped onto 2025 boundaries through the 1990 crosswalk; area and population are missing before 1990.",
         "Boundary harmonization uses population and related crosswalk weights and can create small rounding discrepancies.",
         "Quality-flag columns identify unsuccessful naive merges, turnout corrections, and vote-total discrepancies.",
         "Some small-party columns are null in election years in which the party did not contest or was not separately reported."
@@ -91,7 +92,7 @@
           "last_column": "far_left_w_linke"
         },
         "quality": {
-          "columns": ["flag_naive_turnout_above_1", "flag_unsuccessful_naive_merge", "total_votes", "flag_total_votes_incongruent", "total_votes_incogruence", "perc_total_votes_incogruence", "flag_pooled"]
+          "columns": ["flag_naive_turnout_above_1", "flag_unsuccessful_naive_merge", "total_votes", "flag_total_votes_incongruent", "total_votes_incogruence", "perc_total_votes_incogruence", "flag_pooled", "flag_no_mailin_district"]
         },
         "geographic_covariates": {
           "columns": ["area_cw", "area", "population", "flag_covars_carried_forward"]
@@ -122,7 +123,10 @@
         "area": "Municipality area after harmonization.",
         "population": "Municipality population in thousands used or attached during harmonization; the 2025 rows use 31.12.2024, on the Zensus 2022 base.",
         "flag_pooled": "1 for a municipality the source counts inside a neighbour (its counts and shares are null) and for the neighbour whose counts include it; 2021 and 2025 only.",
-        "flag_covars_carried_forward": "1 where the election is later than the last covariate year, 2024, so area and population describe 31.12.2024."
+        "flag_covars_carried_forward": "1 where the election is later than the last covariate year, 2024, so area and population describe 31.12.2024.",
+        "flag_no_mailin_district": "1 where a predecessor municipality's postal votes are counted in a mail-in district that cannot be identified, so its counts and turnout come from polling stations only.",
+        "frauen": "Vote share for the FRAUENPARTEI (1987, 1990); proportion from 0 to 1.",
+        "die_frauen": "Vote share for the Feministische Partei DIE FRAUEN (1998 to 2013); proportion from 0 to 1."
       }
     }
   }
