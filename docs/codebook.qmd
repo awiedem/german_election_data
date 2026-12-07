@@ -207,10 +207,12 @@ out individual rows.
 
 The method used to harmonize votes differs by pipeline and is deliberate:
 federal, state, county and European results convert shares to counts, sum the
-counts with weights, then recompute shares; municipal elections use a hybrid
-(weighted sums for voter counts, weighted means for party shares) because their
-denominator is `valid_votes` under cumulative voting. Percentage columns are
-never summed directly across municipalities.
+counts with weights, then recompute shares; municipal elections sum the voter
+counts with weights and pool the party shares over the predecessors' voters
+(`number_voters` times `pop_cw`), because under cumulative voting `valid_votes`
+is not comparable across municipalities (see "Party shares of merged
+municipalities" in the municipal section). Percentage columns are never summed
+directly across municipalities.
 
 ## Multi-vote systems
 
@@ -949,6 +951,65 @@ council results. Between 2005 and 2010 the Gemeindegebietsreform spread the
 council elections over several years (mostly 2009, some in 2010, a few in
 2005--2008), so a common election grid has to pool these years.
 
+**Sachsen-Anhalt dates and the election of 7 June 2009 (December 2026).**
+
+- Every Sachsen-Anhalt row now carries the date of its own election. Until
+  December 2026 the dates came from a table with one date per state and year,
+  so merger and repeat elections carried the date of the general election:
+  98 rows of 2005--2010 (e.g. Arendsee, 6 December 2009, was dated 7 June
+  2009), Naumburg (15 June 2014) and Stendal, whose row holds the repeat
+  election of 21 June 2015 and is now filed under 2015.
+- The general election of 7 June 2009 is complete: 806 Gemeinden, from the
+  Landeswahlleitung's file `gw09dat1`. Earlier releases had 119 of them,
+  because the Landesamt's workbook keeps one election per Gemeinde and period
+  (the latest). As in the workbook rows, NPD votes are in `other`.
+- Six council elections of 2001--2003 (merger elections in Gemeinden that did
+  not vote on 13 June 2004) are now included.
+- Some Gemeinden voted twice in 2009: on 7 June and, after a merger, again
+  between September and December. `municipal_unharm` has both elections, so
+  34 codes have two rows in 2009; the key is `(ags, election_date)`.
+- In the harmonized files such territory is counted once. Where all of it
+  voted on 7 June 2009, the harmonized files use those results (52 later
+  elections are left out); where only part of it did, they use the later
+  election (35 rows of 7 June are left out). The decision per election and
+  its evidence (Destatis Gebietsänderungen 2010, electorates) are in
+  `data/municipal_elections/metadata/st_2009_same_territory.csv`.
+- Not available: the 1994 results of 16 Gemeinden that merged before 1999
+  (the workbook lists the Gemeinden of 1999 only) and Rade 2004.
+
+**Party shares of merged municipalities (December 2026).** Where a harmonized
+row combines several predecessors, its party shares are the mean of the
+predecessors' shares weighted by their voters (`number_voters` times `pop_cw`,
+the same voters the row's counts add up), so every ballot counts once, however
+many votes it carries.
+
+- Voters (ballots), not `valid_votes`: under Kumulieren and Panaschieren the
+  number of votes per voter depends on the size of the council (see
+  "Multi-vote systems"), so pooling votes would let a town's voters outweigh a
+  village's. Voters, not population: the voters are counted at the election.
+- A party with no list in a predecessor counts as zero votes there.
+  Majority-vote predecessors (`other` = 1) are pooled like any other.
+- Where a predecessor has no voter count, the whole row is weighted by
+  `eligible_voters` instead, or by population where that is missing too. This
+  applies to 47 merged rows: 46 in Brandenburg 1993 and one in
+  Mecklenburg-Vorpommern 1994, all by population.
+- Until December 2026 the shares were averaged with weight `pop_cw` alone,
+  which is 1 for every whole municipality, so a village counted as much as the
+  town it merged with. This affected the rows built from more than one
+  predecessor: 2,930 in `municipal_harm` and 2,996 in `municipal_harm_25`,
+  94 % of them in East Germany, almost all before 2015. In the median such
+  row the most affected party's share moves by 11 percentage points
+  (Raguhn-Jeßnitz 2009: CDU 17.7 % before, 29.9 % now). Statewide, `other` was
+  8 to 21 points too high in Brandenburg 1993 and 1998, Sachsen 1994,
+  Sachsen-Anhalt 1994--2009 and Thüringen 1994--2014 (2 to 4 points in
+  Mecklenburg-Vorpommern 1994--2004), and SPD, PDS/Die Linke and CDU too low
+  by up to 9, 6 and 5 points. Every party's statewide share now equals the
+  voter-weighted share in `municipal_unharm` within 0.1 points, once
+  `municipal_unharm` gets the same two adjustments as the harmonized files
+  (Sachsen-Anhalt 2009 territory counted once; joint lists credited to a party,
+  see "Joint lists"). Counts, turnout and rows with a single predecessor are
+  unchanged.
+
 **Corrections, October 2026.**
 
 - Thüringen 2024 now includes the five kreisfreie Städte (Erfurt, Gera, Jena,
@@ -1032,11 +1093,13 @@ Shared blocks apply: identifiers, turnout, harmonization.
 | Variable | Type | Description |
 | :------------------------------ | :-------- | :---------------------------------------------------- |
 | `election_type` | character | Type of council election: `Gemeinderatswahl` for the council of a Gemeinde or kreisfreie Stadt; the city-states carry `Bürgerschaftswahl` (Bremen), `Bürgerschaftswahl (Gesamtstimmen Landesliste)` (Hamburg) and `Abgeordnetenhauswahl (Zweitstimmen)` (Berlin). In the harmonized files it and `election_date` come from the predecessor municipality that contributes most of the target's electorate. |
-| `flag_mixed_election_date` | integer | Harmonized files: 1 where the predecessors of a target municipality voted on different dates within the year (e.g. one held a by-election), so `election_date` describes only the largest of them; 0 otherwise. |
+| `flag_mixed_election_date` | integer | Harmonized files: 1 where the predecessors of a target municipality voted on different dates within the year (e.g. one held a by-election), so `election_date` describes only the largest of them; 0 otherwise. Until December 2026 a coding error set it to 0 in every row. |
 | `cdu_csu`, `spd`, `linke_pds`, `gruene`, `afd`, `piraten`, `fdp`, `die_partei`, `freie_wahler`, `bsw` | numeric | Vote share for each of the ten major parties, as a proportion of `valid_votes`. |
 | `other` | numeric | Combined share of all remaining lists — local voter groups, joint nominations, independents, minor parties. In many small municipalities this is the largest column. |
 | `npd_heimat`, `freie_sachsen`, `iii_weg` | numeric | Vote shares of NPD / Die Heimat (one party, renamed in 2023, one column), Freie Sachsen and Der III. Weg, as proportions of `valid_votes`, wherever the source reports the party as a list of its own; elsewhere their votes are part of `other`. See below. |
 | `seats_*` | numeric | Council seats won, thirteen columns matching the party columns. Not harmonized; in the harmonized files filled only for the pass-through years — see below. |
+| `seats_total` | numeric | Council size: the seats of the council elected at that election, excluding the mayor; overhang and balancing seats included. Not a party column, so leave it out when summing party seats. Not harmonized; see below. |
+| `seats_total_source` | character | Source of `seats_total`: a `source_id` of `data/municipal_elections/metadata/council_seats_sources.csv`. `NA` where `seats_total` is `NA`. |
 | `replaced_0_with_na_*` | numeric | Thirteen flags (1/0) recording zero-to-`NA` recoding — see below. |
 | `flag_majority_vote` | integer | 1 where the council was elected by majority vote (no party shares or seats; `other` = 1), 0 for a list election, `NA` where the source does not say (all states except Thüringen and Rheinland-Pfalz). Harmonized files: 1 if any predecessor voted by majority. See above. |
 
@@ -1082,8 +1145,9 @@ themselves distinguish "ran and received 0 votes" from "did not run", so that
 distinction cannot be recovered with certainty. The flags are present in all
 three municipal files and remain strictly 0/1 after harmonization, where a
 flag is 1 if it is 1 for any predecessor. A harmonized share is `NA` only if
-no predecessor had a list; where some did, the share averages them with zero
-for the others, as it should.
+no predecessor had a list; where some did, the share pools them with zero votes
+for the others, weighted by voters (see "Party shares of merged
+municipalities").
 
 ## Council seats (`seats_*`)
 
@@ -1108,7 +1172,36 @@ Berlin or Sachsen.
 **Party seats do not sum to council size.** Only the thirteen named parties have seat
 columns, while local voter groups, joint nominations and independents hold a
 substantial share of German local seats. The row sum is a lower bound on council
-size, not the total.
+size, not the total; `seats_total` below gives the total.
+
+**Council size (`seats_total`).** Added in November 2026. It is the size of the council elected at that election, excluding the mayor, as the
+statistical office reports it: the total where the source prints one,
+otherwise the sum of the seats of all lists (Brandenburg 2008 and 2014,
+Mecklenburg-Vorpommern 2019 and 2024, Schleswig-Holstein 2023). Overhang and
+balancing seats are included (Nordrhein-Westfalen, Schleswig-Holstein, the
+Ausgleichssitze of Baden-Württemberg). Sources differ on seats that stay empty because a list won more seats than it had candidates: Niedersachsen and Thüringen count them, while Brandenburg, Sachsen-Anhalt and the sums of list seats count only the seats filled. A small council can therefore come out below its legal size; Sachsen-Anhalt 1994--2004 has 57 councils with fewer than six seats. Like the party seats, `seats_total` is not
+harmonized and is filled in the harmonized files only for their pass-through
+years. `seats_total_source` names the source document; the sources are listed
+in `data/municipal_elections/metadata/council_seats_sources.csv`, and
+`data/municipal_elections/processed/council_seats_total_sources.csv` keeps
+every value each source gives. The values come from GERDA's own raw files and,
+where those have no total, from a collection of statistical-office files
+contributed in November 2026. Where both give a total they agree, except in
+three Gemeinde-elections, where GERDA's file is used: Datteln 2009, Tauberbischofsheim
+2019 and Rogätz 2019 (`processed/council_seats_total_disagreements.csv`).
+
+Coverage of `seats_total`: Schleswig-Holstein 2018 and 2023, Niedersachsen
+1991--2016 and the eight kreisfreie Städte plus Hannover in 2021,
+Nordrhein-Westfalen 1994--2025 (kreisfreie Städte from 1999), Hessen
+1993--2026, Rheinland-Pfalz 1994--2019, Baden-Württemberg 1989--2024, Bayern
+1990--2026, Saarland 2014 and 2019, Brandenburg 2008--2024,
+Mecklenburg-Vorpommern 2014--2024, Sachsen 2004--2014, Sachsen-Anhalt
+1994--2024 and Thüringen 1994--2024. In Sachsen-Anhalt, where 34 codes held
+two council elections in 2009, each election has its own value. Sachsen 2004, 2009 and 2014 and Saarland
+2014 come from preliminary results (vorläufige Ergebnisse). Rheinland-Pfalz
+rows whose 2025 code covers several Gemeinden of the election year are `NA`,
+because the StaLA back-cast adds their councils. No council size for the
+city-states.
 
 # County elections
 
