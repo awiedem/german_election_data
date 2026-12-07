@@ -704,6 +704,7 @@ df_harm <- df_harm |>
 # Write .csv file
 fwrite(df_harm, file = paste0("data/federal_elections/municipality_level/final/federal_muni_harm_25", mailin_suffix, ".csv"))
 write_rds(df_harm, paste0("data/federal_elections/municipality_level/final/federal_muni_harm_25", mailin_suffix, ".rds"), compress = "gz")
+gerda_copy_legacy_raked("data/federal_elections/municipality_level/final/federal_muni_harm_25")
 
 
 

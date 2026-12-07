@@ -3064,6 +3064,7 @@ print(counts_chk |>
 
 write_rds(df, file = paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".rds"), compress = "gz")
 fwrite(df, file = paste0("data/federal_elections/municipality_level/final/federal_muni_unharm", mailin_suffix, ".csv"))
+gerda_copy_legacy_raked("data/federal_elections/municipality_level/final/federal_muni_unharm")
 
 write_rds <- mailin_df |>
   write_rds("data/federal_elections/municipality_level/additional/mailin_df.rds", compress = "gz")

@@ -374,8 +374,10 @@ average. Both versions have the same rows and columns and differ only in the
 members' party votes and shares; eligible voters, voters, valid and invalid
 votes and turnout are identical. The `_proportional` files apply the older rule
 to this release's corrected data, so they do not reproduce the files of earlier
-releases. The `_raked` files added on 1 December 2026 are now the default files
-and are no longer built.
+releases. The `_raked` files added on 1 December 2026 are now the default files.
+For this release only, `federal_muni_unharm_raked`, `federal_muni_harm_21_raked`
+and `federal_muni_harm_25_raked` remain as identical copies of the default files,
+so that code using those names keeps working; the next release removes them.
 
 In a validation on municipalities with their own mail-in district, grouped
 into pseudo-districts, the raked rule lowers the mean absolute error of

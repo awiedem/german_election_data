@@ -35,6 +35,23 @@ gerda_mailin_suffix <- function() {
   if (gerda_mailin_method() == "proportional") "_proportional" else ""
 }
 
+# The `_raked` file names of PR #14 (listed by gerda 0.8.3 and gerda-py 0.2.2)
+# stay for the December 2026 release only, as byte copies of the raked default
+# files, so that installed package versions keep working. Remove this helper
+# and its calls in 01-03 in the next release (Vincent, 2026-12-07).
+gerda_copy_legacy_raked <- function(stem) {
+  if (gerda_mailin_method() != "raked") return(invisible(character()))
+  to <- character()
+  for (ext in c(".rds", ".csv")) {
+    src <- paste0(stem, ext)
+    dst <- paste0(stem, "_raked", ext)
+    if (!file.copy(src, dst, overwrite = TRUE)) stop("Could not copy ", src, " to ", dst)
+    if (unname(tools::md5sum(src)) != unname(tools::md5sum(dst))) stop(dst, " differs from ", src)
+    to <- c(to, dst)
+  }
+  invisible(to)
+}
+
 # X: members x parties in-person votes; rows: target mail-in votes per member
 # (sums to sum(M)); M: district mail-in votes per party.
 rake_mailin <- function(X, rows, M, kappa = 300, max_iter = 1000, tol = 1e-8) {
