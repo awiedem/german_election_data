@@ -359,6 +359,25 @@ cat("Party columns with a ParlGov ID:", length(has_id("party_id")),
     "; with a PolPaL ID:", length(has_id("polpal_id")), "of", nrow(crosswalk), "\n")
 
 
+# Hand-coded corrections (also in gerda >= 0.8.2) -------------------------------------
+# ParlGov 2024 covers neither BSW nor WerteUnion, so their name columns are filled by
+# hand (BSW under its official name since 1 October 2026). AfD left_right is 8.8 in
+# the ParlGov values gerda 0.8.2 took on 2026-11-06 (8.7 in the 2024 release).
+
+name_fix <- tribble(
+  ~party_gerda, ~party_name_ascii, ~party_name_short, ~party_name_english, ~party_name,
+  "bsw", "Buendnis Soziale Gerechtigkeit und Wirtschaftliche Vernunft", "BSW",
+  "Alliance for Social Justice and Economic Reason",
+  "Bündnis Soziale Gerechtigkeit und Wirtschaftliche Vernunft",
+  "werteunion", "WerteUnion", "WerteUnion", "Values Union", "WerteUnion"
+)
+stopifnot(all(name_fix$party_gerda %in% crosswalk$party_gerda),
+          all(is.na(crosswalk$party_name[crosswalk$party_gerda %in% name_fix$party_gerda])))
+crosswalk <- crosswalk %>%
+  rows_update(name_fix, by = "party_gerda") %>%
+  mutate(left_right = if_else(party_gerda == "afd", 8.8, left_right))
+
+
 # Save -------------------------------------------------------------------------------
 
 write_rds(crosswalk, here("data", "crosswalks", "party_crosswalk.rds"), compress = "gz")
