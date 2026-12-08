@@ -341,7 +341,7 @@ This unified script processes all 16 German states (1946–2026), replacing the 
 
 **Script:** `code/state_elections/02b_state_harm_21.R`
 
-Harmonizes all state elections (1990–2026) to 2021 administrative boundaries using population-weighted crosswalks. Uses the weighted-sum-of-counts method (matching the federal pipeline):
+Harmonizes the state elections of 1946–2026 to 2021 administrative boundaries using population-weighted crosswalks. Uses the weighted-sum-of-counts method (matching the federal pipeline):
 1. Imputes weight for rows with NA `valid_votes` (e.g., HB pre-1999 percentage-only data) from `number_voters` or `eligible_voters` (a row with no electorate either gets a unit weight that only carries its -- also missing -- shares, and is reset to NA before aggregation, so it never adds a phantom valid vote; a row with no known party share gets `other` and `cdu_csu` NA, not 1 and 0)
 2. Converts shares to counts: `party_share × valid_votes`
 3. Applies weighted sum: `sum(counts × pop_cw)`
@@ -351,10 +351,11 @@ Harmonizes all state elections (1990–2026) to 2021 administrative boundaries u
 - Explicit corrections for DDR-era codes (ST 1990), Kreisreform renumbering (TH/SN 1994), and post-2021 mergers
 - Fuzzy time matching for AGS codes that exist in the crosswalk but not for the exact election year
 - Self-mapping for AGS codes that are already valid 2021 target codes (e.g., NI SpreadsheetML retroactive coding)
+- Elections before 1990 (West German states, since December 2026) use the 1990 crosswalk rows of their codes (`code/shared/state_pre1990.R`); their covariates are NA. Nordrhein-Westfalen 1947–1970 (Kreise), Saarland 1970/1975 (OCR rows that fail the source's checks) and Hamburg's election of 6 June 1982 are left out and listed in `data/data_checks/harmonization/state_harm_21_out_of_scope.csv`
 
 **Derived columns:** `far_right`, `far_left`, `far_left_w_linke`, `total_vote_share`, `perc_total_votes_incogruence`, `flag_total_votes_incongruent`, `flag_unsuccessful_naive_merge`
 
-**Output:** `state_harm_21.rds` / `state_harm_21.csv` (85,046 rows, 374 columns)
+**Output:** `state_harm_21.rds` / `state_harm_21.csv` (136,823 rows, 381 columns)
 
 ### 5.3 Harmonization to 2023
 
@@ -362,7 +363,7 @@ Harmonizes all state elections (1990–2026) to 2021 administrative boundaries u
 
 Same method as `02b_state_harm_21.R`, targeting 2023 boundaries using `ags_1990_to_2023_crosswalk.rds`. Includes the same AGS corrections, fuzzy time matching, self-mapping, weight imputation, and derived columns.
 
-**Output:** `state_harm_23.rds` / `state_harm_23.csv` (84,955 rows, 374 columns)
+**Output:** `state_harm_23.rds` / `state_harm_23.csv` (136,717 rows, 381 columns)
 
 ### 5.4 Harmonization to 2025
 
@@ -370,7 +371,7 @@ Same method as `02b_state_harm_21.R`, targeting 2023 boundaries using `ags_1990_
 
 Same method, targeting 2025 boundaries using `ags_1990_to_2025_crosswalk.rds` (chained 1990→2021→2023→2025).
 
-**Output:** `state_harm_25.rds` / `state_harm_25.csv` (84,819 rows, 374 columns)
+**Output:** `state_harm_25.rds` / `state_harm_25.csv` (136,578 rows, 381 columns)
 
 ### 5.5 Data quality documentation
 

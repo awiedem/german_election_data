@@ -28,6 +28,7 @@ source("code/shared/state_mapping.R")
 source("code/shared/state_missingness.R")
 source("code/state_elections/bb_verified.R")
 source("code/shared/harmonization_audit.R")
+source("code/shared/state_pre1990.R")   # gerda_state_withheld_shares()
 
 ## Meta columns (non-party) present in every row ----------------------------
 meta_cols <- c(
@@ -52,6 +53,15 @@ log_postal <- function(label, pool_code, ags, voters_added, valid_added,
   st <- sub("^(\\S+) (\\d{4}).*$", "\\1", label)
   yr <- as.integer(sub("^\\S+ (\\d{4}).*$", "\\1", label))
   id <- paste(st, yr, pool_code)
+  ## Hessen 1970-1978 hands pools to the Gemeinden of the time, several of
+  ## which share today's code: record one receiver per code.
+  if (anyDuplicated(ags)) {
+    f <- factor(ags, levels = unique(ags))
+    voters_added <- as.numeric(tapply(voters_added, f, sum))
+    if (length(valid_added) == length(ags))
+      valid_added <- as.numeric(tapply(valid_added, f, sum))
+    ags <- levels(f)
+  }
   postal_pool_log[[length(postal_pool_log) + 1]] <<- data.frame(
     state_abbr = st, election_year = yr, pool_id = id, allocation = label,
     weight = weight, n_receivers = length(ags), receivers = paste(ags, collapse = ";"),
@@ -4339,10 +4349,38 @@ for (yr in names(he_dates)) {
 
     df <- raw[6:nrow(raw), ]  # row 5 = state total
     gkz <- as.character(df[[cnames[1]]])
-    valid_row <- grepl("^[0-9]{3,6}$", gkz)
+    ## Rows without a current code in column 1 were dropped until December
+    ## 2026. Two kinds hold votes (9.2 % of all 1978 voters together):
+    ##  - "Briefwahl" (1970-1978): each Landkreis's postal votes, booked on
+    ##    the Kreis; distributed below over the Kreis's Gemeinden.
+    ##  - Stadt Lahn (1978, old code 117000): Gießen, Wetzlar and the later
+    ##    Heuchelheim, Lahnau and Wettenberg, joined from 1977 to 1979. Kept
+    ##    under its 1978 code 06117000; the harmonized files split it
+    ##    (code/shared/state_pre1990.R).
+    ## The other rows without a code are villages that voted in a
+    ## neighbour's Wahlbezirk (1970, no counts of their own) and headings.
+    he_label <- trimws(as.character(df[[cnames[4]]]))
+    is_bw <- is.na(gkz) & he_label %in% "Briefwahl"
+    is_lahn <- is.na(gkz) & yr == "1978" & as.character(df[[cnames[3]]]) %in% "117000"
+    stopifnot(sum(is_lahn) == as.integer(yr == "1978"),
+              any(is_bw) == (yr %in% c("1970", "1974", "1978")))
+    gkz[is_lahn] <- "117000"
+    ## The Kreis of each row: the "Landkreis" column (1970, 1974), else the
+    ## first three digits of the 1978 code.
+    r2 <- vapply(as.character(raw[2, ]), he_clean_header, character(1),
+                 USE.NAMES = FALSE)
+    kreis_col <- which(r2 == "Landkreis")
+    stopifnot(length(kreis_col) <= 1,
+              !(yr %in% c("1970", "1974")) || length(kreis_col) == 1,
+              yr != "1978" || length(kreis_col) == 0)
+    he_kreis <- if (length(kreis_col)) trimws(as.character(df[[cnames[kreis_col]]])) else
+      substr(as.character(df[[cnames[3]]]), 1, 3)
+    valid_row <- grepl("^[0-9]{3,6}$", gkz) | is_bw
     df <- df[valid_row, ]
-    gkz <- sprintf("%06d", as.integer(gkz[valid_row]))
-    ags_vec <- paste0("06", gkz)
+    he_kreis <- he_kreis[valid_row]
+    is_bw <- is_bw[valid_row]
+    gkz <- ifelse(is_bw, NA_character_, sprintf("%06d", suppressWarnings(as.integer(gkz[valid_row]))))
+    ags_vec <- ifelse(is_bw, NA_character_, paste0("06", gkz))
 
     eligible <- as.numeric(df[[cnames[insgesamt_col]]])
     voters   <- as.numeric(df[[cnames[voters_col]]])
@@ -4386,6 +4424,33 @@ for (yr in names(he_dates)) {
     result$other_n <- pmax(valid_v - mapped_sum, 0, na.rm = TRUE)
     count_cols <- c(count_cols, "other_n")
 
+    # Postal votes booked on the Landkreis (1970-1978) go to its Gemeinden,
+    # weighted by eligible voters (the source reports no Wahlschein holders
+    # per Gemeinde), before the rows are added up to current codes: a
+    # current code can join Gemeinden of two former Kreise.
+    if (any(is_bw)) {
+      bw_cols <- c("number_voters", "invalid_votes", "valid_votes", count_cols)
+      gem <- as.data.frame(result[!is_bw, ])
+      gem$log_ags <- gem$ags
+      gem$ags <- paste0("row", seq_len(nrow(gem)))   # one receiver per source row
+      gem_kreis <- he_kreis[!is_bw]
+      pool <- as.data.frame(result[is_bw, bw_cols])
+      pool$pool_code <- he_kreis[is_bw]
+      stopifnot(!anyNA(pool$pool_code), !anyDuplicated(pool$pool_code),
+                all(pool$pool_code %in% gem_kreis))
+      # Receivers: the Kreis's Gemeinden that report voters of their own; not
+      # Rommers 1970 ("Hat sich an der Wahl nicht beteiligt") nor villages
+      # that voted in a neighbour's Wahlbezirk.
+      members <- setNames(lapply(pool$pool_code, function(k)
+        gem$ags[gem_kreis %in% k & !is.na(gem$number_voters)]), pool$pool_code)
+      gem <- allocate_pooled_counts(gem, pool, bw_cols,
+                                    label = paste("HE", yr, "Landkreis Briefwahl"),
+                                    members = members)
+      gem$ags <- gem$log_ags
+      gem$log_ags <- NULL
+      result <- as_tibble(gem)
+    }
+
     # Aggregate pre-reform municipalities to modern GKZ
     result <- result |>
       group_by(ags) |>
@@ -4399,6 +4464,22 @@ for (yr in names(he_dates)) {
         across(any_of(count_cols), ~ sum(.x, na.rm = TRUE)),
         .groups = "drop"
       )
+
+    # The rows add up to the source's Land total (row 5): valid votes in
+    # every year, and from 1970 also voters, invalid votes and every party.
+    # 1946 is 65 valid votes short of its total here (not yet traced).
+    he_tot <- function(ci) as.numeric(gsub("x", NA, raw[[cnames[ci]]][5]))
+    stopifnot(he_tot(gul_col) - sum(result$valid_votes, na.rm = TRUE) ==
+                if (yr == "1946") 65 else 0)
+    if (yr %in% c("1970", "1974", "1978")) {
+      stopifnot(sum(result$number_voters) == he_tot(voters_col),
+                sum(result$invalid_votes) == he_tot(ung_col))
+      for (std in unique(party_std[!is.na(party_std)])) {
+        tot_p <- sum(vapply(party_cols_idx[party_std %in% std], he_tot, numeric(1)),
+                     na.rm = TRUE)
+        stopifnot(sum(result[[paste0(std, "_n")]], na.rm = TRUE) == tot_p)
+      }
+    }
 
   } else if (yr %in% he_single_vote) {
     ## ── Post-reform, single vote: 1982-1987 ────────────────────────────
@@ -6871,6 +6952,151 @@ by_dates <- c(
 ##   *_Wahlbeteiligung.xlsx: 5 header rows, data from row 6
 ##     Col 1=AGS, 2=name, 3=Wahlberechtigte, 4=Waehler, 5=Wahlbeteiligung(%)
 
+## Every Wahlvorschlag (December 2026). The "Selbst recherchiert" files name
+## only CSU, SPD, FW, GRÜNE and FDP and book every other list as "sonstige",
+## so the Bayernpartei, the BHE, the NPD, the REP, the ÖDP and the rest sat in
+## `other` before 1994. Each list is now read per Gemeinde from
+##   1946-1982: GENESIS-Online Bayern, table 14311-005r (Landtagswahl:
+##               Gemeinden, Gesamtstimmen nach Wahlvorschlägen), one
+##               "Daten-CSV" per election, folder "GENESIS 14311-005r";
+##   1986, 1990: the Landesamt file "LTW_WV_Art d Stimmabgabe_1986 - 1990"
+##               (Gesamtstimmen, the "Insgesamt" column of each list);
+## and mapped with by_map_list(): the pins below for the lists of 1946-1982
+## that by_map_party() does not know, by_map_party() otherwise, as for
+## 1994-2013. Eligible voters, voters and valid votes still come from the files
+## above. The lists must add up to those valid votes in every Gemeinde, and
+## CSU, SPD, FDP, FW and GRÜNE must equal the old figures; the run stops
+## otherwise.
+##
+## Pins: the KPD (banned 1956) and the KPD founded in 1970 both go to `kpd`, as
+## in Hessen 1974 and Baden-Württemberg 1976; the 1950 joint list of the
+## Deutsche Gemeinschaft and the BHE to `dg_bhe`, as in Baden-Württemberg
+## 1952; the GB/BHE (1954, 1958) to `gb_bhe` and the GDP (1962, 1966) to `gdp`,
+## as in the other states. BSP, CBV and IWP keep the names they have in 1986.
+by_genesis_pins <- c(
+  "Kommunistische Partei Deutschlands (KPD) (verboten am 17.08.1956)" = "kpd",
+  "Kommunistische Partei Deutschlands (KPD) (gegründet am 28.02.1970)" = "kpd",
+  "Wirtschaftliche Aufbau-Vereinigung (WAV)" = "wav",
+  "Dt. Gemeinschaftsblock der Heimatvertriebenen u. Entrechteten (BHE-DG)" = "dg_bhe",
+  "Block der Heimatvertriebenen" = "block_der_heimatvertriebenen",
+  "Der Deutsche Block" = "deutscher_block",
+  "Königspartei" = "koenigspartei",
+  "Unpolitische Bäuerliche Notgemeinschaft-Hilfe für den Bayerischen Wald" = "baeuerliche_notgemeinschaft",
+  "Vereinigung wirtschaftlich und politisch Entrechteter" = "vereinigung_entrechteter",
+  "Wahlblock d.Kriegsgesch.-Heimatvertrieb.-Entrecht." = "wahlblock_kriegsgeschaedigte",
+  "Gesamtdeutscher Block/Block der Heimatvertriebenen und Entrechteten" = "gb_bhe",
+  "Bund der Deutschen Partei für Einheit, Frieden und Freiheit (BdD)" = "bdd",
+  "Vaterländische Union (VU)" = "vu",
+  "Bayerischer Rechtsblock (BRbl)" = "bayerischer_rechtsblock",
+  "Deutsche Gemeinschaft (DG)" = "dg",
+  "Deutsche Partei (DP)" = "dp",
+  "Deutsche Reichs-Partei (DRP)" = "drp",
+  "Gesamtdeutsche Partei (DP-BHE) (GDP)" = "gdp",
+  "Deutsche Friedens-Union (DFU)" = "dfu",
+  "Parteifreie Wählerschaft (Pfr.)" = "parteifreie_waehlerschaft",
+  "Niederbayerischer Bauern- und Mittelstandsbund" = "niederbayerischer_bauernbund",
+  "Europäische Föderalistische Partei Bayerns" = "efp",
+  "Bayerische Staatspartei (BSP)" = "bayerische_staatspartei_bsp",
+  "Aktionsgemeinschaft Unabhängiger Deutscher (AUD)" = "aud",
+  "Europäische Arbeiterpartei (EAP)" = "eap",
+  "Kommunistischer Bund Westdeutschland (KBW)" = "kbw",
+  "Christliche Bayerische Volkspartei (C.B.V.)" = "christliche_bayerische_volkspartei_c_b_v",
+  "Bund Westdeutscher Kommunisten (BWK)" = "bwk",
+  "Internationale Weltfriedens Partei (IWP)" = "internationale_weltfriedens_partei_iwp"
+)
+## In 18 Gemeinde-years GENESIS's lists miss its own valid votes (column 3,
+## equal to the "Selbst recherchiert" figure) by one or two votes, the
+## differences cancelling within the Kreis: probably rounding where the
+## Landesamt recast the results onto today's boundaries. Kept as published and
+## pinned here as lists minus valid votes: a shortfall stays in `other`, an
+## excess leaves the shares adding up to slightly more than 1. Any other
+## difference, or a pinned one that changes, stops the run.
+by_genesis_offsets <- c(
+  "1950 09477128" = -1, "1950 09477129" =  1, "1950 09477135" = -1,  # Kulmbach, Kupferberg, Ludwigschorgast
+  "1950 09477142" =  1, "1950 09571130" =  2, "1950 09571174" = -2,  # Neudrossenfeld, Colmberg, Leutershausen
+  "1950 09780117" = -1, "1950 09780144" =  1,                        # Buchenberg, Weitnau
+  "1954 09173147" = -2, "1954 09185143" =  1, "1954 09185163" = -1,  # Wolfratshausen, Langenmosen, Königsmoos
+  "1954 09375153" =  1, "1954 09375190" = -1, "1954 09477129" = -1,  # Holzheim a.Forst, Regenstauf, Kupferberg
+  "1954 09477135" =  1, "1954 09577122" =  2,                        # Ludwigschorgast, Dittenheim
+  "1970 09377157" = -1, "1970 09479136" =  1                         # Waldershof, Marktredwitz
+)
+by_map_list <- function(pname) {
+  pin <- by_genesis_pins[trimws(pname)]
+  if (!is.na(pin)) return(unname(pin))
+  by_map_party(pname)
+}
+by_full_lists <- list()
+by_sa8690 <- read_excel(file.path(by_la_path, "LTW_WV_Art d Stimmabgabe_1986 - 1990.xlsx"),
+                        col_names = FALSE, col_types = "text", .name_repair = "minimal")
+by_r4 <- as.character(by_sa8690[4, ])
+by_r6 <- as.character(by_sa8690[6, ])
+by_dc <- which(grepl("[0-9]{2}[.][0-9]{2}[.][0-9]{4}", by_r4, perl = TRUE))
+by_pp <- which(!is.na(by_r6) & seq_along(by_r6) >= by_dc[1])
+stopifnot(length(by_dc) == 2L, all(as.character(by_sa8690[8, ])[by_pp] == "Insgesamt"))
+by_g   <- which(as.character(by_sa8690[[3]]) == "Gesamtstimmen")
+by_ags <- as.character(by_sa8690[[1]])[by_g - 1]
+stopifnot(all(grepl("^09[0-9]{6}$", by_ags)), !anyDuplicated(by_ags))
+for (by_i in seq_along(by_dc)) {
+  by_end  <- if (by_i < length(by_dc)) by_dc[by_i + 1] - 1 else ncol(by_sa8690)
+  by_cols <- by_pp[by_pp >= by_dc[by_i] & by_pp <= by_end]
+  by_votes <- lapply(by_cols, function(j) by_safe_num(as.character(by_sa8690[[j]])[by_g]))
+  names(by_votes) <- by_r6[by_cols]
+  by_full_lists[[sub(".*([0-9]{4})$", "\\1", by_r4[by_dc[by_i]])]] <-
+    list(ags = by_ags, votes = by_votes)
+}
+## 1946-1982 from GENESIS. Each file: five title lines ("Stichtag: dd.mm.yyyy"
+## on line 5), the measure on line 6 (column 3 = valid votes), the list names
+## on line 7, units from line 9 ("-" = none). Gemeinden have 8-digit codes;
+## the kreisfreie Städte appear only as 5-digit Kreis rows and get "000".
+## Units without a single vote (gemeindefreie Gebiete) are left out, as in the
+## Landesamt file. Lists with no vote in the year are dropped.
+by_gen_path <- file.path(by_raw_path, "GENESIS 14311-005r")
+for (by_yr in c("1946", "1950", "1954", "1958", "1962", "1966",
+                "1970", "1974", "1978", "1982")) {
+  by_l <- readLines(file.path(by_gen_path, paste0("LTW", by_yr, "_GEMEIN.csv")),
+                    warn = FALSE)
+  by_l <- sub("\r$", "", iconv(by_l, "latin1", "UTF-8"))
+  stopifnot(by_l[1] == "Tabelle: 14311-005r",
+            startsWith(by_l[4], "Art der Stimme (Landtagswahl): Gesamtstimmen;"),
+            startsWith(by_l[5], paste0("Stichtag: ",
+                                       format(as.Date(by_dates[[by_yr]]), "%d.%m.%Y"), ";")),
+            startsWith(by_l[6], ";;Gültige Stimmen insgesamt;"))
+  by_lab  <- strsplit(by_l[7], ";", fixed = TRUE)[[1]]
+  by_rows <- strsplit(by_l[grepl("^[0-9]{2,8};", by_l)], ";", fixed = TRUE)
+  stopifnot(all(lengths(by_rows) == length(by_lab)))
+  by_code <- vapply(by_rows, `[`, "", 1)
+  by_c8   <- by_code[nchar(by_code) == 8]
+  by_krfr <- by_code[nchar(by_code) == 5 & !by_code %in% substr(by_c8, 1, 5)]
+  by_keep <- which(by_code %in% c(by_c8, by_krfr))
+  by_ags  <- ifelse(nchar(by_code[by_keep]) == 5, paste0(by_code[by_keep], "000"), by_code[by_keep])
+  by_tot  <- by_safe_num(vapply(by_rows[by_keep], `[`, "", 3))
+  by_has  <- !is.na(by_tot)
+  stopifnot(length(by_ags) == 2099L, !anyDuplicated(by_ags), all(grepl("^09[0-9]{6}$", by_ags)))
+  by_votes <- lapply(4:length(by_lab), function(j)
+    by_safe_num(vapply(by_rows[by_keep], `[`, "", j))[by_has])
+  names(by_votes) <- by_lab[4:length(by_lab)]
+  by_votes <- by_votes[vapply(by_votes, function(v) any(!is.na(v) & v > 0), TRUE)]
+  by_sum <- Reduce(`+`, lapply(by_votes, function(v) ifelse(is.na(v), 0, v)))
+  by_pin <- by_genesis_offsets[paste(by_yr, by_ags[by_has])]
+  by_pin[is.na(by_pin)] <- 0
+  stopifnot(all(names(by_genesis_offsets)[startsWith(names(by_genesis_offsets), by_yr)] %in%
+                  paste(by_yr, by_ags[by_has])))
+  if (any(by_sum - by_tot[by_has] != by_pin))
+    stop("BY ", by_yr, " GENESIS: lists minus valid votes differ from the pins in ",
+         sum(by_sum - by_tot[by_has] != by_pin), " units")
+  by_unmapped <- names(by_votes)[is.na(by_genesis_pins[names(by_votes)]) &
+    is.na(vapply(names(by_votes), normalise_party, character(1), fallback = FALSE))]
+  if (length(by_unmapped))
+    stop("BY ", by_yr, " GENESIS: no mapping for ", paste(by_unmapped, collapse = "; "))
+  by_full_lists[[by_yr]] <- list(ags = by_ags[by_has], votes = by_votes)
+}
+stopifnot(setequal(names(by_full_lists),
+                   c("1946", "1950", "1954", "1958", "1962", "1966",
+                     "1970", "1974", "1978", "1982", "1986", "1990")))
+rm(by_l, by_lab, by_rows, by_code, by_c8, by_krfr, by_keep, by_tot, by_has,
+   by_sum, by_pin, by_unmapped, by_yr)
+rm(by_sa8690, by_r4, by_r6, by_dc, by_pp, by_g, by_ags, by_i, by_end, by_cols, by_votes)
+
 by_early_years <- c("1946", "1950", "1954", "1958", "1962", "1966",
                      "1970", "1974", "1978", "1982", "1986", "1990")
 
@@ -6948,6 +7174,45 @@ for (yr in by_early_years) {
     other          = other_v / valid_v,
     cdu_csu        = csu_v / valid_v
   )
+
+  ## -- Every list, where a full source exists (see by_full_lists above) --
+  if (yr %in% names(by_full_lists)) {
+    fl <- by_full_lists[[yr]]
+    m  <- match(ags_vec, fl$ags)
+    ## Units the full source leaves out (gemeindefreie Gebiete) cast no votes
+    stopifnot(all(is.na(valid_v[is.na(m)])), all(!is.na(valid_v[!is.na(m)])))
+    ## ... and every unit with votes in the full source is a Gemeinde here
+    stopifnot(all(fl$ags %in% ags_vec))
+    z  <- function(v) ifelse(is.na(v), 0, v)
+    lv <- lapply(fl$votes, function(v) v[m])
+    tot <- Reduce(`+`, lapply(lv, z))
+    off <- by_genesis_offsets[paste(yr, ags_vec)]
+    off[is.na(off)] <- 0
+    bad <- which(!is.na(m) & tot - valid_v != off)
+    if (length(bad))
+      stop("BY ", yr, ": the lists do not add up to the valid votes in ",
+           length(bad), " Gemeinden, e.g. ", ags_vec[bad[1]])
+    std <- vapply(names(lv), by_map_list, character(1))
+    full <- list()
+    for (k in seq_along(lv)) {
+      s <- std[[k]]
+      full[[s]] <- if (is.null(full[[s]])) lv[[k]] else
+        ifelse(is.na(full[[s]]) & is.na(lv[[k]]), NA_real_, z(full[[s]]) + z(lv[[k]]))
+    }
+    old <- list(csu = csu_v, spd = spd_v, fdp = fdp_v, freie_wahler = fw_v, gruene = gru_v)
+    for (s in names(old)) {
+      new_s <- if (is.null(full[[s]])) rep(0, length(ags_vec)) else z(full[[s]])
+      if (any(z(old[[s]]) != new_s))
+        stop("BY ", yr, ": ", s, " differs between the two sources in ",
+             sum(z(old[[s]]) != new_s), " Gemeinden")
+    }
+    result <- result |>
+      select(-any_of(c("csu", "spd", "freie_wahler", "gruene", "fdp", "other", "cdu_csu")))
+    for (s in names(full)) result[[s]] <- full[[s]] / valid_v
+    result$other   <- pmax(valid_v - tot, 0, na.rm = TRUE) / valid_v
+    result$cdu_csu <- result$csu
+    cat("(", length(lv), "lists) ")
+  }
 
   cat(nrow(result), "munis\n")
   by_results[[yr]] <- result
@@ -7830,7 +8095,7 @@ state_unharm <- state_unharm |>
 #  - postal_allocation_rules.csv: per state and election, how postal votes are
 #    handled.
 ## The rows' AGS must be in state_unharm and every pool fully handed out.
-st_code <- c(SH = "01", NI = "03", BB = "12", MV = "13", SN = "14", ST = "15", TH = "16")
+st_code <- c(SH = "01", NI = "03", HE = "06", BB = "12", MV = "13", SN = "14", ST = "15", TH = "16")
 pools_tbl <- bind_rows(postal_pool_log) |>
   mutate(state = unname(st_code[state_abbr]), .before = 1)
 recv_tbl <- bind_rows(postal_recv_log) |>
@@ -7889,6 +8154,19 @@ rules <- state_unharm |>
 fwrite(rules, "data/state_elections/metadata/postal_allocation_rules.csv")
 cat(sprintf("Postal companion tables: %d pools, %d receiver rows, %d state-elections\n",
             nrow(pools_tbl), nrow(recv_rows), nrow(rules)))
+
+# Shares withheld because the source figure is impossible (see
+# gerda_state_withheld_shares()): the share and the residual `other` become NA,
+# but only while the source still prints the pinned value.
+for (i in seq_len(nrow(withheld <- gerda_state_withheld_shares()))) {
+  w <- withheld[i, ]
+  hit <- which(state_unharm$state == w$state & state_unharm$election_year == w$election_year &
+                 state_unharm$ags == w$ags)
+  stopifnot(length(hit) == 1, isTRUE(abs(state_unharm[[w$party]][hit] - w$source_share) < 1e-9))
+  state_unharm[[w$party]][hit] <- NA_real_
+  state_unharm$other[hit] <- NA_real_
+}
+cat("Shares withheld (source figure impossible):", nrow(withheld), "\n")
 
 # Write output
 fwrite(state_unharm, "data/state_elections/final/state_unharm.csv")

@@ -22,15 +22,14 @@ pacman::p_load(
 cat("Loading unharmonized state election data...\n")
 
 state_source_all <- gerda_read_election_source("data/state_elections/final/state_unharm.rds")
-gerda_audit_write(
-  state_source_all |> filter(election_year < 1990) |>
-    select(ags, election_year, state, eligible_voters, number_voters, valid_votes) |>
-    mutate(reason = "Before annual crosswalk coverage (1990)",
-           source = "BBSR crosswalk coverage"),
-  "state_harm_23", "out_of_scope")
-df <- state_source_all |>
+# Elections before 1990 are harmonized on the 1990 crosswalk rows of their codes
+# (code/shared/state_pre1990.R). The few that are not are listed, with the
+# reason, in the out_of_scope audit.
+source("code/shared/state_pre1990.R")
+state_scope <- gerda_state_pre1990_scope(as.data.frame(state_source_all))
+gerda_audit_write(state_scope$out, "state_harm_23", "out_of_scope")
+df <- state_scope$keep |>
   as_tibble() |>
-  filter(election_year >= 1990) |>
   mutate(
     ags = pad_zero_conditional(ags, 7),
     county = str_sub(ags, 1, 5),
@@ -62,10 +61,21 @@ table(df$election_year)
 # Schill party, the Freiheitliche Partei Deutschlands and the DSU
 # (rechtskonservativ, never under observation). far_left follows the same rule
 # (and far_left_w_linke, which contains it).
+# Before 1990 (decided by Vincent, 2026-12-08): the SRP (banned in 1952 as the
+# NSDAP's successor), the DRP and the Hessian NDP/DRP list of 1950 (forerunners
+# of the NPD), Liste D (the DVU's list in Bremen 1987), the Deutsche
+# Gemeinschaft (BW 1952-1964, HE, NRW and BY 1958/1962) with its Bavarian
+# alliance of 1954 (Bayerischer Rechtsblock), and in Bayern the Deutscher Block
+# (1950), the Vaterlaendische Union (1954, 1962) and the WAV (1946, 1950); on
+# the left the KPD/ML and the BWK. Not counted: the joint DG/BHE lists
+# (dg_bhe), the Hessian "DG oder DVP" column of 1958 (dg_oder_dvp), AUD, DFU,
+# the Friedensliste and the Bavarian Wahlblock der Kriegsgeschaedigten (1950).
 far_right_parties <- c("afd", "npd", "rep", "die_rechte", "dvu", "iii_weg",
                        "fap", "ddd", "fdvp", "pro_deutschland", "deutsche_liga",
-                       "hla", "nl")
-far_left_parties <- c("dkp", "kpd", "mlpd", "sgp", "psg", "kbw")
+                       "hla", "nl", "srp", "drp", "ndp_drp", "liste_d", "dg",
+                       "bayerischer_rechtsblock", "deutscher_block", "vu",
+                       "wav")
+far_left_parties <- c("dkp", "kpd", "mlpd", "sgp", "psg", "kbw", "kpd_ml", "bwk")
 bloc_unknown <- function(parties) {
   df |>
     group_by(state, election_year) |>
@@ -77,7 +87,12 @@ bloc_unknown <- function(parties) {
         sum(coalesce(valid_votes, number_voters)[!is.na(other)], na.rm = TRUE),
       .groups = "drop"
     ) |>
-    filter(!named, other_share > 0.001)
+    ## A share withheld in state_unharm (gerda_state_withheld_shares()) leaves
+    ## `other` unknown in its row, so a bloc the source names no party of is
+    ## unknown in that state-year too (Bremen 1967: no far-left party named).
+    filter(!named, other_share > 0.001 |
+             paste(state, election_year) %in%
+               with(gerda_state_withheld_shares(), paste(state, election_year)))
 }
 far_right_unknown <- bloc_unknown(far_right_parties)
 far_left_unknown <- bloc_unknown(far_left_parties)
@@ -99,9 +114,8 @@ for (from in names(party_merges)) {
   df[[to]] <- dplyr::coalesce(df[[to]], df[[from]])
   df[[from]] <- NULL
 }
-# Parties observed only in elections outside the harmonized range (BW 1952,
-# SH 1983): all-NA here, so kept out of the harmonized schema.
-df <- df |> select(-any_of(c("dg_bhe", "llsh", "uwg")))
+# dg_bhe, llsh and uwg (BW 1952, SH 1983) were kept out of the harmonized
+# schema until the elections before 1990 were added (December 2026).
 
 # Convert vote shares to vote counts ----------------------------------------
 
@@ -309,6 +323,11 @@ wasdow <- wasdow |>
 cw <- cw |>
   bind_rows(wasdow) |>
   arrange(ags, election_year)
+
+# Elections before 1990 use the 1990 rows of their codes.
+cw <- gerda_state_pre1990_crosswalk(cw, df$election_year)
+# Hessen 1978: the Stadt Lahn goes to its five successors.
+cw <- gerda_state_lahn_split(cw, df)
 
 glimpse(cw)
 table(cw$election_year)
@@ -578,17 +597,18 @@ zero_party_lookup <- df_harm |>
   filter(all_zero)
 
 if (nrow(zero_party_lookup) > 0) {
-  df_long <- df_harm |>
-    mutate(.row_id = row_number()) |>
-    pivot_longer(cols = all_of(share_cols), names_to = "party",
-                 values_to = "vote_share") |>
-    left_join(zero_party_lookup, by = c("state", "election_year", "party")) |>
-    mutate(vote_share = if_else(!is.na(all_zero) & all_zero &
-                                  (vote_share == 0 | is.na(vote_share)),
-                                NA_real_, vote_share)) |>
-    select(-all_zero) |>
-    pivot_wider(names_from = "party", values_from = "vote_share")
-  df_harm <- df_long |> select(-.row_id) |> arrange(ags, election_year)
+  # Column by column: a long table of every party share hit R's 16 GB vector
+  # limit once the elections before 1990 were added (December 2026). Same
+  # result as the long-format version, including its column order (shares last).
+  zero_sy <- paste(df_harm$state, df_harm$election_year)
+  for (v in unique(zero_party_lookup$party)) {
+    hit <- zero_sy %in% with(zero_party_lookup[zero_party_lookup$party == v, ],
+                             paste(state, election_year))
+    x <- df_harm[[v]]
+    df_harm[[v]] <- ifelse(hit & (x == 0 | is.na(x)), NA_real_, x)
+  }
+  df_harm <- df_harm[, c(setdiff(names(df_harm), share_cols), share_cols)] |>
+    arrange(ags, election_year)
   cat("Zero-vote → NA recoding applied\n")
 }
 
@@ -638,6 +658,20 @@ df_harm$far_left[fl_unknown] <- NA
 df_harm$far_left_w_linke[fl_unknown] <- NA
 cat("Rows with far_left NA (far-left vote not identified in the source):",
     sum(fl_unknown), "\n")
+# A share withheld in state_unharm (gerda_state_withheld_shares()) leaves the
+# residual and the bloc holding that party unknown in the rows where it is NA.
+withheld <- gerda_state_withheld_shares()
+for (i in seq_len(nrow(withheld))) {
+  w <- withheld[i, ]
+  hit <- df_harm$state == w$state & df_harm$election_year == w$election_year &
+    is.na(df_harm[[w$party]]) & !is.na(df_harm$cdu_csu)
+  stopifnot(sum(hit) >= 1)
+  df_harm$other[hit] <- NA
+  if (w$party %in% far_right_parties) df_harm$far_right[hit] <- NA
+  if (w$party %in% far_left_parties) df_harm$far_left[hit] <- df_harm$far_left_w_linke[hit] <- NA
+}
+cat("Rows with a withheld share (other and bloc NA):", sum(paste(df_harm$state, df_harm$election_year) %in%
+  paste(withheld$state, withheld$election_year) & is.na(df_harm$other) & !is.na(df_harm$cdu_csu)), "\n")
 
 glimpse(df_harm)
 
@@ -674,8 +708,11 @@ df_final <- df_harm |>
   relocate(ags_name, .after = ags) |>
   select(-ags_name_23, -covars_year)
 stopifnot(!anyNA(df_final$ags_name))
-stopifnot(nrow(df_final) == nrow(df_harm), !anyNA(df_final$area_ags),
-          !anyNA(df_final$population_ags))
+# Covariates start in 1990: NA for the elections before.
+stopifnot(nrow(df_final) == nrow(df_harm),
+          !anyNA(df_final$area_ags[df_final$election_year >= 1990]),
+          !anyNA(df_final$population_ags[df_final$election_year >= 1990]),
+          all(is.na(df_final$area_ags[df_final$election_year < 1990])))
 
 glimpse(df_final)
 

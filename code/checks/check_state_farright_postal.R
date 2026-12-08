@@ -15,6 +15,14 @@
 # fourth-round build. Of the Sachsen-Anhalt 1990-2006 checks (section 8, pools
 # by Landtagswahlkreis), all but the conservation guard fail on the fifth-round
 # build; the Delitz am Berge / Schafstädt check (2026-10-20) fails on 09ab65f.
+# Section 10 (Bayern 1946-1990, December 2026) fails on the build before the
+# lists from GENESIS and the Landesamt, except its check that all twelve
+# elections are present, and so do the far_right and far_left NA lists of
+# section 3, which no longer name Bayern. Section 11 (Vincent's decisions of
+# 2026-12-08: the DG, the Bayerischer Rechtsblock, the Deutscher Block, the
+# Vaterlaendische Union and the WAV in far_right; the NPD share of Stadt Bremen
+# 1967 withheld): ten of its eleven checks fail on the build before them; the
+# eleventh (the five lists' state-years in state_unharm) guards the Bayern lists.
 suppressMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
 dir <- if (length(args)) args[[1]] else "data/state_elections/final"
@@ -64,11 +72,18 @@ for (yr in names(hb_dvu)) {
 
 # 3. far_right in the harmonized files: NA where the source names no far-right
 #    party but books votes as `other`; 0 only where the source lists every party.
-fr_na_expected <- c("03 1990", "03 1994", "04 2011", "09 1990")
+fr_na_expected <- c("03 1990", "03 1994", "04 2011",
+                    # before 1990 (December 2026): the sources for these
+                    # state-years name no far-right party but have `other` votes
+                    "03 1974", "03 1978", "03 1982", "03 1986", "04 1955", "04 1963",
+                    "04 1979", "04 1983", "05 1975", "05 1980", "05 1985")
 fl_na_expected <- c("01 1996", "03 1990", "03 1994", "04 1991", "04 1995",
                     "04 2011", "04 2015", "04 2019",
-                    "05 1990", "05 1995", "05 2000", "05 2005", "09 1990", "10 2022",
-                    "12 1994", "12 1999")
+                    "05 1990", "05 1995", "05 2000", "05 2005", "10 2022",
+                    "12 1994", "12 1999",
+                    # before 1990 (December 2026)
+                    "03 1974", "03 1978", "03 1982", "03 1986", "04 1959", "04 1963",
+                    "04 1967", "04 1983", "04 1987", "05 1975", "05 1980", "05 1985")
 for (nm in names(harm)) {
   h <- harm[[nm]]
   all_na <- h[, .(all_na = all(is.na(far_right))), by = .(state, election_year)][all_na == TRUE]
@@ -285,6 +300,114 @@ check("ST 2006: 1,020 receivers; a Gemeinde no pool names gets the pools' averag
 check("ST 2006: Delitz am Berge and Schafstädt in the Bad Lauchstädt pool (350 / 746 voters; Bad Lauchstädt 1,919)",
       identical(voters("15261010", 2006), 350) && identical(voters("15261050", 2006), 746) &&
         identical(voters("15261004", 2006), 1919))
+
+# 9. Hessen 1970-1978 (December 2026): the Landkreis "Briefwahl" rows and the
+#    1978 row of the Stadt Lahn (06117000) were dropped; voters now equal the
+#    sheet's Land row, and the harmonized files give the Stadt Lahn's votes to
+#    its five successors, which all carry its party shares (up to rounding
+#    the split counts to whole votes).
+he <- u[state == "06" & election_year %in% c(1970, 1974, 1978),
+        .(voters = sum(number_voters), flagged = sum(flag_postal_allocated)), keyby = election_year]
+check("HE 1970/1974/1978: voters 3,171,227 / 3,264,209 / 3,450,090 (Land totals), pooled postal votes flagged",
+      isTRUE(all.equal(he$voters, c(3171227, 3264209, 3450090))) && all(he$flagged > 0))
+lahn <- u[ags == "06117000"]
+lahn_succ <- c("06531005", "06531007", "06531018", "06532015", "06532023")
+check("HE 1978: the Stadt Lahn kept as 06117000 (91,625 voters); its five successors carry its shares (to one vote) in every harmonized file",
+      nrow(lahn) == 1L && lahn$election_year == 1978 && lahn$number_voters == 91625 &&
+        all(vapply(harm, function(h) {
+          x <- h[ags %in% lahn_succ & election_year == 1978]
+          nrow(x) == 5L && all(abs(x$spd - lahn$spd) <= 1 / x$valid_votes) &&
+            all(abs(x$cdu - lahn$cdu) <= 1 / x$valid_votes) &&
+            abs(sum(x$number_voters) - 91625) <= 1
+        }, logical(1))))
+
+# 10. Bayern 1946-1990 (December 2026): every list per Gemeinde, from GENESIS
+#     14311-005r (1946-1982) and the Landesamt file of 1986/1990; before, the
+#     sources named only CSU, SPD, FW, GRÜNE and FDP and the rest sat in
+#     `other`. Statewide Gesamtstimmen shares as published by the Landesamt.
+by <- u[state == "09" & election_year <= 1990 & !is.na(valid_votes)]
+by_years <- seq(1946L, 1990L, 4L)
+check("BY 1946-1990: all twelve elections present",
+      setequal(unique(by$election_year), by_years))
+# GENESIS's lists miss its valid votes by 1-2 votes in 18 Gemeinde-years
+# (pinned in 01b); the 9 shortfalls stay in `other`, with exactly these votes.
+by_resid <- c("1950 09477128" = 1, "1950 09477135" = 1, "1950 09571174" = 2,
+              "1950 09780117" = 1, "1954 09173147" = 2, "1954 09185163" = 1,
+              "1954 09375190" = 1, "1954 09477129" = 1, "1970 09377157" = 1)
+by_r <- by[other > 0]
+by_r <- setNames(round(by_r$other * by_r$valid_votes, 6), paste(by_r$election_year, by_r$ags))
+check("BY 1946-1990: other = 0 except the 9 pinned Gemeinde-years, with their exact shortfall",
+      setequal(names(by_r), names(by_resid)) && all(by_r[names(by_resid)] == by_resid))
+# Every party column with votes in Bayern 1946-1990; a new column here means a
+# list fell through to a fallback name in 01b.
+by_cols <- c("aud", "augsburger_buerger_union", "baeuerliche_notgemeinschaft",
+             "bamberger_buerger_block_bbb", "bayerische_staatspartei_bsp",
+             "bayerischer_rechtsblock", "bdd", "block_der_heimatvertriebenen", "bp",
+             "bwk", "christliche_bayerische_volkspartei_c_b_v",
+             "christliche_liga_die_partei_fuer_das_leben_liga", "csu",
+             "deutscher_block", "dfu", "dg", "dg_bhe", "dkp", "dp", "drp", "eap", "efp",
+             "familie", "fdp", "freiheitliche_volkspartei_fvp", "gb_bhe", "gdp",
+             "gruene", "humanistische_partei_hp",
+             "internationale_weltfriedens_partei_iwp", "kbw", "koenigspartei", "kpd",
+             "niederbayerischer_bauernbund", "npd", "odp",
+             "parteifreie_und_unabhaengige_waehlergemeinschaft",
+             "parteifreie_waehlerschaft", "rep", "spd", "unabhangige",
+             "vereinigung_entrechteter", "vu", "wahlblock_kriegsgeschaedigte", "wav")
+by_meta <- c("election_year", "eligible_voters", "number_voters", "valid_votes",
+             "invalid_votes", "turnout", "cdu_csu", "other")
+by_have <- names(by)[vapply(by, function(x) is.numeric(x) && any(x > 0, na.rm = TRUE), logical(1))]
+by_have <- setdiff(by_have[!grepl("^flag", by_have)], by_meta)
+check("BY 1946-1990: party columns with votes = the 45 expected (no fallback names)",
+      setequal(by_have, by_cols))
+by_fix <- list(`1946` = c(wav = 7.4, kpd = 6.1), `1950` = c(bp = 17.9, dg_bhe = 12.3, wav = 2.8, kpd = 1.9),
+               `1954` = c(bp = 13.2, gb_bhe = 10.2), `1958` = c(gb_bhe = 8.6, bp = 8.1, drp = 0.6),
+               `1962` = c(gdp = 5.1, bp = 4.8, dfu = 0.9), `1966` = c(npd = 7.4, bp = 3.4),
+               `1970` = c(npd = 2.9, dkp = 0.4), `1978` = c(aud = 1.8, npd = 0.6),
+               `1982` = c(gruene = 4.6, odp = 0.4), `1986` = c(rep = 3.0), `1990` = c(rep = 4.9))
+for (yr in names(by_fix)) {
+  d <- by[election_year == as.integer(yr)]
+  f <- by_fix[[yr]]
+  check(sprintf("BY %s: %s", yr, paste(sprintf("%s %.1f %%", names(f), f), collapse = ", ")),
+        all(vapply(names(f), function(p) near(share(d, p), f[[p]]), logical(1))))
+}
+# 11. Decisions of 2026-12-08. far_right before 1990 also counts the DG (BW
+#     1952-1964, HE, NRW and BY 1958/1962), the Bayerischer Rechtsblock (1954),
+#     the Deutscher Block (1950), the Vaterlaendische Union (1954, 1962) and the
+#     WAV (1946, 1950). Every harmonized far_right is recomputed here from the
+#     party shares of state_unharm; the joint DG/BHE lists stay out.
+fr_all <- c("afd", "npd", "rep", "die_rechte", "dvu", "iii_weg", "fap", "ddd", "fdvp",
+            "pro_deutschland", "deutsche_liga", "hla", "nl", "srp", "drp", "ndp_drp",
+            "liste_d", "dg", "bayerischer_rechtsblock", "deutscher_block", "vu", "wav")
+new_cols <- c("dg", "bayerischer_rechtsblock", "deutscher_block", "vu", "wav")
+new_sy <- unique(rbindlist(lapply(intersect(new_cols, names(u)),
+  function(p) u[get(p) > 0, .(state, election_year)])))
+check("state_unharm: the five lists have votes in 13 state-years (BW 1952-1964, HE, NRW 1958/1962, BY 1946-1962)",
+      all(new_cols %in% names(u)) && nrow(new_sy) == 13L)
+new_sy <- new_sy[!(state == "05" & election_year < 1975)]   # NRW 1947-1970: not harmonized
+fr_u <- u[new_sy, on = .(state, election_year)][, .(fr = 100 * sum(rowSums(as.matrix(.SD), na.rm = TRUE) * valid_votes,
+  na.rm = TRUE) / sum(valid_votes, na.rm = TRUE)), by = .(state, election_year), .SDcols = intersect(fr_all, names(u))]
+for (nm in names(harm)) {
+  fr_h <- harm[[nm]][new_sy, on = .(state, election_year)][, .(fr_h = share(.SD, "far_right")), by = .(state, election_year)]
+  m <- merge(fr_u, fr_h, by = c("state", "election_year"))
+  check(sprintf("%s: far_right = all far-right lists incl. DG, Rechtsblock, Deutscher Block, VU and WAV in the 11 harmonized state-years with one of them", nm),
+        nrow(m) == 11L && all(abs(m$fr - m$fr_h) <= 0.02))
+  h <- harm[[nm]][state == "09" & election_year <= 1990,
+                  .(fr = mean(far_right, na.rm = TRUE), fl = mean(far_left, na.rm = TRUE)),
+                  keyby = election_year]
+  check(sprintf("%s: BY far_right > 0 in all twelve elections 1946-1990, far_left > 0 in 1946-1954 (KPD)", nm),
+        setequal(h$election_year, by_years) && all(h$fr > 0) &&
+          all(h[election_year %in% c(1946, 1950, 1954), fl] > 0) &&
+          !anyNA(h$fr) && !anyNA(h$fl))
+  hb <- harm[[nm]][state == "04" & election_year == 1967]
+  hb_city <- hb[!is.na(cdu_csu) & is.na(npd)]
+  check(sprintf("%s: HB 1967: Stadt Bremen npd, other and far_right NA; Bremerhaven far_right = NPD 7.9 %%", nm),
+        nrow(hb) == 2L && nrow(hb_city) == 1L && is.na(hb_city$other) && is.na(hb_city$far_right) &&
+          near(100 * hb[!is.na(npd), far_right], 7.9, 0.001))
+}
+hb_u <- u[state == "04" & election_year == 1967]
+check("HB 1967: state_unharm withholds the NPD share of Stadt Bremen (and other); Bremerhaven 7.9 %",
+      nrow(hb_u) == 2L && is.na(hb_u[ags == "04011000", npd]) && is.na(hb_u[ags == "04011000", other]) &&
+        near(100 * hb_u[ags == "04012000", npd], 7.9, 0.001))
 
 if (length(failed)) {
   cat(length(failed), "check(s) failed.\n")

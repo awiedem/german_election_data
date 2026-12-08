@@ -140,13 +140,16 @@ check_coverage <- function(df, name, expected_elections, expected_states,
   cat("\n")
 }
 
-# Coverage follows the current >=1990 source, including Hamburg. The old
-# fixed 55-election / 15-state expectation described a superseded release.
-expected_source <- read_rds("data/state_elections/final/state_unharm.rds") |>
-  filter(election_year >= 1990) |> distinct(state, election_year)
+# Coverage follows the source, including Hamburg and (since December 2026) the
+# elections before 1990, less the state-years the harm scripts leave out
+# (code/shared/state_pre1990.R). The old fixed 55-election / 15-state
+# expectation described a superseded release.
+source("code/shared/state_pre1990.R")
+expected_source <- gerda_state_pre1990_scope(as.data.frame(read_rds("data/state_elections/final/state_unharm.rds")))$keep |>
+  distinct(state, election_year)
 for (name in c("state_harm_21", "state_harm_23", "state_harm_25")) {
   df <- get(c(state_harm_21="h21",state_harm_23="h23",state_harm_25="h25")[[name]])
-  check_coverage(df, name, nrow(expected_source), n_distinct(expected_source$state), 1, ">=1990 source coverage")
+  check_coverage(df, name, nrow(expected_source), n_distinct(expected_source$state), 1, "source coverage")
   stopifnot(setequal(paste(df$state, df$election_year), paste(expected_source$state, expected_source$election_year)))
 }
 

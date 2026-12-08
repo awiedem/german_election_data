@@ -39,9 +39,11 @@ gerda_check_state_accounting <- function(target, output = NULL,
   }
   # This comparison can see a source row missing from all three harmonized
   # products, which output-to-output comparisons cannot detect.
-  raw <- readRDS("data/state_elections/final/state_unharm.rds")
-  raw <- raw[raw$election_year >= 1990 &
-               !(raw$state == "09" & grepl("^09[0-9]{3}444$", raw$ags)), ]
+  # Source rows in scope: every election except the state-years before 1990
+  # that code/shared/state_pre1990.R leaves out (since December 2026).
+  source("code/shared/state_pre1990.R")
+  raw <- gerda_state_pre1990_scope(as.data.frame(readRDS("data/state_elections/final/state_unharm.rds")))$keep
+  raw <- raw[!(raw$state == "09" & grepl("^09[0-9]{3}444$", raw$ags)), ]
   # A row without electorate, voters or valid votes is a placeholder: since
   # September 2026 the harmonizers carry its valid_votes as NA, not as the unit
   # weight 1 (NI 1990/2017, TH 2024 and the 58 RP 2026 donors).
