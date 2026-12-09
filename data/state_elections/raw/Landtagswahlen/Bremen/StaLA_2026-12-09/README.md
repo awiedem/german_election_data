@@ -1,0 +1,7 @@
+# Bürgerschaftswahl 1967: official counts from the Statistisches Landesamt Bremen
+
+`StaLA_Bremen_14311-01-02_Buergerschaftswahl_1967.xlsx` is the table the Statistisches Landesamt Bremen sent on 9 December 2026, in reply to GERDA's question of 8 December. It is an extract of table 14311-01-02 of the Bremen Infosystem (statistik.bremen.de, Datenangebote, Bremen Infosystem, 14 Wahlen). It gives electorate, voters, invalid ballots, valid votes and the votes of SPD, CDU, FDP, NPD and Sonstige for the Land, Stadt Bremen and Bremerhaven. The file is kept as received, under a new name; the original file name was the recipient's name plus "BW 1967". SHA-256: `6ba520d1961ebbe1f415921ffa99ef6e872693b88c4533aaa5890448de4cc951`.
+
+GERDA uses one figure from it. `Bremen_Bürgerschaft_1967.xlsx` (Tabelle 20, from Statistische Berichte aus Bremen B III 2 - 1/67) prints the NPD at 6.0 % in the row "Stadt Bremen insgesamt". That is the figure of the postal-vote row below it, and it is lower than both Bremerhaven (7.9 %) and the Land (8.8 %). The official count is 30,227 NPD votes out of 333,701 valid votes (9.06 %). Together with Bremerhaven's 5,667 votes, that gives the Land's 35,894.
+
+`gerda_state_share_corrections()` in `code/shared/state_pre1990.R` pins the correction, and `01b_state_unharm_raw.R` applies it only while the source still prints 6.0. Section 11 of `code/checks/check_state_farright_postal.R` checks it.

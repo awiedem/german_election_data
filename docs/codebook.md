@@ -936,16 +936,16 @@ of 1958 (`dg_oder_dvp`), the AUD, the DFU or the Bavarian Wahlblock der
 Kriegsgeschädigten (1950). Both are `NA` in Niedersachsen 1974–1986 and
 Nordrhein-Westfalen 1975–1985, whose sources name no such party but book
 votes as `other`; `far_right` is also `NA` in Bremen 1955, 1963, 1979
-and 1983, and `far_left` in Bremen 1959–1967, 1983 and 1987.
+and 1983, and `far_left` in Bremen 1959, 1963, 1983 and 1987.
 
-**Bremen 1967.** The source gives the NPD 6.0 % in Stadt Bremen, less
-than in Bremerhaven (7.9 %) and in the Land (8.8 %, the official
-result), which cannot be right. The official figures of the
-Statistisches Landesamt Bremen for the other parties imply 9.05–9.08 %,
-but no document found gives the count. So the NPD share of Stadt Bremen
-1967 is `NA` (until December 2026 `state_unharm` gave 6.0 %), and so are
-`other` in that row and, in the harmonized files, `far_right`.
-Bremerhaven keeps its 7.9 %.
+**Bremen 1967.** The source gives the NPD 6.0 % in Stadt Bremen, the
+figure of the postal-vote row below it, against 7.9 % in Bremerhaven and
+8.8 % in the Land. GERDA uses the official count that the Statistisches
+Landesamt Bremen sent on 9 December 2026: 30,227 of 333,701 valid votes
+(9.06 %). The other shares of that row are the source’s one-decimal
+percentages, so `other` keeps a rounding residual of 0.04 %. On 8 and 9
+December 2026 the share was `NA`; before that, `state_unharm` gave
+6.0 %. Bremerhaven keeps its 7.9 %.
 
 **Zero-vote recoding in harmonized files.** A party that received zero
 votes across *all* municipalities in a state-year is recoded from 0 to
@@ -962,8 +962,7 @@ Mecklenburg-Vorpommern 2016 and 2021 and Sachsen-Anhalt 2021. 0: the
 other states and years, among them Bayern 2018 and 2023. Hessen 1982 and
 1983, Brandenburg 2014, Thüringen 2024 and Rheinland-Pfalz 2026 mix
 both. Such an `NA` means no votes, not an unknown result, except in the
-rows that the source counts inside a neighbour (`flag_pooled`) and for
-the NPD in Stadt Bremen 1967 (above), where `other` is `NA` too.
+rows that the source counts inside a neighbour (`flag_pooled`).
 
 ## Missingness, source quality and column selection
 

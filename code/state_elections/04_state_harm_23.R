@@ -89,7 +89,7 @@ bloc_unknown <- function(parties) {
     ) |>
     ## A share withheld in state_unharm (gerda_state_withheld_shares()) leaves
     ## `other` unknown in its row, so a bloc the source names no party of is
-    ## unknown in that state-year too (Bremen 1967: no far-left party named).
+    ## unknown in that state-year too (Bremen 1967 until the official count of 2026-12-09).
     filter(!named, other_share > 0.001 |
              paste(state, election_year) %in%
                with(gerda_state_withheld_shares(), paste(state, election_year)))

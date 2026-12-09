@@ -129,16 +129,32 @@ gerda_state_lahn_split <- function(cw, df) {
   dplyr::bind_rows(cw, rows)
 }
 
-# Party shares withheld because the source prints an impossible figure (decided
-# by Vincent, 2026-12-08). 01b checks that the source still prints
-# `source_share`, then sets the share and the residual `other` to NA; the
-# harmonized files set `other` and the bloc holding the party to NA in the rows
-# where the share is NA. Stadt Bremen 1967: the source (Statistische Berichte
-# aus Bremen B III 2 - 1/67, Tabelle 20) gives the NPD 6.0 %, below both
-# Bremerhaven (7.9 %) and the Land (8.8 %, the official result); the official
-# Sonstige of the Statistisches Landesamt imply 9.05-9.08 %. The office was
-# asked for the count; replace this row by the corrected share once it answers.
+# Party shares withheld because the source prints an impossible figure and no
+# official count is at hand (decided by Vincent, 2026-12-08). 01b checks that
+# the source still prints `source_share`, then sets the share and the residual
+# `other` to NA; the harmonized files set `other` and the bloc holding the party
+# to NA in the rows where the share is NA. Empty since 2026-12-09: its one row,
+# Stadt Bremen 1967, moved to gerda_state_share_corrections() once the office
+# sent the count.
 gerda_state_withheld_shares <- function() {
+  data.frame(state = character(0), election_year = integer(0), ags = character(0),
+             party = character(0), source_share = numeric(0), stringsAsFactors = FALSE)
+}
+
+# Party shares the source prints wrongly, replaced by an official count. The
+# reader checks that the source still prints `source_share` (so a corrected
+# source stops the run) and sets the share to votes / valid_votes before it
+# computes the residual `other`. Stadt Bremen 1967: the source (Statistische
+# Berichte aus Bremen B III 2 - 1/67, Tabelle 20) gives the NPD 6.0 %, the
+# figure of the postal-vote row below it, against 7.9 % in Bremerhaven and
+# 8.8 % in the Land. The Statistisches Landesamt Bremen sent the official count
+# on 2026-12-09 (Bremen Infosystem table 14311-01-02; copy in
+# raw/Landtagswahlen/Bremen/StaLA_2026-12-09/): 30,227 of 333,701 valid votes,
+# which with Bremerhaven's 5,667 gives the Land's 35,894.
+gerda_state_share_corrections <- function() {
   data.frame(state = "04", election_year = 1967L, ags = "04011000",
-             party = "npd", source_share = 0.06, stringsAsFactors = FALSE)
+             party = "npd", source_share = 0.06,
+             votes = 30227, valid_votes = 333701,
+             source = "Statistisches Landesamt Bremen, Bremen Infosystem 14311-01-02 (2026-12-09)",
+             stringsAsFactors = FALSE)
 }

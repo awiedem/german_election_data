@@ -6172,6 +6172,19 @@ for (yr in names(hb_pre99_config)) {
     }))
     result_hb$other <- max(sonstige_incl_pct - named_sub_pct, 0) / 100
   }
+  # Official counts replacing a misprinted share (gerda_state_share_corrections()),
+  # applied before the residual `other` and only while the source prints the
+  # pinned value.
+  hb_corr <- gerda_state_share_corrections()
+  hb_corr <- hb_corr[hb_corr$state == "04" & hb_corr$ags == "04011000" &
+                       hb_corr$election_year == as.integer(yr), ]
+  for (ci in seq_len(nrow(hb_corr))) {
+    p <- hb_corr$party[ci]
+    stopifnot(p %in% names(result_hb),
+              isTRUE(abs(result_hb[[p]] - hb_corr$source_share[ci]) < 1e-9))
+    result_hb[[p]] <- hb_corr$votes[ci] / hb_corr$valid_votes[ci]
+    cat(sprintf(" [%s corrected: %.4f -> %.4f]", p, hb_corr$source_share[ci], result_hb[[p]]))
+  }
   # Compute "other" if not explicitly provided
   if (!"other" %in% names(result_hb)) {
     existing_pcols <- intersect(cfg$party_names[!cfg$party_names %in% c("other", "_sonstige_incl")], names(result_hb))

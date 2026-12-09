@@ -83,7 +83,7 @@ fl_na_expected <- c("01 1996", "03 1990", "03 1994", "04 1991", "04 1995",
                     "12 1994", "12 1999",
                     # before 1990 (December 2026)
                     "03 1974", "03 1978", "03 1982", "03 1986", "04 1959", "04 1963",
-                    "04 1967", "04 1983", "04 1987", "05 1975", "05 1980", "05 1985")
+                    "04 1983", "04 1987", "05 1975", "05 1980", "05 1985")
 for (nm in names(harm)) {
   h <- harm[[nm]]
   all_na <- h[, .(all_na = all(is.na(far_right))), by = .(state, election_year)][all_na == TRUE]
@@ -399,14 +399,17 @@ for (nm in names(harm)) {
           all(h[election_year %in% c(1946, 1950, 1954), fl] > 0) &&
           !anyNA(h$fr) && !anyNA(h$fl))
   hb <- harm[[nm]][state == "04" & election_year == 1967]
-  hb_city <- hb[!is.na(cdu_csu) & is.na(npd)]
-  check(sprintf("%s: HB 1967: Stadt Bremen npd, other and far_right NA; Bremerhaven far_right = NPD 7.9 %%", nm),
-        nrow(hb) == 2L && nrow(hb_city) == 1L && is.na(hb_city$other) && is.na(hb_city$far_right) &&
-          near(100 * hb[!is.na(npd), far_right], 7.9, 0.001))
+  check(sprintf("%s: HB 1967: Stadt Bremen npd = far_right = official 30,227 / 333,701, other known; Bremerhaven far_right = NPD 7.9 %%", nm),
+        nrow(hb) == 2L &&
+          isTRUE(near(hb[ags == "04011000", npd], 30227 / 333701, 1e-6)) &&
+          isTRUE(near(hb[ags == "04011000", far_right], 30227 / 333701, 1e-6)) &&
+          isTRUE(hb[ags == "04011000", other] < 0.001) &&
+          isTRUE(near(100 * hb[ags == "04012000", far_right], 7.9, 0.001)))
 }
 hb_u <- u[state == "04" & election_year == 1967]
-check("HB 1967: state_unharm withholds the NPD share of Stadt Bremen (and other); Bremerhaven 7.9 %",
-      nrow(hb_u) == 2L && is.na(hb_u[ags == "04011000", npd]) && is.na(hb_u[ags == "04011000", other]) &&
+check("HB 1967: state_unharm gives Stadt Bremen the official NPD count (30,227 / 333,701, not the source's 6.0 %) and a residual other < 0.1 %; Bremerhaven 7.9 %",
+      nrow(hb_u) == 2L && isTRUE(near(hb_u[ags == "04011000", npd], 30227 / 333701, 1e-9)) &&
+        isTRUE(hb_u[ags == "04011000", other] < 0.001) &&
         near(100 * hb_u[ags == "04012000", npd], 7.9, 0.001))
 
 if (length(failed)) {
