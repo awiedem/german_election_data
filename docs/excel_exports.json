@@ -4589,11 +4589,11 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "505c57c37e703e7616eaa8952da62ef1de7d3cecca5e0b4701187cfa66e58c35",
-    "rds_sha256": "2c5174c9b4f5e0a2cca8d7e2409fdc0f305eabd94c670baaed58299da1422cbe",
+    "source_sha256": "4ea5da1cedeeea4401b99b2e067635931c0d16dabb7cd9622a84735d2e9ca604",
+    "rds_sha256": "ef6bad390bc0cd3b861654e3a2b186a62fe7319ba1b0ae2f4eb7c1d56e598b0f",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "7084b1cc5c9ee877a46a8b614fe04e164fd3e60707dbc4640524e1ac4adad2a0",
-    "bytes": 35260478,
+    "xlsx_sha256": "b7baf981b318a318dbd5ddb1e86b66459cc618dd09a6ff7efff85cfa0af63486",
+    "bytes": 35260488,
     "source": "data/state_elections/final/state_harm_21.csv"
   },
   "data/state_elections/final/state_harm_23": {
@@ -4981,11 +4981,11 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "6d4f14f2d20bb0f10c50ccedd5ea2ff193d88d3949cf189c9c6019deaeb9560b",
-    "rds_sha256": "d815aabd4d5d76632b9812eac981c29a94d4ba7b2287e461ac95ab170e6feecb",
+    "source_sha256": "a016e01443d38519a7084a8169461c681493877d0d79dc5d98179b1b6a022fab",
+    "rds_sha256": "82ed1eaf3ef5e72c5e3c8d9d87e00bba1462bc865a0fc796cf1099e3758f447b",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "7accd47464a4a4a2416c9a0f75ed9b0fb5a2231abf91ebeb978d1ab3a1366c02",
-    "bytes": 35201136,
+    "xlsx_sha256": "a087aa88075c651062ac786bec72c903fd657bf712d5b95e5282088f826eb8de",
+    "bytes": 35201125,
     "source": "data/state_elections/final/state_harm_23.csv"
   },
   "data/state_elections/final/state_harm_25": {
@@ -5373,11 +5373,11 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "e423cde12959639d77d27db4bbcc50bfb623f0c6cb6b7603043fd618c5910f61",
-    "rds_sha256": "c5abbc07f717735ce44c20948954e68c9676d6aff322c91c6ede445cd9514bd9",
+    "source_sha256": "9427994d9e353134ead48189235e5c0165e94f894f9e74f91b5e9850e04ce122",
+    "rds_sha256": "329b3fb699e8dee8988cc07cc35cc31d74b36c8ac78fa4660bb4cf4f50c93363",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "5a4d8410d3506044262b80eb1b904eebed858759b6bff06c1eadb90a7f9026df",
-    "bytes": 35160393,
+    "xlsx_sha256": "31184d3d2839c87a55c9013404467fab477d7b9a1811522fe02ee6d59d485ffd",
+    "bytes": 35160402,
     "source": "data/state_elections/final/state_harm_25.csv"
   },
   "data/state_elections/final/state_unharm": {
@@ -5764,11 +5764,11 @@
       "other",
       "cdu_csu"
     ],
-    "source_sha256": "f98eddc650d882a76329c97d55cfe681e4b708fe9ee3b3c73d30b1e90c05c4a0",
-    "rds_sha256": "825e2458240fec78cc5e9cb480151cde01ca712b3f3eac3c64c71cbe20f9a23e",
+    "source_sha256": "1ed82ea86cedbac3c3cb777c2b8b25ff6b0f3df04785f50c74f79fda52862ab9",
+    "rds_sha256": "422ddcabe4a0227b6c129c86e89f88f054f52b99cdd18bc43fa2af0e3bea378d",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "38a3b7583b34232be8f6d37ba1e4f74678a511f07d18524c5d8bec31f07f841c",
-    "bytes": 30948636,
+    "xlsx_sha256": "5857c62d973b9fc3570a66bfb9821eb38e0d3beda803bb7dbcade68b5a81ac82",
+    "bytes": 30948637,
     "source": "data/state_elections/final/state_unharm.csv"
   },
   "data/federal_elections/municipality_level/final/federal_muni_harm_21_first": {
