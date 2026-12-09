@@ -1291,6 +1291,12 @@ counts once, however many votes it carries.
     is.
   - The rows and their evidence are listed in
     `data/municipal_elections/metadata/voter_count_corrections.csv`.
+- Two Niedersachsen rows are kept as published although they cannot be
+  right. Kutenholz 1986 carries the 1991 result, and Golmbach 1991 has
+  about twice the electorate and voters of the Kreistag election held
+  the same day. The Landesamt für Statistik Niedersachsen has no records
+  left to check or correct them, nor the three withheld Niedersachsen
+  voter counts (reply of 9 December 2026).
 
 **Majority vote (`flag_majority_vote`).** Where no list or only one list
 is admitted, the council is elected by Mehrheitswahl. Voters choose
