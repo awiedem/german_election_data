@@ -40,6 +40,11 @@ add no columns to the election files and are not a new package dataset.
   source's electorate and printed turnout agree with it. `source_eligible_voters`
   and `source_turnout` pin the three places where they do not (Stadt Bremen 1955
   electorate, Stadt Bremen 1975 and Bremerhaven 1987 turnout).
+- `bremen_result_corrections.csv`: Bremerhaven 2007 as finally determined after the
+  Wahlprüfung St 1/07 (Landeswahlausschuss, 10 July 2008; press release in
+  `raw/Landtagswahlen/Bremen/LWL_2008-07-10/`), one row per count or list, with the
+  value the source file prints (`source_value`) and the final one (`corrected_value`).
+  `01b_state_unharm_raw.R` stops if the source no longer prints `source_value`.
 - `st_postal_pool_members.csv`: the 162 pooled postal districts of the Sachsen-Anhalt
   Landtagswahlen 2006 (101), 2011 (27) and 2016 (34), keyed by Kreis code, Wahlbezirk and
   label as printed, with the Gemeinden each serves (`member_ags`). The label names them

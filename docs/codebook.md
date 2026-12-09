@@ -962,6 +962,15 @@ source’s total row prints 350,733), and dates the 1975 election 28
 September; GERDA had 12 October. Bremen 1946 (Stadt Bremen only) is not
 in the table and keeps electorate times printed turnout.
 
+**Bremerhaven 2007.** The source file holds the count of May 2007, in
+which the BIW (Bürger in Wut) missed the 5 % threshold in Bremerhaven by
+one vote. After the Wahlprüfung (Staatsgerichtshof, St 1/07: two
+Wahlbezirke recounted, Wahlbezirk 132/02 repeated on 6 July 2008) the
+Landeswahlausschuss determined the final result on 10 July 2008. Since 9
+December 2026 GERDA uses that result for Bremerhaven: 44,130 valid votes
+and 5.29 % for the BIW (2,336 votes), against 44,336 and 5.00 % (2,216)
+before. Stadt Bremen is unchanged.
+
 **Zero-vote recoding in harmonized files.** A party that received zero
 votes across *all* municipalities in a state-year is recoded from 0 to
 `NA`, so that “did not participate” is distinguishable from “ran and got

@@ -25,7 +25,8 @@
 # checks fail on the build before them; the eleventh (the five lists'
 # state-years in state_unharm) guards the Bayern lists. The checks of section 12
 # (Bremen's official counts 1947-1995, 2026-12-09) fail on 7d4c6d8, except the
-# 1946 guard.
+# 1946 guard; those of section 13 (Bremerhaven 2007 after the Wahlpruefung)
+# fail on ef792aa.
 suppressMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
 dir <- if (length(args)) args[[1]] else "data/state_elections/final"
@@ -204,9 +205,12 @@ check("MV 2011: 760 receivers (the source's Amt code, merged Gemeinden included)
 hb_land <- u[state == "04" & election_year %in% c(1999, 2003, 2007),
              .(valid = sum(valid_votes), voters = sum(number_voters),
                cdu = sum(cdu * valid_votes) / sum(valid_votes)), keyby = election_year]
-check("HB 1999/2003/2007: Land valid votes 291,091 / 291,766 / 276,022 as in the source",
-      identical(hb_land$valid, c(291091, 291766, 276022)) &&
-        identical(hb_land$voters, c(293794, 295391, 279855)))
+# 2007: the Landeswahlausschuss's final result of 10 July 2008 (Bremerhaven after
+# the Wahlpruefung, section 13); the source's Land row has the May 2007 count
+# (valid 276,022, voters 279,855).
+check("HB 1999/2003/2007: Land valid votes 291,091 / 291,766 as in the source, 2007 275,816 (final result)",
+      identical(hb_land$valid, c(291091, 291766, 275816)) &&
+        identical(hb_land$voters, c(293794, 295391, 279650)))
 check("HB 2003: CDU 29.76 % (Stadtteile no longer counted twice)",
       near(100 * hb_land[election_year == 2003, cdu], 29.76, 0.01))
 
@@ -441,6 +445,28 @@ check("HB 1946: Stadt Bremen only, electorate x printed turnout, no ballot count
 for (nm in names(harm))
   check(sprintf("%s: HB 1947-1995 counts = the office's, so party votes are share x official valid ballots", nm),
         hb_match(harm[[nm]]))
+# 13. Bremerhaven 2007 (2026-12-09): the final result after the Wahlpruefung
+#     St 1/07 (Landeswahlausschuss, 10 July 2008: Wahlbezirk 132/02 repeated,
+#     two recounted), not the May 2007 count of the source file. The figures
+#     below are typed from the press release, independently of the pin table.
+bhv07_fin <- c(spd = 15363, cdu = 11055, gruene = 5275, fdp = 3888, dvu = 2345,
+               deutschland = 333, die_konservativen = 309, biw = 2336,
+               die_weissen = 170, linke_pds = 3056)
+bhv07 <- u[state == "04" & election_year == 2007]
+check("HB 2007: Bremerhaven holds the final result after the Wahlpruefung (electorate 85,318, voters 44,835, valid 44,130, BIW 2,336 = 5.29 %); Stadt Bremen as in the source",
+      sum(bhv07_fin) == 44130 && nrow(bhv07) == 2L &&
+        bhv07[ags == "04012000", eligible_voters == 85318 && number_voters == 44835 &&
+                invalid_votes == 705 && valid_votes == 44130] &&
+        all(vapply(names(bhv07_fin), function(p)
+          near(bhv07[ags == "04012000", get(p)], bhv07_fin[[p]] / 44130, 1e-12), logical(1))) &&
+        bhv07[ags == "04011000", eligible_voters == 400785 && number_voters == 234815 &&
+                valid_votes == 231686])
+for (nm in names(harm)) {
+  h <- harm[[nm]][state == "04" & election_year == 2007 & ags == "04012000"]
+  check(sprintf("%s: HB 2007 Bremerhaven valid 44,130, BIW 2,336, DVU 2,345 (final result)", nm),
+        nrow(h) == 1L && h$valid_votes == 44130 && near(h$biw, 2336 / 44130, 1e-6) &&
+          near(h$dvu, 2345 / 44130, 1e-6))
+}
 
 if (length(failed)) {
   cat(length(failed), "check(s) failed.\n")

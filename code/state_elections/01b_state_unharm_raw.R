@@ -6437,6 +6437,15 @@ hb_xls_config <- list(
 ## Every list is read (D1..Dn, as printed in the header row, which is checked).
 ## Until October 2026 only SPD/CDU/GRÜNE/FDP/PDS-LINKE were, so DVU, NPD, REP and
 ## BIW sat in `other` and far_right was 0 in Bremen 1999-2007.
+## Bremerhaven 2007: the source holds the result of May 2007. The final result,
+## after the Wahlpruefung St 1/07 (two Wahlbezirke recounted, Wahlbezirk 132/02
+## repeated on 6 July 2008), was announced by the Landeswahlausschuss on
+## 10 July 2008 (press release in raw/Landtagswahlen/Bremen/LWL_2008-07-10/) and
+## is pinned in data/state_elections/metadata/bremen_result_corrections.csv,
+## keyed on the source's values, so a changed source file stops here.
+hb_result_corr <- read.csv("data/state_elections/metadata/bremen_result_corrections.csv",
+                           colClasses = c(ags = "character", field = "character"))
+hb_result_corr_used <- 0L
 
 for (yr in c("2007", "2003", "1999")) {
   cat("HB", yr, "...")
@@ -6483,6 +6492,18 @@ for (yr in c("2007", "2003", "1999")) {
 
   for (muni in hb_rows) {
     x <- hb_counts(muni$row)
+    corr <- hb_result_corr[hb_result_corr$ags == muni$ags &
+                             hb_result_corr$election_year == as.integer(yr), ]
+    if (nrow(corr)) {
+      stopifnot(all(corr$field %in% names(x)), !anyDuplicated(corr$field))
+      off <- corr$field[is.na(x[corr$field]) | x[corr$field] != corr$source_value]
+      if (length(off))
+        stop(sprintf("Bremen %s %s: source no longer prints the pinned value of %s",
+                     muni$ags, yr, paste(off, collapse = ", ")))
+      x[corr$field] <- corr$corrected_value
+      hb_result_corr_used <- hb_result_corr_used + nrow(corr)
+      cat(" [final result after the Wahlpruefung]")
+    }
     eligible <- x[["eligible"]]; voters <- x[["voters"]]
     invalid <- x[["invalid"]]; valid_v <- x[["valid"]]
 
@@ -6507,6 +6528,7 @@ for (yr in c("2007", "2003", "1999")) {
   }
   cat("\n")
 }
+stopifnot(hb_result_corr_used == nrow(hb_result_corr))
 
 ## ---- 2023 XLSX (city-level summary, German number format) ----
 cat("HB 2023 ...")
