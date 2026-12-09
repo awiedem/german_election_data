@@ -77,7 +77,9 @@ This folder contains scripts to check data quality and diagnose issues in the Ge
   pools by Landtagswahlkreis: no 1990/1994 Land pool in Magdeburg or Halle, 1990
   Wahlkreis 2's Stendal pool in its Osterburg part, no 2006 pool for Gemeinden
   that count their own postal votes (the per-Wahlkreis sums are section 21 (d)
-  of the Wahlkreis `99_audit.R`). Exits 1 on any failure;
+  of the Wahlkreis `99_audit.R`); (sections 10-12, December 2026) Bayern 1946--1990,
+  the far-right lists counted before 1990, the official NPD count of Stadt Bremen
+  1967 and the official Bremen counts of 1947--1995. Exits 1 on any failure;
   each check fails on the build it fixes.
 - **`build_state_metadata.R`** regenerates the actual election coverage,
   field completeness and explicit column schema under

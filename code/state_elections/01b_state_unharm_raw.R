@@ -6026,7 +6026,12 @@ hb_results <- list()
 ## We use hardcoded party column assignments derived from the drawing XML.
 ## Strategy: extract aggregate "Stadt Bremen" and "Bremerhaven" summary rows,
 ## which already contain city-level totals (EV absolute, turnout %, party %).
-## Note: valid_votes and invalid_votes are NA (only percentages available).
+## The files give no counts of voters or ballots. For 1947-1995 they come from
+## the Statistisches Landesamt Bremen's table by Wahlbereich (Statistische
+## Mitteilungen 123, Tabelle 4; raw/Landtagswahlen/Bremen/StaLA_Wahlbereiche_1947-2019/),
+## transcribed to data/state_elections/metadata/bremen_official_counts_1947_1995.csv.
+## 1946 (Stadt Bremen only, not in that table) keeps electorate x printed
+## turnout, with valid_votes and invalid_votes NA.
 
 hb_pre99_config <- list(
   "1946" = list(
@@ -6070,7 +6075,7 @@ hb_pre99_config <- list(
     main_pattern = "1971\\.xlsx$", bhv_pattern = NULL
   ),
   "1975" = list(
-    date = "1975-10-12",
+    date = "1975-09-28",   # Statistische Mitteilungen 123, Tabelle 4 (was 1975-10-12)
     party_names = c("spd", "cdu", "fdp", "dkp", "npd", "other"),
     main_pattern = "1975\\.xlsx$", bhv_pattern = NULL
   ),
@@ -6103,6 +6108,38 @@ hb_pre99_config <- list(
     bhv_pattern = "1995 BHV\\.xlsx$"
   )
 )
+
+hb_official <- read.csv("data/state_elections/metadata/bremen_official_counts_1947_1995.csv",
+                        colClasses = c(ags = "character", election_date = "character"))
+hb_official_used <- character(0)
+## Replace electorate x printed turnout by the official counts. The source's own
+## electorate and printed turnout must agree with the table (pinned exceptions:
+## source_eligible_voters, source_turnout), so a changed source file stops here.
+hb_apply_official <- function(res, src_ev, src_to) {
+  off <- hb_official[hb_official$ags == res$ags &
+                       hb_official$election_year == res$election_year, ]
+  if (nrow(off) == 0) return(res)
+  stopifnot(nrow(off) == 1,
+            off$number_voters == off$invalid_votes + off$valid_votes,
+            as.Date(off$election_date) == res$election_date)
+  ev_src <- if (is.na(off$source_eligible_voters)) off$eligible_voters else off$source_eligible_voters
+  if (!isTRUE(src_ev == ev_src))
+    stop(sprintf("Bremen %s %d: source electorate %s, expected %s",
+                 res$ags, res$election_year, src_ev, ev_src))
+  to_off <- 100 * off$number_voters / off$eligible_voters
+  to_ok <- if (is.na(off$source_turnout)) any(abs(src_to - round(to_off, 1:2)) < 1e-6) else
+    abs(src_to - off$source_turnout) < 1e-6
+  if (!isTRUE(to_ok))
+    stop(sprintf("Bremen %s %d: source turnout %s, official %.3f",
+                 res$ags, res$election_year, src_to, to_off))
+  res$eligible_voters <- off$eligible_voters
+  res$number_voters   <- off$number_voters
+  res$invalid_votes   <- off$invalid_votes
+  res$valid_votes     <- off$valid_votes
+  res$turnout         <- off$number_voters / off$eligible_voters
+  hb_official_used <<- c(hb_official_used, paste(res$ags, res$election_year))
+  res
+}
 
 for (yr in names(hb_pre99_config)) {
   cfg <- hb_pre99_config[[yr]]
@@ -6192,6 +6229,7 @@ for (yr in names(hb_pre99_config)) {
     result_hb$other <- max(1 - party_sum, 0)
   }
   result_hb$cdu_csu <- result_hb$cdu
+  result_hb <- hb_apply_official(result_hb, hb_ev, hb_to)
   cat(sprintf(" HB:EV=%.0f", hb_ev))
   hb_results[[paste0(yr, "_04011000")]] <- result_hb
 
@@ -6253,11 +6291,15 @@ for (yr in names(hb_pre99_config)) {
       result_bhv$other <- max(1 - party_sum, 0)
     }
     result_bhv$cdu_csu <- result_bhv$cdu
+    result_bhv <- hb_apply_official(result_bhv, bhv_ev, bhv_to)
     cat(sprintf(" BHV:EV=%.0f", bhv_ev))
     hb_results[[paste0(yr, "_04012000")]] <- result_bhv
   }
   cat("\n")
 }
+stopifnot(setequal(hb_official_used, paste(hb_official$ags, hb_official$election_year)),
+          !anyDuplicated(hb_official_used))
+cat(sprintf("HB 1947-1995: official counts for %d rows\n", length(hb_official_used)))
 
 ## ---- 2015 & 2019 CSV (5-vote Kumulieren) ----
 hb_csv_party_map <- list(

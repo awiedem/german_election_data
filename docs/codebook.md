@@ -84,7 +84,7 @@ contract:
 
 **Imputed denominators and rounding.** State harmonization fills missing
 `valid_votes` with positive voter counts, then positive eligible counts,
-then a unit weight. For example, Bremen 1991/1995 uses voter counts
+then a unit weight. For example, Bremen 1946 uses voter counts
 because the source provides party percentages without valid-vote totals.
 Multiplying these shares by `valid_votes` yields weighted proxy counts,
 not observed party votes. Harmonized counts are rounded to integers, so
@@ -946,6 +946,21 @@ Landesamt Bremen sent on 9 December 2026: 30,227 of 333,701 valid votes
 percentages, so `other` keeps a rounding residual of 0.04 %. On 8 and 9
 December 2026 the share was `NA`; before that, `state_unharm` gave
 6.0 %. Bremerhaven keeps its 7.9 %.
+
+**Bremen 1947–1995.** The source files give the electorate, the
+turnout as a printed percentage and party shares, but no counts of
+voters or ballots. Since 9 December 2026 `eligible_voters`,
+`number_voters`, `invalid_votes` and `valid_votes` of Stadt Bremen and
+Bremerhaven are those of the Statistisches Landesamt Bremen
+(Statistische Mitteilungen 123, Tabelle 4), and `turnout` is voters over
+electorate. Before, `number_voters` was the electorate times the printed
+turnout (Stadt Bremen 1967: 337,520 instead of 337,627) and the ballot
+counts were `NA`, so the harmonized files weighted by voters. Party
+shares are still the source’s percentages. The table gives Stadt
+Bremen’s electorate of 1955 as 350,773, the sum of its Stadtbezirke (the
+source’s total row prints 350,733), and dates the 1975 election 28
+September; GERDA had 12 October. Bremen 1946 (Stadt Bremen only) is not
+in the table and keeps electorate times printed turnout.
 
 **Zero-vote recoding in harmonized files.** A party that received zero
 votes across *all* municipalities in a state-year is recoded from 0 to

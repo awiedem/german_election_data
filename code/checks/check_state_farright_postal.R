@@ -21,8 +21,11 @@
 # section 3, which no longer name Bayern. Section 11 (Vincent's decisions of
 # 2026-12-08: the DG, the Bayerischer Rechtsblock, the Deutscher Block, the
 # Vaterlaendische Union and the WAV in far_right; the NPD share of Stadt Bremen
-# 1967 withheld): ten of its eleven checks fail on the build before them; the
-# eleventh (the five lists' state-years in state_unharm) guards the Bayern lists.
+# 1967, withheld until the official count of 2026-12-09): ten of its eleven
+# checks fail on the build before them; the eleventh (the five lists'
+# state-years in state_unharm) guards the Bayern lists. The checks of section 12
+# (Bremen's official counts 1947-1995, 2026-12-09) fail on 7d4c6d8, except the
+# 1946 guard.
 suppressMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
 dir <- if (length(args)) args[[1]] else "data/state_elections/final"
@@ -411,6 +414,33 @@ check("HB 1967: state_unharm gives Stadt Bremen the official NPD count (30,227 /
       nrow(hb_u) == 2L && isTRUE(near(hb_u[ags == "04011000", npd], 30227 / 333701, 1e-9)) &&
         isTRUE(hb_u[ags == "04011000", other] < 0.001) &&
         near(100 * hb_u[ags == "04012000", npd], 7.9, 0.001))
+# 12. Bremen 1947-1995 (2026-12-09): eligible voters, voters, invalid and valid
+#     ballots of Stadt Bremen and Bremerhaven are the Statistisches Landesamt
+#     Bremen's (Statistische Mitteilungen 123, Tabelle 4), not electorate x
+#     printed turnout; 1975 is dated 28 September. 1946 (not in that table)
+#     keeps electorate x printed turnout and no ballot counts.
+hb_off <- fread("data/state_elections/metadata/bremen_official_counts_1947_1995.csv",
+                colClasses = list(character = "ags"))
+hb_cnt <- c("eligible_voters", "number_voters", "invalid_votes", "valid_votes")
+hb_match <- function(d) {
+  m <- merge(d[state == "04" & election_year %in% 1947:1995,
+               c("ags", "election_year", "election_date", hb_cnt), with = FALSE],
+             hb_off, by = c("ags", "election_year"), suffixes = c("", "_off"))
+  nrow(m) == 26L &&
+    all(vapply(hb_cnt, function(v) all(m[[v]] == m[[paste0(v, "_off")]]), logical(1))) &&
+    all(as.Date(m$election_date) == as.Date(m$election_date_off))
+}
+check("HB 1947-1995: state_unharm holds the office's counts in all 26 rows, turnout = voters / electorate, 1975 dated 28 September",
+      nrow(hb_off) == 26L && hb_off[, all(number_voters == invalid_votes + valid_votes)] &&
+        hb_match(u) &&
+        u[state == "04" & election_year %in% 1947:1995, all(abs(turnout - number_voters / eligible_voters) < 1e-12)] &&
+        identical(as.character(u[state == "04" & election_year == 1975, unique(election_date)]), "1975-09-28"))
+check("HB 1946: Stadt Bremen only, electorate x printed turnout, no ballot counts",
+      nrow(u[state == "04" & election_year == 1946]) == 1L &&
+        u[state == "04" & election_year == 1946, is.na(valid_votes) && is.na(invalid_votes) && number_voters > 0])
+for (nm in names(harm))
+  check(sprintf("%s: HB 1947-1995 counts = the office's, so party votes are share x official valid ballots", nm),
+        hb_match(harm[[nm]]))
 
 if (length(failed)) {
   cat(length(failed), "check(s) failed.\n")

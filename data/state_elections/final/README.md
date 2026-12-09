@@ -128,7 +128,7 @@ Bremen 1967: The source gives the NPD 6.0 % in Stadt Bremen, the figure of the p
 
 ### Missing absolute vote counts (percentages only)
 
-- **Bremen 1946--1995**: Raw data only contains vote share percentages at Ortsteil level (column headers stored as graphical objects in Excel). `valid_votes` and `invalid_votes` are NA in `state_unharm`. For the included 1991/1995 elections, harmonized files use `number_voters` as a proxy for `valid_votes`. Multiplication by this proxy does not recover observed party counts. Integer rounding causes small changes to the source percentages.
+- **Bremen 1946--1995**: Raw data only contains vote share percentages at Ortsteil level (column headers stored as graphical objects in Excel), plus the electorate and the turnout as a printed percentage. For 1947--1995 the counts of eligible voters, voters, invalid and valid ballots come from the Statistisches Landesamt Bremen (Statistische Mitteilungen 123, Tabelle 4; `data/state_elections/metadata/bremen_official_counts_1947_1995.csv`), and the 1975 election is dated 28 September (12 October until 9 December 2026). Before, `number_voters` was electorate times printed turnout and the ballot counts were NA. Party shares remain the source's percentages, so party counts in the harmonized files (share times valid ballots) are close to, not equal to, the observed votes. Bremen 1946 (Stadt Bremen only) is not in that table: `valid_votes` and `invalid_votes` are NA there, and the harmonized files use `number_voters` as a proxy for `valid_votes`. Integer rounding causes small changes to the source percentages.
 - **Bremen 2011**: Per-party percentages hardcoded from Statistisches Landesamt Faltblatt PDF (wahlen-bremen.de was offline). Absolute Stimmen available from Amtsblatt for metadata (EV, voters, invalid, valid Gesamtstimmen).
 - **Rheinland-Pfalz 1979--2016**: Source file (`LW_RLP_1979_2021.xlsx`) has Landesstimmen party counts and Gesamtsumme, but no eligible_voters/number_voters/invalid_votes. `valid_votes` is available (Gesamtsumme LS). Turnout data only available for 2021 and 2026.
 
@@ -158,7 +158,7 @@ Bayern reports combined Erst+Zweitstimme ("Gesamtstimmen") because both ballots 
 
 ### Harmonization weight imputation
 
-Where `valid_votes` is NA, the harmonization scripts use positive `number_voters`, then positive `eligible_voters`, then a unit weight. The imputed value remains in the output's `valid_votes` column. For Bremen 1991/1995 this is a voter-based proxy; multiplying party shares by it yields proxy counts. Harmonized counts are rounded to integers, which can slightly change the original shares even without boundary changes. The completeness table counts all nonmissing stored values, including imputed weights; it does not measure source-observed counts.
+Where `valid_votes` is NA, the harmonization scripts use positive `number_voters`, then positive `eligible_voters`, then a unit weight. The imputed value remains in the output's `valid_votes` column. For Bremen 1946 this is a voter-based proxy; multiplying party shares by it yields proxy counts. Harmonized counts are rounded to integers, which can slightly change the original shares even without boundary changes. The completeness table counts all nonmissing stored values, including imputed weights; it does not measure source-observed counts.
 
 ### Fixed issues (Feb--Mar 2026)
 

@@ -16,7 +16,7 @@ add no columns to the election files and are not a new package dataset.
   after postal allocation; harmonized counts are rounded to integers. Missing
   `valid_votes` in harmonization is filled with positive voters, then positive
   electorate, then a unit weight. These proxies count as nonmissing here; in
-  particular, Bremen 1991/1995 totals are voter-based weights, not valid votes.
+  particular, Bremen 1946 totals are voter-based weights, not valid votes.
 - `source_limitations.csv`: a narrow, manually reviewed warning list. Join on
   `(dataset, state, election_year)` while reading `state` as character. The
   optional `flag_source_unreliable = 1` identifies the listed unresolved
@@ -30,6 +30,16 @@ add no columns to the election files and are not a new package dataset.
   the source). Donor rows carry NA counts and shares; receiver rows hold the pooled
   unit, electorate included. Written by `01b_state_unharm_raw.R` from the source file.
   The rows involved carry `flag_pooled = 1` in all four state files.
+- `bremen_official_counts_1947_1995.csv`: eligible voters, voters, invalid and valid
+  ballots of Stadt Bremen (04011000) and Bremerhaven (04012000) for the
+  Bürgerschaftswahlen 1947-1995, from the Statistisches Landesamt Bremen
+  (Statistische Mitteilungen 123, Tabelle 4; PDF and README in
+  `raw/Landtagswahlen/Bremen/StaLA_Wahlbereiche_1947-2019/`). The source files of
+  those years give only the electorate, the printed turnout and party shares;
+  `01b_state_unharm_raw.R` takes the counts from this table and stops unless the
+  source's electorate and printed turnout agree with it. `source_eligible_voters`
+  and `source_turnout` pin the three places where they do not (Stadt Bremen 1955
+  electorate, Stadt Bremen 1975 and Bremerhaven 1987 turnout).
 - `st_postal_pool_members.csv`: the 162 pooled postal districts of the Sachsen-Anhalt
   Landtagswahlen 2006 (101), 2011 (27) and 2016 (34), keyed by Kreis code, Wahlbezirk and
   label as printed, with the Gemeinden each serves (`member_ags`). The label names them
