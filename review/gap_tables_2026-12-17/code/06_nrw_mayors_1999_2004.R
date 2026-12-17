@@ -77,6 +77,9 @@ ob[office == "Landrat", ags := paste0(kr[core], "000")]; cs <- nm[substr(ags, 6,
 ob[office == "Oberbürgermeister", ags := cs$ags[match(cl(core), cl(cs$ags_name))]]
 stopifnot(!anyNA(ob$ags), !grepl("NA", ob$ags), !anyDuplicated(ob[, .(ags, round, election_date)]))
 ob[, unit := gsub("Viersee;", "Viersen", unit)]
+# the volume gives only the runoff date of the two by-elections with a runoff; first-round dates (both Sundays):
+# Köln 3 Sep 2000 (the Sunday before Jungle World 36/2000, which reports this round with the same 47.3%), Mülheim 23 Mar 2003 (German Wikipedia, Dagmar Mühlenfeld and Mülheim local elections)
+stopifnot(ob[is.na(election_date), .N] == 2); ob[is.na(election_date) & ags == "05315000", election_date := as.Date("2000-09-03")]; ob[is.na(election_date) & ags == "05117000", election_date := as.Date("2003-03-23")]; stopifnot(!anyNA(ob$election_date))
 ob[, decisive := round == "stichwahl" | .N == 1, by = .(ags, by_election, yr = fifelse(by_election, 0L, year(election_date)))]
 ob[, `:=`(winner_party = norm(winner_party), elected_party = norm(sub("\\s+Erneute Wahl.*", "", elected_party)))]
 stopifnot(!anyNA(ob$winner_party), !anyNA(ob$elected_party))

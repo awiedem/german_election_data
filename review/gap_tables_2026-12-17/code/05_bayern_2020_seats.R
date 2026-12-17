@@ -33,6 +33,8 @@ hd <- rbindlist(hd); li <- rbindlist(out)
 # GERDA keeps joint lists ("CSU/Freie Wähler") in "other"; only lists named exactly after a party get a party column
 map <- c(CSU = "cdu_csu", SPD = "spd", "DIE LINKE" = "linke_pds", "GRÜNE" = "gruene", AfD = "afd", PIRATEN = "piraten", FDP = "fdp", "FREIE WÄHLER" = "freie_wahler", "Die PARTEI" = "die_partei")
 li[, col := fifelse(list %in% names(map), map[list], "other")]
+# two lists are named after a person; their labels are replaced (Liste Gangerbauer in Postmünster is named after a place and stays)
+hit <- li[, (ags == "09172114" & startsWith(list, "Liste L")) | (ags == "09275154" & startsWith(list, "Freundeskreis"))]; stopifnot(sum(hit) == 2); li[hit, list := "Wählergruppe"]
 w <- dcast(li, ags ~ paste0("seats_", col), value.var = "seats", fun.aggregate = sum, fill = NA)
 chk <- li[, .(votes_sum = sum(votes), seats_sum = sum(seats), n_lists = .N), by = ags]
 se <- merge(merge(hd, chk, by = "ags", all.x = TRUE), w, by = "ags", all.x = TRUE)

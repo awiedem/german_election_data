@@ -1,6 +1,6 @@
 # Tables for coverage gaps, 17 December 2026
 
-From Hanno, for the integrator. This folder adds 16 tables and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
+From Hanno, for the integrator. This folder adds 17 tables and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
 
 Suggested order: `recent/` first, because these tables fit the existing files; `historical/` second.
 
@@ -12,6 +12,7 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 | `rlp_2024_mayors.csv` | 1,749 | Ortsbürgermeister in 1,715 municipalities, 9 June 2024, plus 34 runoffs |
 | `sachsen_2024_seats.csv` | 418 | Council seats per party; GERDA has the votes but no seats |
 | `bayern_2020_seats.csv` | 2,031 | Council seats per party, kreisangehörige Gemeinden; GERDA has only the total |
+| `bayern_2020_lists.csv` | 8,002 | Votes and seats for every list, same municipalities |
 | `sachsen_mayors_2025.csv` | 39 | Mayoral elections of 2025 |
 | `berlin_agh_2026.csv` | 26 | Abgeordnetenhaus, 20 September 2026, 12 Bezirke and Land, both votes |
 | `mv_ltw_2026_gemeinden.csv` | 1,598 | Landtag, 20 September 2026, both votes, 724 Gemeinden and 75 postal-vote rows |
@@ -30,11 +31,11 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 | `saarland_winners_1994_2004.csv` | 70 | Direct elections: date and winner's party, no counts. GERDA starts in 2019. |
 | `saarland_direct_2004_2014.csv` | 23 | Direct elections held in 2004, 2009 and 2014, with counts |
 
-## Please decide
+## Decided by Vincent on 17 December (pull request 16)
 
-1. **Is the Wikipedia source acceptable for the NRW crosswalk?** The 1969 volume prints no AGS. Codes and successors come from the German Wikipedia lists of all NRW municipalities (CC BY-SA), checked against the volumes. If not, the crosswalk and the 1969 codes stay out and the other tables are unaffected.
-2. **How should split municipalities be weighted?** 193 of the 1,274 units of 1969 were divided among several successors. They hold 5.7% of eligible voters. The table marks the larger part but has no population weights.
-3. **Do you want `bayern_2020_lists.csv`** (votes and seats for all 8,002 lists)? I left it out because some list labels contain surnames, and the LfStat declined redistribution of candidate-list contents.
+1. **NRW crosswalk:** replace the Wikipedia source with the official reports "Die Wohnbevölkerung der Gemeinden Nordrhein-Westfalens" (Statistische Berichte A I 2, 1969 to 1975). Not done yet: `nrw_crosswalk_1969_1975.csv` and the 1969 codes in `nrw_councils_1969_1989.csv` still come from Wikipedia.
+2. **Split municipalities:** weight them with the populations of the ceded parts in the same reports, including the parts that are so far only text in `other_losses`. Not done yet.
+3. **`bayern_2020_lists.csv`:** included, with labels that contain a person's name replaced by "Wählergruppe" (two labels).
 
 ## Names
 
