@@ -22,7 +22,7 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 | Table | Rows | What it adds |
 |---|---|---|
 | `nrw_councils_1969_1989.csv` | 3,035 | City, municipal and Kreis councils in 1969, 1975, 1979, 1984, 1989: votes and seats. GERDA starts in 1994. |
-| `nrw_crosswalk_1969_1975.csv` | 1,503 | The 1,274 municipalities and cities of 1969 linked to their successors of 1975 and 1979 |
+| `nrw_crosswalk_1969_1975.csv` | 1,601 | The 1,274 municipalities and cities of 1969 linked to their successors of 1975 and 1979, with population weights |
 | `nrw_mayors_1999_2004.csv` | 746 | Bürgermeister in kreisangehörige Gemeinden: party and share of the person elected, no vote counts. GERDA starts in 2009. |
 | `nrw_ob_landrat_1999_2004.csv` | 153 | Oberbürgermeister and Landrat with counts, one row per round |
 | `bw_councils_1975_1984.csv` | 3,311 | Gemeinderat BW 1975, 1980, 1984: votes and seats. GERDA starts in 1989. |
@@ -33,8 +33,8 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 
 ## Decided by Vincent on 17 December (pull request 16)
 
-1. **NRW crosswalk:** replace the Wikipedia source with the official reports "Die Wohnbevölkerung der Gemeinden Nordrhein-Westfalens" (Statistische Berichte A I 2, 1969 to 1975). Not done yet: `nrw_crosswalk_1969_1975.csv` and the 1969 codes in `nrw_councils_1969_1989.csv` still come from Wikipedia.
-2. **Split municipalities:** weight them with the populations of the ceded parts in the same reports, including the parts that are so far only text in `other_losses`. Not done yet.
+1. **NRW crosswalk:** now built from the official reports "Die Wohnbevölkerung der Gemeinden Nordrhein-Westfalens" (Statistische Berichte A I 2, 1969 to 1975). Nothing in it comes from Wikipedia any more. 26 of the 1969 codes in `nrw_councils_1969_1989.csv` changed as well.
+2. **Split municipalities:** the new column `weight` is the share of the 1969 unit's population that ended up in each municipality of 1975. It includes the ceded parts that were only text in `other_losses` (Kempen to Krefeld: 11,781 of 41,191 inhabitants, weight 0.286). The columns `part` and `other_losses` are gone. To harmonize counts, multiply by `weight` and sum by `ags_1975`.
 3. **`bayern_2020_lists.csv`:** included, with labels that contain a person's name replaced by "Wählergruppe" (two labels).
 
 ## Names
