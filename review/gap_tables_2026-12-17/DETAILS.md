@@ -1,0 +1,68 @@
+# Checks, known problems and sources
+
+## Checks
+
+| Table | Result |
+|---|---|
+| RLP councils | Votes and seats sum to the totals in all rows. The source's 2019 comparison figures equal GERDA in 690 of 691 (Lampaden differs). |
+| RLP mayors | Candidate votes equal valid votes in all 439 contested rounds; valid + invalid = voters in all rows |
+| Sachsen | Seats sum to totals in all rows, 6,768 in the Land. All 2,176 mayoral rows that GERDA already has agree on votes. |
+| Bayern | Seats and votes sum to totals; eligible voters, valid votes and seat totals equal GERDA in all rows |
+| Berlin, MV | Parties sum to valid votes in all rows; MV equals the published Land totals |
+| BW councils | Votes and seats sum to totals in all rows. Sums by Kreis equal the printed totals in all 2,253 columns. |
+| SH, both tables | Sums by Kreis equal all 906 printed totals |
+| NRW councils | Votes and seats sum to totals in all rows. 1979, 1984 and 1989 equal every printed total. 1969: 197 of 205 Amt and Kreis sums agree; the other 8 are contradictions inside the volume. The 1975 volume prints no totals, so only the row checks apply. |
+| NRW crosswalk | All 1,274 units linked, no code used twice; every unit of 1975 has a predecessor; the 1979 codes equal the 396 units of 1979 |
+| NRW direct elections | Totals by party equal the published ones |
+| Saarland | 70 elections, as the source states; votes and voters add up in all rows of the table with counts |
+
+The BW and SH volumes were read by Claude Haiku 5.5 and Sonnet 5.5, the NRW council volumes by Apple's text recognition. Corrected values are in `evidence/`. Two errors in the same Kreis and column that cancel out would not be found. The nine BW Stadtkreise passed only the row checks.
+
+## Before merging
+
+- AGS are those of the election year. Nothing is harmonized.
+- **BW:** party votes are individual votes; a voter has as many as there are seats. `valid_ballots` is the number of ballots. Under Mehrheitswahl only `votes_majority` and `seats_majority` are filled. 1975 lacks 29 municipalities of the 1990 list, among them Pforzheim, which are not in that volume.
+- **SH:** inside a Kreis the volumes print council seats but no council votes. The votes next to them are from the Kreiswahl, so they are in a separate table. `no_council` marks 76 places with a Gemeindeversammlung.
+- **NRW councils:** `unit_level` separates cities, Kreise and municipalities. Kreis and municipal rows are two elections; do not add them.
+- **NRW 1969:** the volume reports the boundaries of 1 January 1970. Where `valid_votes` exceed `number_voters` (694 small municipalities) voters had several votes. Invalid votes are not printed. Three Kreise (Düsseldorf-Mettmann, Rees, Iserlohn) have no `ags`, because their municipalities have two code prefixes.
+- **NRW printed values that look wrong** are kept and marked in `flag_check`: Wipperfürth 1979, Schmallenberg 1975, Bad Lippspringe 1975, Bedburg-Hau 1979, Fölsen 1969.
+- **NRW crosswalk:** `part` says whether the successor received all, the larger part or a smaller part. Haffen-Mehr has no main successor, because the source does not say which part was larger. The code of Holzen (05832419) is inferred, because the source has a typing error. Hampenhausen, Heiligenborn and Horst existed in 1970 but have no row in the volume. The 1975 electorate is a median of 1.12 times that of 1969; 25 units lie outside 0.93–1.35, most of them Cologne and Bonn suburbs or places with documented boundary changes. They were not traced one by one.
+- **NRW mayors:** `elected_share_hauptwahl` is the first-round share of the person elected in the end, who did not always lead the first round. Only the decisive round (`round`, `winner_voteshare`) fits GERDA's layout. 1999 elections later repeated (Mülheim, Köln, Kreis Herford, Ennepe-Ruhr-Kreis) are kept, with the by-election as a separate row.
+- **RLP mayors:** `winner_party` is empty in 52 rows: 23 single candidates below 50%, one tie, two files without a candidate list, and 26 rows where the source only says "Ja". For single candidates `winner_votes` are the yes votes. 10 runoff results are missing in the source and 16 rows are preliminary (both flagged).
+- **RLP councils:** `valid_votes` are ballots, as in GERDA's 2019 rows; `personal_votes` are the individual votes.
+- **MV and Berlin** hold counts. MV postal votes are separate rows and still have to be allocated to Gemeinden.
+- **Saarland:** 2009 and 2014 are preliminary results.
+
+## Possible errors in GERDA
+
+- Saarpfalz-Kreis, Landrat, 25 May 2014 is labelled `stichwahl`; the bulletin shows a first-round win with 50.4%.
+- Bayern 2020 voters: Amorbach 1,865 in GERDA and 1,869 in the report; Oberschwarzach 916 and 917.
+
+## Sources
+
+The raw files (several hundred MB) are with Hanno. The scripts expect them in the working folder, so they document the steps and do not run from this folder alone.
+
+- RLP 2024: results app of the Landeswahlleiter, https://rlp-kw24.wahlen.23degrees.eu/
+- Sachsen: https://wahlen.sachsen.de/download/Gemeinderat/statistik-sachsen_GR24_Sitze_SN_LK_KS_GE.xlsx and https://wahlen.sachsen.de/download/Buergermeister/statistik-sachsen_buergermeisteratlas_2001-2025.xlsx
+- Bayern 2020: Statistischer Bericht B7361C, https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/BYHeft_derivate_00006481/B7361C%20202051.pdf
+- Berlin 2026: https://www.statistik-berlin-brandenburg.de/abgeordnetenhauswahlen-bvv-berlin
+- MV 2026: https://www.laiv-mv.de/static/LAIV/Wahlen/2-Landtagswahlen/2026/Ergebnisse/
+- Saarland: Monatsheft 5/2004 and Einzelschriften 113, 118 and 126, Statistische Bibliothek (statistischebibliothek.de)
+- NRW mayors, OB and Landrat: final reports on the Kommunalwahlen 1999 (B839) and 2004 (Heft 3), Statistische Bibliothek
+- NRW councils: Kommunalwahlen 1969, 1975, 1979, 1984 and 1989, "Ergebnisse nach Gemeinden" (Heft 4), Statistische Bibliothek
+- NRW crosswalk: German Wikipedia, "Liste aller Gemeinden Nordrhein-Westfalens" A–E, F–K, L–R, S–Z (revisions 270979728, 270979729, 262526710, 266780316), CC BY-SA 4.0
+- BW councils 1975, 1980, 1984 and SH local elections 1974, 1978, 1982: volumes of the statistical offices, Statistische Bibliothek
+
+The download links of the scanned BW, SH and NRW council volumes were not recorded. SHA-256 of the files used (the NRW volumes of 1969, 1979, 1984 and 1989 are not listed):
+
+| File | SHA-256 |
+|---|---|
+| `C17_bw_gr_1975.pdf` | `7d6980587b49576defffc22a39e2fb3724ab739e0e4149f1791a423e3e15d221` |
+| `C17_bw_gr_1980_B.pdf` | `02fc74db75bb3d46dc05f5dc61375a6a6d05a3ec51b1778f1f21229fdcd2e05d` |
+| `BW_1980_Heft5A_Gemeinderaete_StuttgartKarlsruhe.pdf` | `b4bd02b11d352f0279d6f6d36f20b31992d6c245cee76dcba06742f155c27d59` |
+| `C17_bw_gr_1984_A.pdf` | `cf36f2d5c0c7d095360cb599609a42faa602b284b7c1ca8d20dc5c3918f20765` |
+| `C17_bw_gr_1984_B.pdf` | `f0d5e74a1700440865f1a7ae49fd89d6ef9f108dcd263969fed5b97ed10c1b43` |
+| `C19_sh_kw_1974.pdf` | `2671a9d9fe80f3ea53e58f144bd8be8e4c5ce34e44870b5c909e322ea2e1da95` |
+| `C19_sh_kw_1978.pdf` | `0212e0a6f1c173cd1a9fe17410bd27c8dd1f8ca3b3c84b2f453a6079d7faf5a7` |
+| `C19_sh_kw_1982.pdf` | `7567036eb22b75cebc4a6cc601170a227074984cbe2ff3dd1e6e24b318aeead7` |
+| `C18_nw_kw_1975.pdf` | `e30fad4cbd39b9188db4c923b771ff18003cbe50c0a5262515424e0eef161461` |
