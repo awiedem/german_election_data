@@ -1,6 +1,6 @@
 # Tables for coverage gaps, 17 December 2026
 
-From Hanno, for the integrator. This folder adds 17 tables and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
+From Hanno, for the integrator. This folder adds 20 tables (17 on 17 December, 3 on 18 December) and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
 
 Suggested order: `recent/` first, because these tables fit the existing files; `historical/` second.
 
@@ -28,6 +28,9 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 | `bw_councils_1975_1984.csv` | 3,311 | Gemeinderat BW 1975, 1980, 1984: votes and seats. GERDA starts in 1989. |
 | `sh_councils_1974_1982.csv` | 3,434 | Councils SH 1974, 1978, 1982: seats. Votes only for the four kreisfreie Städte. |
 | `sh_kreiswahl_1974_1982.csv` | 3,422 | Votes per municipality in the Kreiswahl of the same days |
+| `sh_councils_1986_1990.csv` | 2,256 | Councils SH 1986 and 1990, same layout as 1974–1982; 1990 adds women's seats. Added 18 December. |
+| `sh_kreiswahl_1986_1990.csv` | 2,248 | Kreiswahl votes per municipality, 1986 and 1990. Added 18 December. |
+| `bw_kreistag_1984.csv` | 360 | Kreistag BW 1984 by Wahlkreis, Landkreis, Region, Regierungsbezirk and Land: votes, seats and Ausgleichssitze per party. Added 18 December. |
 | `saarland_winners_1994_2004.csv` | 70 | Direct elections: date and winner's party, no counts. GERDA starts in 2019. |
 | `saarland_direct_2004_2014.csv` | 23 | Direct elections held in 2004, 2009 and 2014, with counts |
 

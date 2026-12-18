@@ -11,18 +11,21 @@
 | Berlin, MV | Parties sum to valid votes in all rows; MV equals the published Land totals |
 | BW councils | Votes and seats sum to totals in all rows. Sums by Kreis equal the printed totals in all 2,253 columns. |
 | SH, both tables | Sums by Kreis equal all 906 printed totals |
+| SH 1986/1990, both tables | Seats sum to totals in all rows; votes, voters and eligible voters add up in all rows; sums by Kreis equal 494 of 495 printed totals. The other is Kiel CDU 1986: the Kreis page prints 40368, table 3 prints 40388, and only 40388 adds up to Kiel's valid votes. 4 rows of 1990 print more women's seats than seats for a party; kept as printed, marked in `flag_check`. |
+| BW Kreistag 1984 | Party votes and seats sum to totals in all rows; Wahlkreis sums equal the printed Landkreis totals in every column; the Land row equals the printed page (23,642,972 votes, 2,298 seats, 280 Ausgleichssitze). |
 | NRW councils | Votes and seats sum to totals in all rows. 1979, 1984 and 1989 equal every printed total. 1969: 197 of 205 Amt and Kreis sums agree; the other 8 are contradictions inside the volume. The 1975 volume prints no totals, so only the row checks apply. |
 | NRW crosswalk | Weights sum to 1 for all 1,274 units. All 1,274 codes come from the official lists of 1971 (one, Rheda-Wiedenbrück, after correcting a misprint). Every block of the changes of 1972, 1973 and 1975 adds up to its printed population total. All 984 municipalities of 31 December 1974 and all 393 of 1975 are reached; the 1979 codes equal the 396 units of 1979. |
 | NRW direct elections | Totals by party equal the published ones |
 | Saarland | 70 elections, as the source states; votes and voters add up in all rows of the table with counts |
 
-The BW and SH volumes were read by Claude Haiku 5.5 and Sonnet 5.5, the NRW council volumes by Apple's text recognition. Corrected values are in `evidence/`. Two errors in the same Kreis and column that cancel out would not be found. The nine BW Stadtkreise passed only the row checks.
+The BW and SH volumes of 1974–1984 were read by Claude Haiku 5.5 and Sonnet 5.5; the SH volumes of 1986 and 1990 and the BW Kreistag pages of 1984 by Apple's text recognition on this Mac (`code/24`–`31`), with hand-read cells in `evidence/sh_1986_1990_corrections.csv` and `evidence/bw_kreistag_1984_corrections.csv`; the NRW council volumes by Apple's text recognition. Corrected values are in `evidence/`. Two errors in the same Kreis and column that cancel out would not be found. The nine BW Stadtkreise passed only the row checks.
 
 ## Before merging
 
 - AGS are those of the election year. Nothing is harmonized.
 - **BW:** party votes are individual votes; a voter has as many as there are seats. `valid_ballots` is the number of ballots. Under Mehrheitswahl only `votes_majority` and `seats_majority` are filled. 1975 lacks 29 municipalities of the 1990 list, among them Pforzheim, which are not in that volume.
 - **SH:** inside a Kreis the volumes print council seats but no council votes. The votes next to them are from the Kreiswahl, so they are in a separate table. `no_council` marks 76 places with a Gemeindeversammlung.
+- **BW Kreistag 1984:** Wahlkreis rows print no population, eligible voters, voters or invalid ballots, so these are blank. `equiv_*` are the "gleichwertige Stimmen" printed for Landkreise and higher. `seat_ags` links a Wahlkreis to the town it is named after (265 of 308); Wahlkreise named after a landscape or several towns have none. Wahlkreis names read by eye are in `evidence/bw_kreistag_1984_names.csv`.
 - **NRW councils:** `unit_level` separates cities, Kreise and municipalities. Kreis and municipal rows are two elections; do not add them.
 - **NRW 1969:** the volume reports the boundaries of 1 January 1970. Where `valid_votes` exceed `number_voters` (694 small municipalities) voters had several votes. Invalid votes are not printed. Three Kreise (Düsseldorf-Mettmann, Rees, Iserlohn) have no `ags`, because their municipalities have two code prefixes.
 - **NRW printed values that look wrong** are kept and marked in `flag_check`: Wipperfürth 1979, Schmallenberg 1975, Bad Lippspringe 1975, Bedburg-Hau 1979, Fölsen 1969.
