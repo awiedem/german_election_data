@@ -1,6 +1,6 @@
 # Tables for coverage gaps, 17 December 2026
 
-From Hanno, for the integrator. This folder adds 20 tables (17 on 17 December, 3 on 18 December) and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
+From Hanno, for the integrator. This folder adds 21 tables (17 on 17 December, 4 on 18 December) and the scripts that built them. It changes no file in `data/` or `code/`. None of the rows is in `main` yet (checked against `municipal_unharm` and `mayoral_unharm` on 17 December), except that the two seat tables belong to election rows GERDA already has.
 
 Suggested order: `recent/` first, because these tables fit the existing files; `historical/` second.
 
@@ -16,6 +16,7 @@ Suggested order: `recent/` first, because these tables fit the existing files; `
 | `sachsen_mayors_2025.csv` | 39 | Mayoral elections of 2025 |
 | `berlin_agh_2026.csv` | 26 | Abgeordnetenhaus, 20 September 2026, 12 Bezirke and Land, both votes |
 | `mv_ltw_2026_gemeinden.csv` | 1,598 | Landtag, 20 September 2026, both votes, 724 Gemeinden and 75 postal-vote rows |
+| `bw_mayors_staatsanzeiger_2011_2026.csv` | 1,884 | Bürgermeister and Oberbürgermeister BW, 1,872 elections in 1,077 municipalities, one row per round: party and share of every candidate, turnout, eligible voters. Shares only. About 390 elections of 2011–2016 and 180 of 2026 are not in GERDA, and GERDA's BW rows have no party. Added 18 December. |
 
 ## historical/
 
