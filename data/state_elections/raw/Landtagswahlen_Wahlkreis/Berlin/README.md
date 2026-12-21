@@ -19,6 +19,7 @@ Downloaded: 2026-06-27.
 
 | File | Year | Format | Geo unit | Source URL |
 |------|------|--------|----------|------------|
+| `BE_2026_Abgeordnetenhauswahl_Wahlbezirk.xlsx` (downloaded 2026-12-17; **not in the repository**, see note) | 2026 (20 Sep 2026, final result) | XLSX | Wahlbezirk (→ Wahlkreis); sheets AGH_W1/AGH_W2 + Kandidaturen | https://download.statistik-berlin-brandenburg.de/933b7f91f10a6353/2fe6acfee545/DL_BE_AGHBVV2026.xlsx |
 | `BE_2023_Abgeordnetenhauswahl_Wahlbezirk.xlsx` | 2023 (Wiederholungswahl, 12 Feb 2023) | XLSX | Wahlbezirk (→ Wahlkreis); sheets AGH_W1/AGH_W2 + Kandidaturen | https://download.statistik-berlin-brandenburg.de/c6fffa8361dd1404/a8cc1bc593d9/DL_BE_AGHBVV2023.xlsx |
 | `BE_2023_Abgeordnetenhauswahl_Ergebnisbericht.xlsx` | 2023 | XLSX | Statistischer Bericht (incl. Wahlkreis tables) | https://download.statistik-berlin-brandenburg.de/8350493567505a9d/e69917ec7c49/SB_B07-02-03_2023j05_BE.xlsx |
 | `BE_2023_Abgeordnetenhauswahl_Ergebnisbericht.pdf` | 2023 | PDF | Statistischer Bericht (Wahlkreis tables) | https://download.statistik-berlin-brandenburg.de/538210b8454f4642/99e340a74910/SB_B07-02-03_2023j05_BE.pdf |
@@ -34,7 +35,8 @@ Downloaded: 2026-06-27.
 | `BE_1990-2023_Abgeordnetenhauswahl_lange_Reihe.xlsx` | 1990–2023 | XLSX | Time series (Berlin total + Bezirk; **not** Wahlkreis) | https://download.statistik-berlin-brandenburg.de/c427aa9c4178f92d/8466ce447431/abgeordnetenhauswahlen-lange-reihe-2023-berlin.xlsx |
 
 Notes:
-- The `BE_*_Wahlbezirk.xlsx` files (2016, 2023) are the cleanest machine-readable constituency-level sources; Wahlbezirke map deterministically into Wahlkreise.
+- The 2026 workbook names the independent direct candidates (earlier editions label them `EB`), so it is gitignored for now, with its two copies `data/state_elections/raw/Landtagswahlen/Berlin/Berlin_2026_AGH_BVV.xlsx` and `data/municipal_elections/raw/berlin/berlin_2026.xlsx` (same file). Download it from the link above (SHA-256 starts `9f1ee12ff445b328`) to rebuild Berlin 2026.
+- The `BE_*_Wahlbezirk.xlsx` files (2016, 2023, 2026) are the cleanest machine-readable constituency-level sources; Wahlbezirke map deterministically into Wahlkreise.
 - The `lange_Reihe` XLSX is a Berlin-wide / Bezirk time series included for convenience; it does **not** break down by Wahlkreis.
 - 1990 (`...bt_1990_bea.pdf`) carries a legacy "bt" filename because the 1990 Abgeordnetenhaus election was held the same day as the Bundestagswahl; the berlin.de archive labels it as the Abgeordnetenhaus 1990 Landeswahlleiter report. It is a scanned image PDF requiring OCR.
 
@@ -44,7 +46,6 @@ Notes:
 |------|--------|------------------|
 | 2021 (machine-readable) | Official daten.berlin.de dataset still lists CSVs at `https://www.statistik-berlin-brandenburg.de/opendata/Berlin_AH21_W1.csv` / `_W2.csv`, but the entire `/opendata/` static directory was retired and now returns a soft-404 HTML landing page (HTTP 200, 69,384-byte HTML) for every path. Not recoverable from the Wayback Machine either (only one capture, itself the soft-404). The **2021 Ergebnisbericht PDF** (downloaded above) is the usable raw constituency source; 2021's Wahlkreise are identical to the 2023 Wiederholungswahl. | daten.berlin.de dataset page: https://daten.berlin.de/datensaetze/wahlen-in-berlin-2021-abgeordnetenhaus-und-bezirksverordnetenversammlungen-endgultiges-ergebnis (links dead). Request current hashed-server file from wahlstatistik@statistik-bbb.de. |
 | 1985, 1981, 1979, 1975, 1971, 1967, 1963, 1958, 1954, 1950 (West Berlin) | Published in the "Berliner Statistik / Wahlen in Berlin" Statistische-Berichte series (per-Wahlkreis tables) but no direct, machine-discoverable download URL was found. Only the 1989 issue is openly hosted as a PDF on statistischebibliothek.de (it includes a 1989-vs-1985 comparison). Other years require catalog navigation / OCR of scanned Hefte. | statistischebibliothek.de (search "Wahlen in Berlin" / "Berliner Statistik B VII"); Amt für Statistik Berlin-Brandenburg historical archive; secondary tabulation: https://www.wahlen-in-deutschland.de/blBerlin.htm |
-| 2026 | Election scheduled for 20 Sep 2026 — not yet held; only Strukturdaten and umgerechnete (recomputed) prior results published. | https://www.statistik-berlin-brandenburg.de/abgeordnetenhauswahlen-bvv-berlin/ |
 
 Server reorganisation caveat: the Amt für Statistik now serves downloads from `download.statistik-berlin-brandenburg.de` via opaque hashed paths (e.g. `/c6fffa8361dd1404/.../DL_BE_AGHBVV2023.xlsx`). These hashes can change when the office re-publishes; the human landing page <https://www.statistik-berlin-brandenburg.de/abgeordnetenhauswahlen-bvv-berlin/> is the durable entry point.
 

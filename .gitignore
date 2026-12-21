@@ -132,6 +132,8 @@ data/mayoral_elections/raw/hessen/he_hist_restricted_names.csv
 # de_housing age-limit audit. Parsed by 00_by_verzeichnis_*.py and
 # 00_by_bewerber_parse.py; README + manifests stay tracked.
 data/mayoral_elections/raw/bayern/lfstat_verzeichnisse/*.pdf
+# 26 MB, and three list labels are the name of a private person; README there
+data/municipal_elections/raw/bayern/b7361c_2020/*.pdf
 data/mayoral_elections/raw/bayern/lfstat_verzeichnisse/_text_layer/
 data/mayoral_elections/raw/bayern/lfstat_verzeichnisse/_ocr_cache/
 data/mayoral_elections/raw/bayern/by_verzeichnis_*_restricted.csv
@@ -243,3 +245,10 @@ data/mayoral_elections/raw/brandenburg/bb_lwl_archive_supersedes.csv
 # Brandenburg_2024_Sitze.csv. The pages were tracked until then: untrack them
 # with `git rm --cached` in the commit that adds this block.
 data/county_elections/raw/Kreistagswahlen/Brandenburg/2024_html/
+# Berlin 2026 result workbook (three identical copies, SHA-256 9f1ee12ff445b328...):
+# it names the independent direct candidates, earlier editions do not. Kept out
+# of git until decided; download link in
+# data/state_elections/raw/Landtagswahlen_Wahlkreis/Berlin/README.md
+data/municipal_elections/raw/berlin/berlin_2026.xlsx
+data/state_elections/raw/Landtagswahlen/Berlin/Berlin_2026_AGH_BVV.xlsx
+data/state_elections/raw/Landtagswahlen_Wahlkreis/Berlin/BE_2026_Abgeordnetenhauswahl_Wahlbezirk.xlsx

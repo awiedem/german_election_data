@@ -2782,7 +2782,7 @@ cat("Brandenburg total:", nrow(all_states[["bb"]]), "rows\n\n")
 
 
 ###############################################################################
-####        Mecklenburg-Vorpommern (state code 13, 1990-2021)              ####
+####        Mecklenburg-Vorpommern (state code 13, 1990-2026)              ####
 ###############################################################################
 
 cat("=== Mecklenburg-Vorpommern ===\n")
@@ -3878,6 +3878,74 @@ for (yr in names(mv_dates)) {
 
   mv_results[[yr]] <- result
 }
+
+## ── MV 2026: CSV files of the Landeswahlleiter ────────────────────────────
+## Final result of 20 September 2026 (files of 29.09.2026), downloaded
+## 2026-12-17 from laiv-mv.de/Wahlen/Landtagswahlen/2026/Ergebnisse/. Four rows
+## per unit (Erst-/Zweitstimme x counts/percent); "x" = no Landesliste. The
+## 2026 file names the Amt of every Gemeinde, so the postal rows ("Briefwahl
+## <Amt>", code 13KKK7NN, electorate 0) need no name matching. Amt Wittenburg
+## has no postal row: Wittenburg and its neighbour count their own.
+cat("  MV 2026 (Landeswahlleiter CSV) ...")
+mv26_read <- function(file) {
+  lines <- iconv(readLines(file, warn = FALSE), "latin1", "UTF-8")
+  lines <- lines[grep("^Berechnungsdatum", lines):length(lines)]
+  x <- as.data.frame(data.table::fread(text = lines, sep = ";", header = TRUE,
+                                       colClasses = "character", quote = ""))
+  x <- x[x$Ausgabe == "A" & x[["Erst-/Zweitstimme"]] == "2", ]
+  party <- names(x)[(match("G\u00fcltige Stimmen", names(x)) + 1):ncol(x)]
+  party <- party[!vapply(party, function(p) all(x[[p]] == "x"), logical(1))]
+  num <- c("Wahlberechtigte", "W\u00e4hler", "Ung\u00fcltige Stimmen",
+           "G\u00fcltige Stimmen", party)
+  stopifnot(all(grepl("^[0-9]+$", unlist(x[num]))))
+  x[num] <- lapply(x[num], as.numeric)
+  names(x)[match(num[1:4], names(x))] <-
+    c("eligible_voters", "number_voters", "invalid_votes", "valid_votes")
+  list(data = x, party = party)
+}
+mv26 <- mv26_read(file.path(
+  mv_raw_path, "Mecklenburg-Vorpommern_2026_Landtagswahl_l_gemeinden.csv"))
+mv26_cnt <- c("number_voters", "invalid_votes", "valid_votes", mv26$party)
+mv26_gem <- mv26$data
+mv26_gem$ags <- mv26_gem$Gemeinde
+mv26_pool <- mv26_gem[grepl("^Briefwahl ", mv26_gem$Gemeindename), ]
+mv26_gem <- mv26_gem[!grepl("^Briefwahl ", mv26_gem$Gemeindename), ]
+mv26_pool$pool_code <- mv26_pool$Amt
+stopifnot(nrow(mv26_gem) == 724, nrow(mv26_pool) == 75,
+          all(grepl("^13[0-9]{6}$", mv26_gem$ags)), !anyDuplicated(mv26_gem$ags),
+          !anyDuplicated(mv26_pool$Amt), all(mv26_pool$eligible_voters == 0),
+          all(substr(mv26_pool$ags, 6, 6) == "7"), all(mv26_gem$eligible_voters > 0))
+mv26_members <- lapply(setNames(nm = mv26_pool$Amt), function(a)
+  mv26_gem$ags[mv26_gem$Amt == a])
+mv26_gem <- as.data.frame(mv_allocate_postal(mv26_gem, mv26_pool, mv26_members,
+                                             mv26_cnt, "2026"))
+## The Gemeinden must add up to the Land row of the Wahlkreis file, per party
+mv26_land <- mv26_read(file.path(
+  raw_path, "..", "Landtagswahlen_Wahlkreis", "Mecklenburg-Vorpommern",
+  "MV_2026_Landtagswahl_l_wahlkreise.csv"))
+stopifnot(identical(mv26_land$party, mv26$party))
+mv26_land <- mv26_land$data[mv26_land$data[["Wahlkreisname/Land"]] ==
+                              "Mecklenburg-Vorpommern", ]
+stopifnot(
+  nrow(mv26_land) == 1,
+  all(vapply(c("eligible_voters", mv26_cnt), function(v)
+    sum(mv26_gem[[v]]) == mv26_land[[v]], logical(1))),
+  all(mv26_gem$number_voters == mv26_gem$valid_votes + mv26_gem$invalid_votes),
+  all(rowSums(mv26_gem[mv26$party]) == mv26_gem$valid_votes))
+mv26_res <- tibble(
+  ags = mv26_gem$ags, election_year = 2026L, state = "13",
+  election_date = as.Date("2026-09-20"),
+  eligible_voters = mv26_gem$eligible_voters,
+  number_voters = mv26_gem$number_voters,
+  valid_votes = mv26_gem$valid_votes, invalid_votes = mv26_gem$invalid_votes,
+  turnout = mv26_gem$number_voters / mv26_gem$eligible_voters)
+mv26_std <- vapply(mv26$party, normalise_party, character(1))
+stopifnot(!anyDuplicated(mv26_std))
+for (p in mv26$party) mv26_res[[mv26_std[[p]]]] <- mv26_gem[[p]] / mv26_gem$valid_votes
+mv26_res$other <- 0
+mv26_res$cdu_csu <- mv26_res$cdu
+mv_results[["2026"]] <- standardise(mv26_res)
+cat(nrow(mv26_res), "municipalities, EV=", sum(mv26_res$eligible_voters), "\n")
 
 all_states[["mv"]] <- bind_rows(mv_results)
 cat("Mecklenburg-Vorpommern total:", nrow(all_states[["mv"]]), "rows\n\n")
@@ -5894,12 +5962,14 @@ cat("=== BERLIN ===\n")
 
 be_raw_path <- file.path(raw_path, "Berlin")
 
-be_map_party <- function(pname) normalise_party(pname)
+## "Die Urbane." (2026) is the party that the 2021 and 2023 files call "du."
+be_map_party <- function(pname) normalise_party(sub("^Die Urbane\\.?$", "du.", pname))
 
 be_dates <- c(
   "1990" = "1990-12-02", "1995" = "1995-10-22", "1999" = "1999-10-10",
   "2001" = "2001-10-21", "2006" = "2006-09-17", "2011" = "2011-09-18",
-  "2016" = "2016-09-18", "2021" = "2021-09-26", "2023" = "2023-02-12"
+  "2016" = "2016-09-18", "2021" = "2021-09-26", "2023" = "2023-02-12",
+  "2026" = "2026-09-20"
 )
 
 be_results <- list()

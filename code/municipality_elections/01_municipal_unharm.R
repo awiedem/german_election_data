@@ -76,17 +76,20 @@ same_cols <- function(prepared, src, pos, offset = 0L) {
 ########## DATA PROCESSING ----
 ######### BAYERN ----
 
-# The Bayern raw files carry the Linke vote in TWO columns, DIELINKE and
-# DIELINKE2 (the second holds the bulk of the votes: 2002 10,110; 2008 32,493;
-# 2014 22,441; 2020 49,071 that were previously lost to "other"). Sum the two,
-# but keep NA when BOTH are missing - a plain rowSums(na.rm = TRUE) would turn
-# "party did not run" into a hard 0 and defeat the zero -> NA recoding below.
-by_linke_total <- function(x1, x2) {
-  x1 <- suppressWarnings(as.numeric(x1))
-  x2 <- suppressWarnings(as.numeric(x2))
-  out <- rowSums(cbind(x1, x2), na.rm = TRUE)
-  out[is.na(x1) & is.na(x2)] <- NA_real_
-  out
+# The Bayern raw files have two columns named for the Linke, DIELINKE and
+# DIELINKE2. Only DIELINKE2 is DIE LINKE. The column DIELINKE (filled in 2014
+# and 2020 for Hof, Feucht and Roth only) holds the votes of DIE FRANKEN: the
+# Landesamt's report B7361C 2020 prints the same counts for that list (Hof 280,
+# Feucht 365, Roth 293), and its party table (bayern_all_parties.xlsx) has no
+# such Linke votes in 2014 or 2020. Until December 2026 the two columns were
+# added up. DIE FRANKEN now stays in "other". A file that fills DIELINKE
+# anywhere else stops the run.
+by_linke_total <- function(x_franken, x_linke, gemeinde) {
+  x_franken <- suppressWarnings(as.numeric(x_franken))
+  # "Bayern", Regierungsbezirk and Landkreis rows add up the three towns
+  ok <- is.na(x_franken) | grepl("^(Hof |Feucht(,|$)|Roth, St|Bayern|Oberfranken|Mittelfranken)|\\(Lkr\\)", gemeinde)
+  stopifnot(all(ok))
+  suppressWarnings(as.numeric(x_linke))
 }
 
 #### Load election data ----
@@ -598,7 +601,8 @@ bayern_2002_kommunalwahlen_data_sub$abs_CDU <- bayern_2002_kommunalwahlen_data_s
 bayern_2002_kommunalwahlen_data_sub$abs_SPD <- bayern_2002_kommunalwahlen_data_sub$SDP
 bayern_2002_kommunalwahlen_data_sub$abs_DIELINKE <- by_linke_total(
   bayern_2002_kommunalwahlen_data_sub$DIELINKE,
-  bayern_2002_kommunalwahlen_data_sub$DIELINKE2
+  bayern_2002_kommunalwahlen_data_sub$DIELINKE2,
+  bayern_2002_kommunalwahlen_data_sub$Gemeinde
 )
 bayern_2002_kommunalwahlen_data_sub$abs_GRÜNE <- bayern_2002_kommunalwahlen_data_sub$GRUENE
 bayern_2002_kommunalwahlen_data_sub$abs_AfD <- bayern_2002_kommunalwahlen_data_sub$AfD
@@ -729,7 +733,8 @@ bayern_2008_kommunalwahlen_data_sub$abs_CDU <- bayern_2008_kommunalwahlen_data_s
 bayern_2008_kommunalwahlen_data_sub$abs_SPD <- bayern_2008_kommunalwahlen_data_sub$SDP
 bayern_2008_kommunalwahlen_data_sub$abs_DIELINKE <- by_linke_total(
   bayern_2008_kommunalwahlen_data_sub$DIELINKE,
-  bayern_2008_kommunalwahlen_data_sub$DIELINKE2
+  bayern_2008_kommunalwahlen_data_sub$DIELINKE2,
+  bayern_2008_kommunalwahlen_data_sub$Gemeinde
 )
 bayern_2008_kommunalwahlen_data_sub$abs_GRÜNE <- bayern_2008_kommunalwahlen_data_sub$GRUENE
 bayern_2008_kommunalwahlen_data_sub$abs_AfD <- bayern_2008_kommunalwahlen_data_sub$AfD
@@ -860,7 +865,8 @@ bayern_2014_kommunalwahlen_data_sub$abs_CDU <- bayern_2014_kommunalwahlen_data_s
 bayern_2014_kommunalwahlen_data_sub$abs_SPD <- bayern_2014_kommunalwahlen_data_sub$SDP
 bayern_2014_kommunalwahlen_data_sub$abs_DIELINKE <- by_linke_total(
   bayern_2014_kommunalwahlen_data_sub$DIELINKE,
-  bayern_2014_kommunalwahlen_data_sub$DIELINKE2
+  bayern_2014_kommunalwahlen_data_sub$DIELINKE2,
+  bayern_2014_kommunalwahlen_data_sub$Gemeinde
 )
 bayern_2014_kommunalwahlen_data_sub$abs_GRÜNE <- bayern_2014_kommunalwahlen_data_sub$GRUENE
 bayern_2014_kommunalwahlen_data_sub$abs_AfD <- bayern_2014_kommunalwahlen_data_sub$AfD
@@ -991,7 +997,8 @@ bayern_2020_kommunalwahlen_data_sub$abs_CDU <- bayern_2020_kommunalwahlen_data_s
 bayern_2020_kommunalwahlen_data_sub$abs_SPD <- bayern_2020_kommunalwahlen_data_sub$SDP
 bayern_2020_kommunalwahlen_data_sub$abs_DIELINKE <- by_linke_total(
   bayern_2020_kommunalwahlen_data_sub$DIELINKE,
-  bayern_2020_kommunalwahlen_data_sub$DIELINKE2
+  bayern_2020_kommunalwahlen_data_sub$DIELINKE2,
+  bayern_2020_kommunalwahlen_data_sub$Gemeinde
 )
 bayern_2020_kommunalwahlen_data_sub$abs_GRÜNE <- bayern_2020_kommunalwahlen_data_sub$GRUENE
 bayern_2020_kommunalwahlen_data_sub$abs_AfD <- bayern_2020_kommunalwahlen_data_sub$AfD
@@ -6396,6 +6403,51 @@ berlin_2023_kommunalwahlen_data_sub_zweitstimmen$Turnout <- as.numeric(
   )
 
 
+###### Berlin 2026 Abgeordnetenhauswahl, Zweitstimmen ----
+# 20 September 2026, final result (Amt für Statistik Berlin-Brandenburg,
+# DL_BE_AGHBVV2026.xlsx, downloaded 2026-12-17). One row per Wahlbezirk.
+# PIRATEN and FREIE WÄHLER had no list, so they stay NA.
+be26_raw <- read_excel("raw/berlin/berlin_2026.xlsx", sheet = "AGH_W2")
+be26_sum <- function(col) sum(as.numeric(be26_raw[[col]]), na.rm = TRUE)
+berlin_2026_kommunalwahlen_data_sub_zweitstimmen <- data.table(
+  AGS_8dig = "11000000",
+  Bundesland = "Berlin",
+  Gebietsname = "Berlin",
+  election_year = "2026",
+  election_type = "Abgeordnetenhauswahl (Zweitstimmen)",
+  IDIRB = "",
+  IDBA = "",
+  Wahlberechtigteinsgesamt = be26_sum("Wahlberechtigte insgesamt"),
+  Wähler = be26_sum("Wählende"),
+  GültigeStimmen = be26_sum("Gültige Stimmen"),
+  abs_CDU = be26_sum("CDU"),
+  abs_SPD = be26_sum("SPD"),
+  abs_DIELINKE = be26_sum("Die Linke"),
+  abs_GRÜNE = be26_sum("GRÜNE"),
+  abs_AfD = be26_sum("AfD"),
+  abs_FDP = be26_sum("FDP"),
+  abs_DiePARTEI = be26_sum("Die PARTEI"),
+  abs_BSW = be26_sum("BSW"),
+  abs_NPD_HEIMAT = be26_sum("HEIMAT")
+)
+# Statistischer Bericht B VII 2-3 - 5j/26, table 1
+stopifnot(
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$Wahlberechtigteinsgesamt == 2487318,
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$Wähler == 1846344,
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$GültigeStimmen == 1825672,
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$abs_DIELINKE == 468391,
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$abs_CDU == 342746
+)
+for (be26_v in grep("^abs_", names(berlin_2026_kommunalwahlen_data_sub_zweitstimmen), value = TRUE)) {
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen[[sub("^abs_", "prop_", be26_v)]] <-
+    berlin_2026_kommunalwahlen_data_sub_zweitstimmen[[be26_v]] /
+    berlin_2026_kommunalwahlen_data_sub_zweitstimmen$GültigeStimmen
+}
+berlin_2026_kommunalwahlen_data_sub_zweitstimmen$Turnout <-
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$Wähler /
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen$Wahlberechtigteinsgesamt
+
+
 ####### Merge files and save overall output for Berlin ----
 # Merge (fill = TRUE: 1990 and 1995 have no NPD column)
 berlin_kommunalwahlen <- rbindlist(list(
@@ -6407,7 +6459,8 @@ berlin_kommunalwahlen <- rbindlist(list(
   berlin_2011_kommunalwahlen_data_sub_zweitstimmen,
   berlin_2016_kommunalwahlen_data_sub_zweitstimmen,
   berlin_2021_kommunalwahlen_data_sub_zweitstimmen,
-  berlin_2023_kommunalwahlen_data_sub_zweitstimmen
+  berlin_2023_kommunalwahlen_data_sub_zweitstimmen,
+  berlin_2026_kommunalwahlen_data_sub_zweitstimmen
 ), use.names = TRUE, fill = TRUE)
 
 # Replace INF at Turnout
@@ -16664,23 +16717,42 @@ sachsen_2024_gemeinderatswahlen_data_sub$gew_FREIEWÄHLER <- NA
 sachsen_2024_gemeinderatswahlen_data_sub$gew_BSW <- NA
 
 
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_CDU <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_SPD <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_DIELINKE <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_GRÜNE <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_AfD <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_PIRATEN <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_FDP <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_DiePARTEI <- NA
+# Seats: Statistisches Landesamt, GR24_Sitze (Stand 01.03.2025, final results).
+# "x" = the party had no list in the Gemeinde (-> NA), 0 = list without a seat.
+# SZ = seats filled, SITZE = seats to be filled; seats_total takes SZ (see
+# code/municipality_elections/council_seats/parse_gerda_extra.py).
+sn24_seats_raw <- suppressMessages(read_excel(
+  "raw/sachsen/statistik-sachsen_GR24_Sitze_SN_LK_KS_GE.xlsx",
+  sheet = "GR24_EE_KS_GE", col_names = FALSE, col_types = "text"
+))
+sn24_head <- gsub("\\s+", " ", unlist(sn24_seats_raw[2, ], use.names = FALSE))
+sn24_cols <- c(
+  sitze_CDU = "SZ_ CDU", sitze_SPD = "SZ_ SPD", sitze_DIELINKE = "SZ_DIE LINKE",
+  sitze_GRÜNE = "SZ_ GRÜNE", sitze_AfD = "SZ_ AfD", sitze_PIRATEN = "SZ_ PIRATEN",
+  sitze_FDP = "SZ_ FDP", sitze_DiePARTEI = "SZ_Die PARTEI", sitze_BSW = "SZ_ BSW",
+  sitze_NPD_HEIMAT = "SZ_ HEIMAT", sitze_FREIE_SACHSEN = "SZ_FREIE SACHSEN"
+)
+stopifnot(all(sapply(sn24_cols, function(h) sum(sn24_head == h, na.rm = TRUE)) == 1))
+sn24_rows <- which(grepl("^14\\d{6}$", sn24_seats_raw[[6]]))
+sn24_seats <- data.frame(AGS_8dig = sn24_seats_raw[[6]][sn24_rows])
+for (k in names(sn24_cols)) {
+  v <- sn24_seats_raw[[which(sn24_head == sn24_cols[[k]])]][sn24_rows]
+  stopifnot(all(v == "x" | grepl("^\\d+$", v)))
+  sn24_seats[[k]] <- as.numeric(ifelse(v == "x", NA, v))
+}
+sn24_row <- match(sachsen_2024_gemeinderatswahlen_data_sub$AGS_8dig, sn24_seats$AGS_8dig)
+stopifnot(
+  nrow(sn24_seats) == 418, !anyDuplicated(sn24_seats$AGS_8dig),
+  all(sn24_seats$AGS_8dig %in% sachsen_2024_gemeinderatswahlen_data_sub$AGS_8dig),
+  !anyNA(sn24_row[nchar(sachsen_2024_gemeinderatswahlen_data_sub$AGS_8dig) == 8])
+)
+for (k in names(sn24_cols)) sachsen_2024_gemeinderatswahlen_data_sub[[k]] <- sn24_seats[[k]][sn24_row]
 sachsen_2024_gemeinderatswahlen_data_sub$sitze_FREIEWÄHLER <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_BSW <- NA
 # Die Heimat (ex-NPD) and FREIE SACHSEN (clean_names: heimat, freie_sachsen)
 sachsen_2024_gemeinderatswahlen_data_sub$abs_NPD_HEIMAT <- as.numeric(sachsen_2024_gemeinderatswahlen_data_sub$heimat)
 sachsen_2024_gemeinderatswahlen_data_sub$abs_FREIE_SACHSEN <- as.numeric(sachsen_2024_gemeinderatswahlen_data_sub$freie_sachsen)
 sachsen_2024_gemeinderatswahlen_data_sub$gew_NPD_HEIMAT <- NA
 sachsen_2024_gemeinderatswahlen_data_sub$gew_FREIE_SACHSEN <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_NPD_HEIMAT <- NA
-sachsen_2024_gemeinderatswahlen_data_sub$sitze_FREIE_SACHSEN <- NA
 
 # Creating new dataframe with selected vars ----
 sachsen_2024_gemeinderatswahlen_data_sub <- sachsen_2024_gemeinderatswahlen_data_sub[, .(
@@ -21505,6 +21577,49 @@ for (i in seq_len(nrow(voter_fix))) {
   kommunalwahlen_merge$number_voters[r] <- voter_fix$corrected_voters[i]
   kommunalwahlen_merge$turnout[r] <-
     voter_fix$corrected_voters[i] / kommunalwahlen_merge$eligible_voters[r]
+}
+
+# Bayern: party seats 1996-2020 (December 2026) --------------------------
+# The Landesamt's party table (bayern_all_parties_copy.xlsx) has weighted votes
+# (gew_) and seats (sitze_) of eight parties for every Gemeinde and election;
+# the yearly vote files used above have no seats. A party that stood but won no
+# seat has an empty seat cell there and gets 0; a party that did not stand
+# stays NA. Every cell is checked on its votes, so a seat cannot land on the
+# wrong Gemeinde or party. The 2020 seats equal those of the Landesamt's report
+# B7361C (checked in 04_municipal_lists_by_2020.R). Die PARTEI and DIE FRANKEN
+# are not in the table: like their votes, their seats are not shown.
+by_tab <- as.data.frame(suppressMessages(read_excel(
+  "raw/bayern/bayern_all_parties_copy.xlsx", sheet = "master", col_types = "text"
+)))
+by_tab <- by_tab[!grepl("444$", by_tab$AGS), ]         # gemeindefreie Gebiete
+by_tab$ags <- paste0("0", by_tab$AGS, ifelse(nchar(by_tab$AGS) == 4, "000", ""))
+# Two Gemeinden named Holzheim carry the code of the one in Landkreis
+# Dillingen. The second stands in the block of Landkreis Neu-Ulm: 09775126.
+by_holz <- which(by_tab$ags == "09773140")
+stopifnot(length(by_holz) == 2, by_tab$GEMEINDE[by_holz] == "Holzheim",
+          substr(by_tab$ags[by_holz[2] + c(-1, 1)], 1, 5) == "09775")
+by_tab$ags[by_holz[2]] <- "09775126"
+by_party <- c(cdu_csu = "CSU", spd = "SPD", linke_pds = "DIELINKE", gruene = "GRUENE",
+              afd = "AfD", piraten = "PIRATEN", fdp = "FDP", freie_wahler = "FREIEWAEHLER")
+for (y in c(1996, 2002, 2008, 2014, 2020)) {
+  r <- which(kommunalwahlen_merge$state == "09" & kommunalwahlen_merge$election_year == y)
+  i <- match(kommunalwahlen_merge$ags[r], by_tab$ags)
+  stopifnot(length(r) == 2056, !anyNA(i), !anyDuplicated(i))
+  for (p in names(by_party)) {
+    votes <- as.numeric(by_tab[[paste("gew", by_party[[p]], y, sep = "_")]][i])
+    seats <- as.numeric(by_tab[[paste("sitze", by_party[[p]], y, sep = "_")]][i])
+    share <- kommunalwahlen_merge[[p]][r]
+    valid <- kommunalwahlen_merge$valid_votes[r]
+    col <- paste0("seats_", p)
+    stopifnot(
+      is.na(votes) == is.na(share),                    # same parties stood
+      abs(votes - share * valid) < 1.01 | is.na(votes),   # with the same votes
+      is.na(seats) | !is.na(votes),
+      is.na(seats) | (seats > 0 & seats == round(seats)),
+      all(is.na(kommunalwahlen_merge[[col]][r]))       # nothing overwritten
+    )
+    kommunalwahlen_merge[[col]][r] <- ifelse(!is.na(votes) & is.na(seats), 0, seats)
+  }
 }
 
 # Council size: seats_total (November 2026) ------------------------------

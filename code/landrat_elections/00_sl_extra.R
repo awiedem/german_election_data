@@ -11,7 +11,8 @@
 # This script:
 # 1. Downloads the Neunkirchen 2024 Bekanntmachung PDF (full data including
 #    absolute vote counts).
-# 2. Hardcodes Wikipedia-sourced rows for the other 4 Kreise. These rows
+# 2. Hardcodes Wikipedia-sourced rows for the other 4 Kreise (except
+#    Saarpfalz-Kreis 2014, which has official counts, section 3). These rows
 #    have candidate_voteshare but NO eligible_voters / valid_votes / absolute
 #    candidate_votes, so they are flagged with `data_source = "wikipedia_pct"`.
 #
@@ -99,16 +100,6 @@ parse_nk_2024 <- function(pdf_path) {
 # only percentages. Aggregate totals are missing too. Mark with NA.
 
 hardcoded <- bind_rows(
-  # ---- Saarpfalz-Kreis 2014 (Stichwahl 25.05.2014) ----
-  # https://de.wikipedia.org/wiki/Saarpfalz-Kreis
-  tibble(
-    ags = "10045000", ags_name = "Saarpfalz-Kreis",
-    election_year = 2014L,  election_date = as.Date("2014-05-25"),
-    candidate_name = c("Gallo, Theophil", "Nagel, Peter"),
-    candidate_party = c("SPD", "CDU"),
-    candidate_voteshare = c(0.504, 0.496),
-    round = "stichwahl"
-  ),
   # ---- Saarpfalz-Kreis 2024 (Stichwahl 23.06.2024) ----
   tibble(
     ags = "10045000", ags_name = "Saarpfalz-Kreis",
@@ -163,10 +154,38 @@ hardcoded <- hardcoded %>%
   )
 
 # ============================================================================
+# 3. Saarpfalz-Kreis, 25 May 2014 (official counts, preliminary result)
+# ============================================================================
+# Statistisches Amt Saarland, Einzelschriften zur Statistik des Saarlandes 126,
+# "Europawahl und Kommunalwahlen sowie Direktwahlen 2014 am 25. Mai, vorläufige
+# Ergebnisse", table 18 (p. 82), statistischebibliothek.de,
+# SLAusgabe_derivate_00000147. A first round with two candidates, decided with
+# 50.4 % of the valid votes: no runoff was held. Until December 2026 this
+# election was taken from Wikipedia, as a runoff and with shares only.
+saarpfalz_2014 <- tibble(
+  ags = "10045000", ags_name = "Saarpfalz-Kreis",
+  state = "10", state_name = "Saarland",
+  election_year = 2014L, election_date = as.Date("2014-05-25"),
+  election_type = "Landratswahl", round = "hauptwahl",
+  candidate_name = c("Gallo, Theophil", "Nagel, Peter"),
+  candidate_party = c("SPD", "CDU"),
+  candidate_votes = c(32412, 31844),
+  eligible_voters = 121175, number_voters = 67982,
+  valid_votes = 64256, invalid_votes = 3726
+) %>%
+  mutate(candidate_voteshare = candidate_votes / valid_votes,
+         turnout = number_voters / eligible_voters)
+stopifnot(
+  sum(saarpfalz_2014$candidate_votes) == saarpfalz_2014$valid_votes[1],
+  with(saarpfalz_2014, all(valid_votes + invalid_votes == number_voters)),
+  max(saarpfalz_2014$candidate_voteshare) > 0.5
+)
+
+# ============================================================================
 # Combine + cache
 # ============================================================================
 nk_data <- parse_nk_2024(nk_pdf)
-all_data <- bind_rows(nk_data, hardcoded)
+all_data <- bind_rows(nk_data, hardcoded, saarpfalz_2014)
 
 if (!is.null(all_data) && nrow(all_data) > 0) {
   saveRDS(all_data, "data/landrat_elections/raw/saarland_extra_parsed.rds")

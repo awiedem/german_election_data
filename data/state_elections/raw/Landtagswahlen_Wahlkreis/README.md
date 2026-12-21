@@ -27,12 +27,12 @@ Per-state official sources only (each state's `README.md` has exact URLs):
 |---|---|---|---|---|---|
 | Baden-Württemberg | Wahlkreis | 1952–2026 | 2001,2006,2011,2016,2021,2026 | 1952–1996 | a few early PDFs are Landtag results recomputed onto **federal** BTW-Wahlkreis geometry (flagged in files) |
 | Bayern | **Stimmkreis** | 1946–2023 | 1990s–2023 | 1946–1986 | **complete**; 1946/1954 = full Stat. Jahrbücher (Stimmkreis tables inside, text-layer verified); large scans |
-| Berlin | Wahlkreis (Abgeordnetenhaus) | 1989–2023 | recent | 1990s–2021 | machine-readable reports at **Wahlbezirk** level (aggregate to Wahlkreis); pre-1989 West-Berlin not on portal |
+| Berlin | Wahlkreis (Abgeordnetenhaus) | 1989–2026 | recent | 1990s–2021 | machine-readable reports at **Wahlbezirk** level (aggregate to Wahlkreis); pre-1989 West-Berlin not on portal |
 | Brandenburg | Wahlkreis (44) | 1990–2024 | most | some | **complete**; includes a `1990–2024 Lange-Reihe` workbook |
 | Bremen | **Wahlbereich**/Stadtteil/Ortsteil | 1947, 1991, 2003–2023 | most | some | no single-member Wahlkreise; mid-history patchy |
 | Hamburg | Wahlkreis (since 2008) / Wahlbezirk | 1957–2025 | 2001–2025 | 1957,1961,1974,1986 | Wahlkreise exist only since 2008; pre-2008 is Wahlbezirk/Stadtteil |
 | Hessen | Wahlkreis (55) | 1946–2023 | 2023 (CSV) + **2018 & 2013 parsed from the B VII 2-4 report PDF** | 1946–2009 (PDF/TIF) | near-**complete** historical series; mostly scans |
-| Mecklenburg-Vorpommern | Wahlkreis (36) | 1990–2021 | most | some | **complete** |
+| Mecklenburg-Vorpommern | Wahlkreis (36) | 1990–2026 | most | some | **complete** |
 | Niedersachsen | Wahlkreis (87) | 1947, 1990–2022 | 1998–2022 (.tar.gz/.xml) | few | historical 1951–1986 not obtained (archive PDFs only) |
 | Nordrhein-Westfalen | Wahlkreis (128) | 1954–2022 | 2000–2022 (**.txt**, IT.NRW) | 1954,1958,1962 | gap 1966–1995 not obtained |
 | Rheinland-Pfalz | Wahlkreis (52) | 1996–2026 | 1996–2026 (.xlsx) | few | pre-1996 not obtained |

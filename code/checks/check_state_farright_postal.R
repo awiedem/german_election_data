@@ -130,14 +130,24 @@ mv <- u[state == "13" & election_year >= 1994]
 mv_tot <- mv[, .(valid = sum(valid_votes), voters = sum(number_voters),
                  flag = sum(flag_postal_allocated)), keyby = election_year]
 mv_valid <- c(`1994` = 977867, `1998` = 1084611, `2002` = 970031, `2006` = 818061,
-              `2011` = 681375, `2016` = 806419, `2021` = 913863)
-check("MV 1994-2021: statewide valid votes as published (pools conserved)",
+              `2011` = 681375, `2016` = 806419, `2021` = 913863, `2026` = 1015323)
+check("MV 1994-2026: statewide valid votes as published (pools conserved)",
       identical(setNames(mv_tot$valid, mv_tot$election_year), mv_valid[as.character(mv_tot$election_year)]))
-check("MV 1994-2021: flag_postal_allocated set in every election",
+check("MV 1994-2026: flag_postal_allocated set in every election",
       all(mv_tot$flag > 600))
-check("MV 1994-2021: integer counts", all(mv$valid_votes == round(mv$valid_votes)))
-check("MV 1994-2021: number_voters = valid_votes + invalid_votes",
+check("MV 1994-2026: integer counts", all(mv$valid_votes == round(mv$valid_votes)))
+check("MV 1994-2026: number_voters = valid_votes + invalid_votes",
       all(mv$number_voters == mv$valid_votes + mv$invalid_votes))
+# Elections of 20 September 2026, final results: LAIV-MV l_wahlkreise.csv (Land
+# row) and Statistischer Bericht B VII 2-3 - 5j/26 of the AfS Berlin-Brandenburg.
+check("MV and BE 2026: electorate, voters and valid votes as published; 724 MV Gemeinden, 42 of them without pooled votes",
+      {
+        a <- u[election_year == 2026 & state %in% c("11", "13"),
+               .(n = .N, e = sum(eligible_voters), w = sum(number_voters), v = sum(valid_votes),
+                 unflagged = sum(flag_postal_allocated == 0)), keyby = state]
+        identical(as.numeric(unlist(a[state == "11", .(n, e, w, v)])), c(1, 2487318, 1846344, 1825672)) &&
+          identical(as.numeric(unlist(a[state == "13", .(n, e, w, v, unflagged)])), c(724, 1312565, 1024118, 1015323, 42))
+      })
 check("MV: no pooled postal row left as a municipality",
       !any(u$state == "13" & u$eligible_voters %in% 0 & u$valid_votes > 0))
 # 2016/2021 against the source's own statewide row (independent of the parse).

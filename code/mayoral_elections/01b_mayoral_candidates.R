@@ -10,7 +10,7 @@
 # - Bayern (Bavaria) — 1945-2025 (party + votes only, no candidate names)
 # - NRW (North Rhine-Westphalia) — 2009-2025 (full candidate names)
 # - Saarland — 2019-2025 (names, gender, office type)
-# - Sachsen (Saxony) — 2001-2024 (last names only)
+# - Sachsen (Saxony) — 2001-2025 (last names only)
 # - Rheinland-Pfalz — 1994-2024 (names, percentages only)
 # - Niedersachsen (Lower Saxony) — 2006-2025 (names, profession, birth year)
 
@@ -737,7 +737,10 @@ all_candidate_data[["saarland"]] <- saarland_clean
 
 cat("\n=== Processing Sachsen mayoral elections ===\n")
 
-sachsen_file <- "data/mayoral_elections/raw/sachsen/Bürgermeisterlatlas2001bis2024.xlsx"
+# 2001-2025 edition (Statistisches Landesamt, downloaded 2026-12-17 from
+# wahlen.sachsen.de). Its 2,176 rows of 2001-2024 equal the 2001-2024 edition
+# used before, apart from notes on renamed Gemeinden; it adds 39 rounds of 2025.
+sachsen_file <- "data/mayoral_elections/raw/sachsen/statistik-sachsen_buergermeisteratlas_2001-2025.xlsx"
 
 sachsen_raw <- read_excel(sachsen_file, sheet = "Bürgermeisteratlas", col_names = TRUE) %>%
   as.data.table()

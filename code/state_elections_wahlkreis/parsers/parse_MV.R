@@ -12,6 +12,8 @@
 #   * 2016/2021: official Statistischer Bericht XLSX -> per-Wahlkreis sheets
 #     "Wahlkreisbew.-Erststimmen" / "Landeslisten-Zweitstimmen"; the trailing
 #     "Mecklenburg-Vorpommern" row is the statewide total (used for validation).
+#   * 2026: CSV "l_wahlkreise" of the Landeswahlleiter (one row per Wahlkreis,
+#     Stimme and unit, plus the Land row, number 99).
 #   * 1990: only a "nach Gemeinden" XLS exists (no Wahlbezirk/Wahlkreis file on
 #     LAIV) -> NOT constituency-resolvable -> EXCLUDED.
 #   * .pdf / .tif scans -> EXCLUDED (deferred to OCR stage).
@@ -41,7 +43,7 @@ STATE_ABBR <- "MV"
 ELECTION_DATES <- c(
   "1990" = "1990-10-14", "1994" = "1994-10-16", "1998" = "1998-09-27",
   "2002" = "2002-09-22", "2006" = "2006-09-17", "2011" = "2011-09-04",
-  "2016" = "2016-09-04", "2021" = "2021-09-26"
+  "2016" = "2016-09-04", "2021" = "2021-09-26", "2026" = "2026-09-20"
 )
 
 # ---- helpers ---------------------------------------------------------------
@@ -664,6 +666,41 @@ for (sp in modern_spec) {
                               max_disc, sw_match, uniqueN(long_out$wkr_nr))
   }
 }
+
+# ---- 2026: CSV of the Landeswahlleiter (final result, files of 29.09.2026) --
+message("== 2026 (CSV) ==")
+mv26_lines <- iconv(readLines(file.path(RAW_DIR, "MV_2026_Landtagswahl_l_wahlkreise.csv"),
+                              warn = FALSE), "latin1", "UTF-8")
+mv26 <- fread(text = mv26_lines[grep("^Berechnungsdatum", mv26_lines):length(mv26_lines)],
+              sep = ";", header = TRUE, colClasses = "character", quote = "")
+mv26 <- mv26[Ausgabe == "A"]
+mv26_party <- names(mv26)[(match("Gültige Stimmen", names(mv26)) + 1L):ncol(mv26)]
+mv26_long <- melt(mv26, measure.vars = mv26_party, variable.name = "party_raw",
+                  value.name = "v", variable.factor = FALSE)
+mv26_long <- mv26_long[, .(
+  state_abbr = STATE_ABBR, state = STATE, election_year = 2026L,
+  election_date = ELECTION_DATES[["2026"]], wkr_nr = Wahlkreis,
+  wkr_name = clean_name(`Wahlkreisname/Land`),
+  stimme = c("1" = "erststimme", "2" = "zweitstimme")[`Erst-/Zweitstimme`],
+  eligible_voters = to_int(Wahlberechtigte), number_voters = to_int(`Wähler`),
+  valid_votes = to_int(`Gültige Stimmen`), invalid_votes = to_int(`Ungültige Stimmen`),
+  party_raw, votes = to_int(v))]
+mv26_land <- mv26_long[wkr_nr == "99"]
+mv26_long <- mv26_long[wkr_nr != "99"]
+# the 36 Wahlkreise add up to the Land row, party by party and in every count
+mv26_cmp <- merge(mv26_long[, .(s = sum(votes, na.rm = TRUE)), by = .(stimme, party_raw)],
+                  mv26_land[, .(stimme, party_raw, votes)], by = c("stimme", "party_raw"))
+mv26_tot <- function(d) unique(d[, .(stimme, wkr_nr, eligible_voters, number_voters,
+                                     valid_votes, invalid_votes)])[
+  , lapply(.SD, sum), by = stimme, .SDcols = -"wkr_nr"][order(stimme)]
+mv26_disc <- mv26_long[, abs(sum(votes, na.rm = TRUE) - valid_votes[1]), by = .(wkr_nr, stimme)]$V1
+stopifnot(uniqueN(mv26_long$wkr_nr) == 36L, all(mv26_disc == 0),
+          all(mv26_cmp$s == fcoalesce(mv26_cmp$votes, 0L)),
+          isTRUE(all.equal(mv26_tot(mv26_long), mv26_tot(mv26_land))))
+validation[["2026"]] <- list(year = "2026", n_wkr = 36L, max_abs_disc = 0,
+                             n_groups = length(mv26_disc), statewide_match = TRUE,
+                             statewide_max = 0)
+emitted[["2026"]] <- mv26_long[!is.na(votes)]
 
 # ---- Wahlkreis NAMES for the pre-2016 years --------------------------------
 # The LAIV-MV Wahlbezirk workbooks (1994-2011) carry the Wahlkreis only as a

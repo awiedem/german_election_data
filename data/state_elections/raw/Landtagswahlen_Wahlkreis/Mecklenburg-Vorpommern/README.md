@@ -27,6 +27,9 @@ correct content-type before download.
 | 2016 | 2016-09-04 | MV_2016_Landtagswahl_Wahlkreis.pdf | PDF | Statistischer Bericht B VII | https://www.laiv-mv.de/serviceassistent/download?id=1643318 |
 | 2021 | 2021-09-26 | MV_2021_Landtagswahl_Wahlkreis.xlsx | XLSX | Statistischer Bericht B VII (all levels incl. Wahlkreis) | https://www.laiv-mv.de/serviceassistent/download?id=1651136 |
 | 2021 | 2021-09-26 | MV_2021_Landtagswahl_Wahlkreis.pdf | PDF | Statistischer Bericht B VII | https://www.laiv-mv.de/serviceassistent/download?id=1651135 |
+| 2026 | 2026-09-20 | MV_2026_Landtagswahl_l_wahlkreise.csv (downloaded 2026-12-17; file of 29.09.2026) | CSV (latin1, `;`) | Wahlkreis + Land row (number 99), final result | https://www.laiv-mv.de/static/LAIV/Wahlen/2-Landtagswahlen/2026/Ergebnisse/l_wahlkreise.csv |
+
+The municipality file of 2026 is in `../../Landtagswahlen/Mecklenburg-Vorpommern/` (`l_gemeinden.csv` from the same page).
 
 ## Notes on geographic units
 

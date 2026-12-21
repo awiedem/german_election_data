@@ -1297,11 +1297,11 @@ if ("was_predecessor_mayor" %in% names(mp)) {
   # GERDA had filed under the other Kläden's code. Two Gemeinden of that name
   # were renumbered in 2007, so the lineage rule cannot link the codes and the
   # 2009 term enters as a merger link.
-  check(all(mp$was_predecessor_mayor %in% 0:1) && sum(mp_nb$was_predecessor_mayor) == 165 &&
+  check(all(mp$was_predecessor_mayor %in% 0:1) && sum(mp_nb$was_predecessor_mayor) == 166 &&
           all(mp$person_id_method[mp$was_predecessor_mayor == 1] %in%
                 c("merger_name_link", "candidate_name_variant_link")) &&
           n_distinct(mp_nb$person_id[mp_nb$person_id_method == "merger_name_link"]) == 110,
-        "26e was_predecessor_mayor: 165 terms of people linked across a merger (110 merger_name_link people + 1 whose name-variant link takes precedence; the 5 Thüringen 1999-2004 terms went with the TLS names)",
+        "26e was_predecessor_mayor: 166 terms of people linked across a merger (110 merger_name_link people + 1 whose name-variant link takes precedence; the 5 Thüringen 1999-2004 terms went with the TLS names; +1 with Sachsen 2025)",
         sprintf("26e was_predecessor_mayor (outside BB): %d rows, %d merger-linked people",
                 sum(mp_nb$was_predecessor_mayor), n_distinct(mp_nb$person_id[mp_nb$person_id_method == "merger_name_link"])))
 } else {
@@ -1541,9 +1541,9 @@ nv <- mp %>% filter(person_id_method == "candidate_name_variant_link")
 # (he_name_variant_links in 03; the counted HSL terms keep their method).
 # 69 / 172 (2026-11-13): the Jerichow alias Bother -> Bothe went; the 2001 slot
 # is now spelt Bothe at the source (B VII 702 pin) and the 2006 copy is dropped.
-check(n_distinct(nv$person_id) == 69 && nrow(nv) == 172,
-      "28b candidate_name_variant_link: 69 people (32 from the August 2026 alias table + 36 pinned pairs + Heidenrod), 172 terms",
-      sprintf("28b candidate_name_variant_link: %d people, %d terms (expected 69 / 172)",
+check(n_distinct(nv$person_id) == 69 && nrow(nv) == 173,
+      "28b candidate_name_variant_link: 69 people (32 from the August 2026 alias table + 36 pinned pairs + Heidenrod), 173 terms (172 + a re-election in Sachsen 2025)",
+      sprintf("28b candidate_name_variant_link: %d people, %d terms (expected 69 / 173)",
               n_distinct(nv$person_id), nrow(nv)))
 ch <- mp %>% filter(ags == "12060045", election_year <= 2019) %>% arrange(election_date)
 sa <- mp %>% filter(ags == "05382056", election_year == 2025)
@@ -1961,7 +1961,9 @@ PF_NA_LABELS <- 290; PF_PANEL_DISAGREE <- 17
 # 8987 / 39297 / 11817 until the StaLA registers B VII 702 (2026-11-13) filled 265
 # Sachsen-Anhalt winner parties and added 76 winner-only elections (Sachsen-Anhalt only;
 # every other state's panel rows are unchanged).
-PF_N_SWITCH <- 9232; PF_N_CMP <- 39374; PF_N_NEW <- 12003
+# December 2026: the 34 Sachsen elections of 2025 add 11 switches, 29 comparable
+# rows and 6 new-party mayors (9,232 / 39,374 / 12,003 before).
+PF_N_SWITCH <- 9243; PF_N_CMP <- 39403; PF_N_NEW <- 12009
 PTY39_N <- 516; CP39_N <- 0; BY39_N <- 37
 pf_allowed <- c("cdu_csu", "spd", "gruene", "linke_pds", "fdp", "afd", "fw_wg",
                 "independent", "other", "joint_list")
@@ -2278,6 +2280,24 @@ if (file.exists(st40_file)) {
 } else {
   warn("40 st_stala_parsed.csv absent (gitignored Stage-0 file not built here)")
 }
+
+cat("\n41. Sachsen 2025 (Bürgermeisteratlas 2001-2025)\n")
+# The 2001-2025 edition adds 39 rounds of 2025: 34 elections, 5 of them decided
+# in a second round. Every winner is named (SIEGER column) and reaches the panel.
+u41 <- readRDS("data/mayoral_elections/final/mayoral_unharm.rds") %>%
+  filter(state == "14", format(as.Date(election_date), "%Y") == "2025")
+c41 <- readRDS("data/mayoral_elections/final/mayoral_candidates.rds") %>%
+  filter(state == "14", format(as.Date(election_date), "%Y") == "2025")
+p41 <- readRDS("data/mayoral_elections/final/mayor_panel.rds") %>%
+  filter(state == "14", format(as.Date(election_date), "%Y") == "2025")
+w41 <- c41 %>% filter(is_winner %in% TRUE)
+check(nrow(u41) == 39 && n_distinct(c41$ags, c41$election_date) == 34 && nrow(w41) == 34 &&
+        n_distinct(w41$ags, w41$election_date) == 34 && all(nzchar(w41$candidate_last_name) & !is.na(w41$candidate_last_name)) &&
+        nrow(p41) == 34 && setequal(p41$ags, w41$ags),
+      "41 Sachsen 2025: 39 rounds, 34 elections, one named winner each, all in the panel",
+      sprintf("41 Sachsen 2025: %d rounds (39), %d elections (34), %d winners (34), %d named, %d panel rows (34)",
+              nrow(u41), n_distinct(c41$ags, c41$election_date), nrow(w41),
+              sum(!is.na(w41$candidate_last_name) & nzchar(w41$candidate_last_name)), nrow(p41)))
 
 cat("\n════════════════════════════════════════════════════════════════════\n")
 if (failed == 0) {

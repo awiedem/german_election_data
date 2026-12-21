@@ -93,13 +93,13 @@ einzelstimme; later years are erst/zweit). Bayern's constituency is the **Stimmk
 | State | Years (Wahlkreis level) |
 |---|---|
 | Brandenburg | 1990,1994,1999,2004,2009,2014,2019,2024 |
-| Berlin | ★1999,★2001,★2006,★2011,2016,★2021,2023 |
+| Berlin | ★1999,★2001,★2006,★2011,2016,★2021,2023,2026 |
 | Baden-Württemberg | ★2001,★2006,★2011,2016,2021,2026 |
 | Bayern (Stimmkreis) | ★2008,★2013,2018,2023 |
 | Bremen (Wahlbereich) | ★2003,★2007,★2011,2015,2019,★2023 |
 | Hessen | ★2009,2013,2018,2023 |
 | Hamburg | 2008,2011,2015,2020,2025 |
-| Mecklenburg-Vorpommern | 1994,1998,2002,2006,2011,2016,2021 |
+| Mecklenburg-Vorpommern | 1994,1998,2002,2006,2011,2016,2021,2026 |
 | Niedersachsen | 1998,2003,★2008,2013,2017,2022 |
 | Nordrhein-Westfalen | 2000,2005,2010,2012,2017,2022 |
 | Rheinland-Pfalz | 2001,2006,2011,2016,2021,2026 |
@@ -109,7 +109,12 @@ einzelstimme; later years are erst/zweit). Bayern's constituency is the **Stimmk
 | Sachsen-Anhalt | 1990,1994,1998,2002,2006,2011,2016,2021,2026 |
 | Thüringen | 1990,1994,1999,2004,2009,2014,2019,2024 |
 
-104 elections · 9,900 wide rows · 166,938 long rows · 443 party columns · 1980–2026.
+106 elections · 10,128 wide rows · 170,469 long rows · 446 party columns · 1980–2026.
+
+Added December 2026: Berlin and Mecklenburg-Vorpommern, both 20 September 2026 (final results).
+In the Berlin workbook the column of each independent direct candidate is headed with the surname;
+`parse_BE.R` pools these columns as `EB`, so that no name reaches the output. Berlin's Wahlkreise
+were re-cut for 2026 (Bezirk 02 has five instead of six, Bezirk 09 seven instead of six).
 What remains missing and why (OCR-class scans, corrupt raw, percentages-only, absent
 raw, or no constituency level): `docs/ltw_wkr_recoverability.md`.
 

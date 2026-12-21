@@ -10,7 +10,8 @@
 # scans, deferred to OCR, or non-Wahlkreis time series):
 #   - BE_2016_Abgeordnetenhauswahl_Wahlbezirk.xlsx  (sheets Erststimme/Zweitstimme)
 #   - BE_2023_Abgeordnetenhauswahl_Wahlbezirk.xlsx  (sheets AGH_W1/AGH_W2)
-# Both report at Wahlbezirk (precinct) level; they carry an
+#   - BE_2026_Abgeordnetenhauswahl_Wahlbezirk.xlsx  (same layout as 2023)
+# All report at Wahlbezirk (precinct) level; they carry an
 # "Abgeordnetenhauswahlkreis" id (per Bezirk, 1..n) plus "Bezirksnummer".
 # The unique Wahlkreis key is (Bezirksnummer x Abgeordnetenhauswahlkreis) -> 78.
 # Wahlbezirke nest cleanly inside Wahlkreise -> aggregate by sum.
@@ -57,14 +58,22 @@ OUT_COLS <- c("state_abbr", "state", "election_year", "election_date",
 parse_wb_sheet <- function(file, sheet, stimme, year, date,
                             col_bez_nr, col_bez_name, col_agh_wk,
                             col_eligible, col_voters, col_valid, col_invalid,
-                            party_start) {
+                            party_start, eb_after = NULL) {
 
   # header row (verbatim party labels)
   hdr_raw <- read_excel(file, sheet = sheet, col_names = FALSE, n_max = 1)
   hdr <- as.character(unlist(hdr_raw[1, ]))
   hdr <- gsub("[\r\n]+", " ", hdr)
   hdr <- trimws(gsub("\\s+", " ", hdr))
+  hdr[hdr == "Die Urbane."] <- "du."   # 2026 label; 2021 and 2023 print "du."
   ncol_tot <- length(hdr)
+  # 2026 heads the column of every independent direct candidate with the
+  # surname, after the last party. They are pooled as "EB", as in 2021 and 2023;
+  # no name may reach the output.
+  if (!is.null(eb_after)) {
+    stopifnot(sum(hdr == eb_after) == 1L)
+    hdr[(match(eb_after, hdr) + 1L):ncol_tot] <- "EB"
+  }
 
   # data (skip header)
   raw <- read_excel(file, sheet = sheet, col_names = FALSE, skip = 1)
@@ -200,7 +209,39 @@ be23_z <- parse_wb_sheet(f2023, "AGH_W2", "zweitstimme", 2023L, "2023-02-12",
                          col_valid = 17, col_invalid = 18,
                          party_start = 19)
 
-xlsx_years <- rbindlist(list(be16_e, be16_z, be23_e, be23_z), use.names = TRUE)
+# -----------------------------------------------------------------------------
+# 2026  (20 Sep 2026, final result): layout of 2023. 78 Wahlkreise as before, but
+#   re-cut (Friedrichshain-Kreuzberg has 5 instead of 6, Treptow-Köpenick 7
+#   instead of 6), so "02-01" etc. are not the Wahlkreise of 2023.
+#   AGH_W1: parties 19..34, independents 35..45; AGH_W2: parties 19..35
+# -----------------------------------------------------------------------------
+f2026 <- file.path(raw_dir, "BE_2026_Abgeordnetenhauswahl_Wahlbezirk.xlsx")
+be26_e <- parse_wb_sheet(f2026, "AGH_W1", "erststimme", 2026L, "2026-09-20",
+                         col_bez_nr = 3, col_bez_name = 4, col_agh_wk = 8,
+                         col_eligible = 11, col_voters = 15,
+                         col_valid = 17, col_invalid = 18,
+                         party_start = 19, eb_after = "DIE FRAUEN")
+be26_z <- parse_wb_sheet(f2026, "AGH_W2", "zweitstimme", 2026L, "2026-09-20",
+                         col_bez_nr = 3, col_bez_name = 4, col_agh_wk = 8,
+                         col_eligible = 11, col_voters = 15,
+                         col_valid = 17, col_invalid = 18,
+                         party_start = 19)
+# Statewide totals of the Statistischer Bericht B VII 2-3 - 5j/26, table 1
+be26_chk <- function(d, valid, invalid, ...) {
+  tot <- unique(d[, .(wkr_nr, eligible_voters, number_voters, valid_votes, invalid_votes)])
+  v <- c(...)
+  stopifnot(nrow(tot) == 78L, sum(tot$eligible_voters) == 2487318,
+            sum(tot$number_voters) == 1846344, sum(tot$valid_votes) == valid,
+            sum(tot$invalid_votes) == invalid, sum(d$votes) == valid,
+            all(d[, sum(votes), by = party_raw][match(names(v), party_raw)]$V1 == v))
+}
+be26_chk(be26_e, 1812884, 33460, "CDU" = 367377, "SPD" = 248721, "GRÜNE" = 297100,
+         "Die Linke" = 435893, "AfD" = 289441, "BSW" = 75704, "EB" = 1487)
+be26_chk(be26_z, 1825672, 20672, "CDU" = 342746, "SPD" = 221116, "GRÜNE" = 260896,
+         "Die Linke" = 468391, "AfD" = 296718, "BSW" = 86350, "HEIMAT" = 521)
+
+xlsx_years <- rbindlist(list(be16_e, be16_z, be23_e, be23_z, be26_e, be26_z),
+                        use.names = TRUE)
 setcolorder(xlsx_years, OUT_COLS)
 
 # =============================================================================

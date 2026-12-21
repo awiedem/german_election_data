@@ -10,7 +10,7 @@ German Election Database — variable reference for all published datasets
 
 **Andreas Wiedemann** — Princeton University
 
-2026-10-29
+2026-12-17
 
 # About this codebook
 
@@ -746,7 +746,7 @@ while `state_unharm` keeps each source’s own label.
 | `flag_briefwahl_only`                                                            | int/num   | Legacy arithmetic flag: electorate was zero while valid votes were positive before electorate/voters/turnout were set to `NA`. It includes source gaps and extraction errors, so it does not prove that a row is a postal district. Values are 0/1, never party shares.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `flag_no_valid_votes`                                                            | integer   | 1 where the row reports no valid votes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `flag_pooled`                                                                    | integer   | 1 where the source counted the municipality together with another one: a donor without counts of its own (all counts and shares `NA`) or the receiving municipality whose counts include it. Set where the source identifies the pooling (Rheinland-Pfalz 2026: 58 donors, 40 receivers, pairs in `data/state_elections/metadata/rp_2026_pooled_municipalities.csv`; Niedersachsen 2017: Beierstedt and Gevensleben, counted in Jerxheim, the receiver inferred from the Samtgemeinde electorate, pairs in `data/state_elections/metadata/ni_pooled_municipalities.csv`; Thüringen 2024: 4 donors, receiver not named by the source); 0 otherwise. In harmonized files 1 if any contributing source row is pooled. |
-| `flag_postal_allocated`                                                          | integer   | 1 where the pipeline added postal votes that the source counted outside the municipality (see below), so the row’s counts, turnout and shares are partly estimated; 0 otherwise. Set in Schleswig-Holstein 2017 and 2022, Niedersachsen 2008–2022, Hessen 1970–1978, Brandenburg 2004, 2009, 2014, 2019 and 2024, Mecklenburg-Vorpommern 1994–2021, Sachsen 1990–1999, 2019 and 2024, Sachsen-Anhalt 1990–2016 and Thüringen 1994–2024. The voters and valid votes a row received, and the pools, are in `data/state_elections/metadata/state_postal_receivers.csv` and `state_postal_pools.csv`; `postal_allocation_rules.csv` summarizes the method per election. In harmonized files 1 if any contributing source row is.         |
+| `flag_postal_allocated`                                                          | integer   | 1 where the pipeline added postal votes that the source counted outside the municipality (see below), so the row’s counts, turnout and shares are partly estimated; 0 otherwise. Set in Schleswig-Holstein 2017 and 2022, Niedersachsen 2008–2022, Hessen 1970–1978, Brandenburg 2004, 2009, 2014, 2019 and 2024, Mecklenburg-Vorpommern 1994–2026, Sachsen 1990–1999, 2019 and 2024, Sachsen-Anhalt 1990–2016 and Thüringen 1994–2024. The voters and valid votes a row received, and the pools, are in `data/state_elections/metadata/state_postal_receivers.csv` and `state_postal_pools.csv`; `postal_allocation_rules.csv` summarizes the method per election. In harmonized files 1 if any contributing source row is.         |
 | `flag_naive_turnout_above_1`                                                     | integer   | 1 where uncapped turnout exceeded 1.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `flag_harm_turnout_above_1`                                                      | integer   | As above, after harmonization (harmonized files).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `flag_other_party_residual`                                                      | integer   | In harmonized files, 1 where `total_vote_share` is below 0.999 or above 1.001. `other` is computed as a residual in every row; this flag records the discrepancy threshold.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -845,7 +845,7 @@ Distributed counts are integers, and wherever the pool itself adds up a
 receiver keeps `number_voters` = `valid_votes` + `invalid_votes` and
 `valid_votes` = the sum of its party votes; no receiver gets more postal
 voters than its room (eligible voters minus the voters it already has):
-the excess goes to the pool’s other members by their weights (13
+the excess goes to the pool’s other members by their weights (17
 receivers capped). The Thüringen Wahlkreis residual and the Sachsen
 2019/2024 lead-Gemeinde pools leave fractional counts and are not
 capped. Schleswig-Holstein 2017/2022 pools go to their Amt’s Gemeinde
@@ -876,12 +876,13 @@ district. Rounding each column separately broke `number_voters` =
 left the party shares of 6,505 rows not adding up to 1 (Sachsen-Anhalt
 1990–2006 by up to 3.7 points). Until December 2026 the Hessen Briefwahl
 rows of 1970, 1974 and 1978 were dropped, which left out 2.7 %, 4.8 %
-and 6.6 % of the voters. `turnout` above 1 now remains in 8 rows of
+and 6.6 % of the voters. `turnout` above 1 now remains in 9 rows of
 `state_harm_25`: Sachsen 1994 (3) and Baden-Württemberg 2021 (1), where
-the source itself reports more voters than eligible voters, and
-Thüringen 1994–2009 (4), whose Wahlkreis residual is not capped;
-Beseritz (Mecklenburg-Vorpommern 2021), 97 voters for 95 eligible before
-the cap, now has 93. `flag_naive_turnout_above_1` and
+the source itself reports more voters than eligible voters, Thüringen
+1994–2009 (4), whose Wahlkreis residual is not capped, and Beseritz in
+Mecklenburg-Vorpommern 2026, with 100 voters for 99 eligible after
+rounding; Beseritz (Mecklenburg-Vorpommern 2021), 97 voters for 95
+eligible before the cap, now has 93. `flag_naive_turnout_above_1` and
 `flag_harm_turnout_above_1` mark such rows; treat turnout in small
 flagged municipalities as an estimate.
 
@@ -1055,8 +1056,8 @@ party_data <- state_unharm[party_cols]
 
 ## Constituency level
 
-**Files:** `ltw_wkr_unharm` (9,900 x 460), `ltw_wkr_unharm_long`
-(166,938 x 17) in `data/state_elections/final/`. 104 elections,
+**Files:** `ltw_wkr_unharm` (10,128 x 463), `ltw_wkr_unharm_long`
+(170,469 x 17) in `data/state_elections/final/`. 106 elections,
 1980–2026 (Saarland reaches back to 1980; all other states 1990 or
 later).
 
@@ -1099,6 +1100,13 @@ voters. The long files repeat participation across parties as well. Keep
 constituency IDs as strings, including Berlin’s `01-01`. `state_unharm`
 has no `stimme` column: it already selects the party/list result or the
 state’s combined-vote convention.
+
+**Berlin 2026.** The 78 Wahlkreise were re-cut for 2026:
+Friedrichshain-Kreuzberg has five instead of six and Treptow-Köpenick
+seven instead of six. The same number is therefore not always the same
+constituency as in 2023. The source labels each independent direct
+candidate with the surname; GERDA pools their votes as `eb`, as in 2021
+and 2023.
 
 **Hessen 2013 sits on the 2018 constituency boundaries.** The only
 published constituency figures for the 2013 Landtagswahl are the
@@ -1147,9 +1155,10 @@ of which missing elections are recoverable and which are not is
 
 Kommunalwahlen — municipal council (Gemeinderat / Stadtrat) elections.
 
-**Files:** `municipal_unharm` (93,463 x 54, 1969–2026), `municipal_harm`
-(68,085 x 60, 1990–2026, 2021 boundaries), `municipal_harm_25` (79,317 x
-60, 2025 boundaries) in `data/municipal_elections/final/`.
+**Files:** `municipal_unharm` (93,464 x 54, 1969–2026), `municipal_harm`
+(68,086 x 60, 1990–2026, 2021 boundaries), `municipal_harm_25` (79,318 x
+60, 2025 boundaries), `municipal_lists_unharm` (8,259 x 13, Bayern 2020
+only, see below) in `data/municipal_elections/final/`.
 
 Municipalities formed after 2021 (Jahnatal, Uder, Berga-Wünschendorf, …)
 have no rows of their own in `municipal_harm`: their results are split
@@ -1162,6 +1171,10 @@ Gemeinde- and Stadtratswahlen from GENESIS-Online Bayern (statistic
 (gewichtete Stimmen, ballot-equivalent), so Bayern’s 2026 `valid_votes`
 counts valid ballots rather than the cumulative individual votes of
 earlier years; vote shares are unaffected.
+
+Berlin is one row per election of the Abgeordnetenhaus (second votes),
+up to 20 September 2026. From 2026 `die_partei` holds the votes of Die
+PARTEI; in earlier years they are in `other`.
 
 Rheinland-Pfalz now runs 1969–2019 (eleven elections), rebuilt in July
 2026 from a single Statistisches-Landesamt series. The same weighting
@@ -1298,6 +1311,11 @@ counts once, however many votes it carries.
   left to check or correct them, nor the three withheld Niedersachsen
   voter counts (reply of 9 December 2026).
 
+**Corrections, December 2026.** In Hof, Feucht and Roth the votes of DIE
+FRANKEN in 2014 and 2020 were counted as votes of Die Linke. They are in
+`other` now. Die Linke in Hof 2014 falls from 8.4 % to 2.9 %, and in
+Feucht it had no list in either year. Six rows of each file change.
+
 **Majority vote (`flag_majority_vote`).** Where no list or only one list
 is admitted, the council is elected by Mehrheitswahl. Voters choose
 individual candidates, and each voter has as many votes as there are
@@ -1374,12 +1392,12 @@ in September 2026, taken out of `other` wherever the source reports the
 party as a list of its own; where it does not, their votes stay in
 `other`, so `NA` in these columns can also mean that the source does not
 name the party. NPD / Die Heimat has results in every state in at least
-one election (with seats in 183 rows of `municipal_unharm`); Freie
-Sachsen only in Sachsen 2024 (32 Gemeinden, no seats because the Saxon
-source has none); Der III. Weg in Brandenburg 2024, Nordrhein-Westfalen
-2025 and Rheinland-Pfalz 2019. Two source gaps: the Sachsen-Anhalt
-Gemeinderat file for 1994–2019 has no NPD column (2024 has one), and the
-Saxon files never name Der III. Weg.
+one election (with seats in 186 rows of `municipal_unharm`); Freie
+Sachsen only in Sachsen 2024 (32 Gemeinden, seats in 30 of them); Der
+III. Weg in Brandenburg 2024, Nordrhein-Westfalen 2025 and
+Rheinland-Pfalz 2019. Two source gaps: the Sachsen-Anhalt Gemeinderat
+file for 1994–2019 has no NPD column (2024 has one), and the Saxon files
+never name Der III. Weg.
 
 ## Zero votes versus no list (`replaced_0_with_na_*`)
 
@@ -1445,9 +1463,23 @@ by Mehrheitswahl have no party seats), Sachsen-Anhalt 1994–2019,
 Mecklenburg-Vorpommern 2019 and 2024, Saarland 2019, Niedersachsen
 2011/2016 (ordinary Gemeinden) and 2021 (the eight kreisfreie Städte —
 the two sources are complementary, never a complete year),
-Schleswig-Holstein 2018, Bremen 1991–2023, Hamburg 2025 and Bayern 2026
-(from GENESIS table 14431-005r; earlier Bayern years pending). No seat
-data for Berlin or Sachsen.
+Schleswig-Holstein 2018, Bremen 1991–2023, Hamburg 2025, Bayern
+1996–2026 and Sachsen 2024. No party seats for Berlin or for Sachsen
+before 2024.
+
+Bayern 1996–2020 and Sachsen 2024 were added in December 2026. The
+Bayern seats come from the Landesamt’s party table, which covers eight
+parties; Die PARTEI and DIE FRANKEN are not in it, so their votes are in
+`other` and their seats are not shown. The 2020 seats equal those in the
+Landesamt’s report B VII 3-6. The Sachsen seats are the final result
+(Stand 1 March 2025).
+
+**Zero seats.** In Bayern 1996–2020 and Sachsen 2024, 0 means that the
+party had a list and won no seat, and `NA` that it had no list. Other
+sources also print 0 where a party had no list: Schleswig-Holstein 2018,
+Nordrhein-Westfalen 1994–2014, Baden-Württemberg 1989–2019, Bayern 2026
+and Sachsen-Anhalt 1994–2019. Read a 0 together with the vote share,
+which is `NA` without a list.
 
 **Party seats do not sum to council size.** Only the thirteen named
 parties have seat columns, while local voter groups, joint nominations
@@ -1463,11 +1495,12 @@ and balancing seats are included (Nordrhein-Westfalen,
 Schleswig-Holstein, the Ausgleichssitze of Baden-Württemberg). Sources
 differ on seats that stay empty because a list won more seats than it
 had candidates: Niedersachsen and Thüringen count them, while
-Brandenburg, Sachsen-Anhalt and the sums of list seats count only the
-seats filled. A small council can therefore come out below its legal
-size; Sachsen-Anhalt 1994–2004 has 57 councils with fewer than six
-seats. Like the party seats, `seats_total` is not harmonized and is
-filled in the harmonized files only for their pass-through years.
+Brandenburg, Sachsen-Anhalt, Sachsen 2024 and the sums of list seats
+count only the seats filled. A small council can therefore come out
+below its legal size; Sachsen-Anhalt 1994–2004 has 57 councils with
+fewer than six seats, and in Sachsen 2024 137 of 418 councils are below
+their legal size. Like the party seats, `seats_total` is not harmonized
+and is filled in the harmonized files only for their pass-through years.
 `seats_total_source` names the source document; the sources are listed
 in `data/municipal_elections/metadata/council_seats_sources.csv`, and
 `data/municipal_elections/processed/council_seats_total_sources.csv`
@@ -1475,9 +1508,9 @@ keeps every value each source gives. The values come from GERDA's own
 raw files and, where those have no total, from a collection of
 statistical-office files that Marlon Boehmer compiled and contributed in
 November 2026. They supply Bayern 1990–2020, Sachsen 2004–2014 and
-several other states and years. Where both give a
-total they agree, except in three Gemeinde-elections, where GERDA's file
-is used: Datteln 2009, Tauberbischofsheim 2019 and Rogätz 2019
+several other states and years. Where both give a total they agree,
+except in three Gemeinde-elections, where GERDA's file is used: Datteln
+2009, Tauberbischofsheim 2019 and Rogätz 2019
 (`processed/council_seats_total_disagreements.csv`).
 
 Coverage of `seats_total`: Schleswig-Holstein 2018 and 2023,
@@ -1485,14 +1518,41 @@ Niedersachsen 1991–2016 and the eight kreisfreie Städte plus Hannover in
 2021, Nordrhein-Westfalen 1994–2025 (kreisfreie Städte from 1999),
 Hessen 1993–2026, Rheinland-Pfalz 1994–2019, Baden-Württemberg
 1989–2024, Bayern 1990–2026, Saarland 2014 and 2019, Brandenburg
-2008–2024, Mecklenburg-Vorpommern 2014–2024, Sachsen 2004–2014, Sachsen-
-Anhalt 1994–2024 and Thüringen 1994–2024. In Sachsen-Anhalt, where 34
-codes held two council elections in 2009, each election has its own
-value. Sachsen 2004, 2009 and 2014
-and Saarland 2014 come from preliminary results (vorläufige Ergebnisse).
-Rheinland-Pfalz rows whose 2025 code covers several Gemeinden of the
-election year are `NA`, because the StaLA back-cast adds their councils.
-No council size for the city-states.
+2008–2024, Mecklenburg-Vorpommern 2014–2024, Sachsen 2004–2014 and 2024,
+Sachsen-Anhalt 1994–2024 and Thüringen 1994–2024. In Sachsen-Anhalt,
+where 34 codes held two council elections in 2009, each election has its
+own value. Sachsen 2004, 2009 and 2014 and Saarland 2014 come from
+preliminary results (vorläufige Ergebnisse). Rheinland-Pfalz rows whose
+2025 code covers several Gemeinden of the election year are `NA`,
+because the StaLA back-cast adds their councils. No council size for the
+city-states.
+
+## Every list in Bayern 2020 (`municipal_lists_unharm`)
+
+`municipal_unharm` pools every list without a party column in `other`.
+In Bayern these are mostly local voter groups and joint lists, and in
+2020 they won 18,263 of the 32,952 council seats.
+`municipal_lists_unharm` has one row per list for the council elections
+of 15 March 2020 in all 2,056 Gemeinden. It is not harmonized and covers
+no other election.
+
+The source is the Landesamt’s report B VII 3-6/G 2020 (final results,
+tables 9.1 and 10). Votes are weighted votes, so the lists of a Gemeinde
+add up to its valid ballots, apart from rounding.
+
+| Variable | Type | Description |
+| :------------------------------ | :-------- | :---------------------------------------------------- |
+| `list_nr` | integer | Position of the list within the Gemeinde, as printed. With `ags` and `election_year` it identifies a row. |
+| `list_name` | character | Label as printed. Three labels consisted of a private person’s name; they read “Wählergruppe” here. |
+| `flag_list_name_replaced` | integer | 1 for these three lists, else 0. |
+| `party` | character | Party column of `municipal_unharm` the list belongs to, only where the label is exactly the party’s name. Joint lists (“CSU/Freie Wähler”) and local groups are `other`. Die PARTEI is `die_partei` here, while `municipal_unharm` leaves it in `other` for Bayern. |
+| `votes`, `vote_share` | numeric | Weighted votes and their share of the valid ballots. |
+| `seats` | numeric | Seats won. |
+
+Shares and seats per party equal `municipal_unharm` in every Gemeinde.
+In Amorbach and Oberschwarzach the report prints a few more voters than
+`municipal_unharm` (1,869 and 917 instead of 1,865 and 916); the latter
+keeps its source’s count.
 
 # County elections
 
@@ -1717,10 +1777,10 @@ Direct elections of municipal mayors (Bürgermeister /
 Oberbürgermeister), 1945–2026, covering 13 states. Head-of-county
 elections are published separately — see the Landrat section.
 
-**Files:** `mayoral_unharm` (59,802 x 19), `mayoral_harm` (54,897 x 29),
-`mayoral_candidates` (119,423 x 49), `mayor_panel` (48,458 x 36),
-`mayor_panel_harm` (48,426 x 37), `mayor_panel_annual` (249,095 x 32),
-`mayor_panel_annual_harm` (248,865 x 33) in
+**Files:** `mayoral_unharm` (59,925 x 19), `mayoral_harm` (55,004 x 29),
+`mayoral_candidates` (119,627 x 49), `mayor_panel` (48,570 x 36),
+`mayor_panel_harm` (48,538 x 37), `mayor_panel_annual` (249,346 x 32),
+`mayor_panel_annual_harm` (249,116 x 33) in
 `data/mayoral_elections/final/`.
 
 Hessen is a complete series from the introduction of direct mayoral
@@ -1832,11 +1892,11 @@ name-origin and migration-background fields are `NA`.
 
 ## Mayor panels
 
-`mayor_panel` has one row per person per election (46,364 rows, 22,331
+`mayor_panel` has one row per person per election (48,570 rows, 23,424
 distinct mayors, 1945–2026); `mayor_panel_annual` expands this to one
-row per person per year (240,620 rows), forward-filling the term. The
-`_harm` variants add `ags_21` and map to 2021 boundaries (46,332 and
-240,390 rows). Everything “within the municipality” follows a
+row per person per year (249,346 rows), forward-filling the term. The
+`_harm` variants add `ags_21` and map to 2021 boundaries (48,538 and
+249,116 rows). Everything “within the municipality” follows a
 municipality across Kreisreform renumberings of its code (Sachsen-Anhalt
 2007, Sachsen 2008): the mayor keeps one `person_id` and the term count
 continues.
@@ -1889,7 +1949,7 @@ heads of Städteregion Aachen and Regionalverband Saarbrücken),
 1945–2026, 11 states, 263 counties. Published separately from mayoral
 elections.
 
-**Files:** `landrat_unharm` (2,172 x 19), `landrat_candidates` (5,352 x
+**Files:** `landrat_unharm` (2,181 x 19), `landrat_candidates` (5,365 x
 35) in `data/landrat_elections/final/`. Hessen covers all 21 Landkreise
 from 1993 onward (HSL historical file).
 

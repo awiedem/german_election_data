@@ -429,6 +429,20 @@ are added manually in `02_municipal_harm.R` / `02_county_elec_harm_21.R`:
 Obergeckler (merged after 2023, split back onto 2021 Niedergeckler/Obergeckler
 by population, 0.25/0.75).
 
+**Party seats for Bayern 1996–2020 and Sachsen 2024 (December 2026).** The Bayern
+vote files have no seats. They are joined at the end of the script from the
+Landesamt's party table (`raw/bayern/bayern_all_parties_copy.xlsx`); a seat cell
+is taken only where the table's votes match the row's votes for that party.
+Sachsen 2024 reads `raw/sachsen/statistik-sachsen_GR24_Sitze_SN_LK_KS_GE.xlsx`.
+In both, a list without a seat gets 0 and a party without a list stays `NA`.
+
+**Every list in Bayern 2020:** `code/municipality_elections/04_municipal_lists_by_2020.R`
+reads the Landesamt's report B7361C (PDF, not in the repository; see
+`raw/bayern/b7361c_2020/README.md`) into `municipal_lists_unharm.{rds,csv}`, one
+row per list. Run it after `01_municipal_unharm.R`: it stops unless votes, seats
+and council size equal `municipal_unharm`. Without the PDF it stops, and the
+tracked output is the copy to use.
+
 ### 6.2 Harmonization to 2021 boundaries
 
 **Script:** `code/municipality_elections/02_municipal_harm.R`

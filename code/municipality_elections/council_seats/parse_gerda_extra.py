@@ -1,6 +1,7 @@
 """Council sizes from GERDA raw files no contributed file covers:
-Hessen 2026 (23degrees portal, column "Sitze insgesamt") and
-Mecklenburg-Vorpommern 2024 (Statistischer Bericht, "Mandate" rows)."""
+Hessen 2026 (23degrees portal, column "Sitze insgesamt"),
+Mecklenburg-Vorpommern 2024 (Statistischer Bericht, "Mandate" rows),
+the kreisfreie Städte of Thüringen 2024 and Sachsen 2024."""
 import csv
 import os
 import re
@@ -92,5 +93,35 @@ def th_2024_cities():
     return out
 
 
+SN24 = "data/municipal_elections/raw/sachsen/statistik-sachsen_GR24_Sitze_SN_LK_KS_GE.xlsx"
+
+
+def sn_2024():
+    """Gemeinderäte of 9 June 2024, final results: SZ = seats filled (used; equals
+    the sum of the list seats), SITZE = seats to be filled (seats_statutory). The
+    preliminary 2004-2014 reports print almost only legal council sizes, so they
+    seem to count seats that stayed empty; in 2024, 137 of 418 councils are smaller
+    than their legal size."""
+    d = pd.read_excel(os.path.join(REPO, SN24), sheet_name="GR24_EE_KS_GE", header=None, dtype=str)
+    head = [re.sub(r"\s+", " ", str(v)) for v in d.iloc[1]]
+    lists = [j for j, h in enumerate(head) if h.startswith("SZ_")]
+    assert len(lists) == 17 and str(d.iloc[2, 8]).strip() == "SZ" and str(d.iloc[0, 7]).strip() == "SITZE", head
+    out = []
+    for _, r in d.iterrows():
+        if not re.fullmatch(r"14\d{6}", str(r[5]).strip()):
+            continue
+        vals = [str(r[j]).strip() for j in lists]
+        assert all(v == "x" or v.isdigit() for v in vals), (r[5], vals)
+        ls, tot, legal = sum(int(v) for v in vals if v.isdigit()), int(r[8]), int(r[7])
+        assert ls == tot and tot <= legal, (r[5], ls, tot, legal)
+        x = row("14", str(r[5]).strip(), str(r[6]).strip(), 2024, "2024-06-09", tot, SN24,
+                "sheet 'GR24_EE_KS_GE', column SZ", lsum=ls, mv="")
+        x["seats_statutory"] = legal
+        out.append(x)
+    assert len(out) == 418 and sum(x["seats_total"] for x in out) == 6768, len(out)
+    assert sum(x["seats_statutory"] for x in out) == 7016
+    return out
+
+
 if __name__ == "__main__":
-    write_rows(he_2026() + mv_2024() + th_2024_cities(), "gerda_extra")
+    write_rows(he_2026() + mv_2024() + th_2024_cities() + sn_2024(), "gerda_extra")
