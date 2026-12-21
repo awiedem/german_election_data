@@ -32,6 +32,7 @@ library(data.table)
 library(readxl)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_BB.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 raw_dir <- here("data", "state_elections", "raw",
                 "Landtagswahlen_Wahlkreis", "Brandenburg")
@@ -217,6 +218,10 @@ col_order <- c("state_abbr", "state", "election_year", "election_date",
                "eligible_voters", "number_voters", "valid_votes",
                "invalid_votes", "party_raw", "votes")
 out <- out[, ..col_order]
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+out <- pool_named_independents(out, "parse_BB.R")
+
 setorder(out, election_year, stimme, wkr_nr, party_raw)
 
 out_csv <- file.path(out_dir, "BB_ltw_wkr_long.csv")

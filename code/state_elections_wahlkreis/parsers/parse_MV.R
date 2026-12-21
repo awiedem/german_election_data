@@ -31,6 +31,7 @@ library(data.table)
 library(readxl)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_MV.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 RAW_DIR <- here("data", "state_elections", "raw", "Landtagswahlen_Wahlkreis",
                 "Mecklenburg-Vorpommern")
@@ -742,6 +743,10 @@ setcolorder(final, c("state_abbr","state","election_year","election_date",
                      "wkr_nr","wkr_name","stimme","eligible_voters",
                      "number_voters","valid_votes","invalid_votes",
                      "party_raw","votes"))
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+final <- pool_named_independents(final, "parse_MV.R")
+
 setorder(final, election_year, stimme, wkr_nr, party_raw)
 
 dir.create(dirname(OUT_CSV), recursive = TRUE, showWarnings = FALSE)

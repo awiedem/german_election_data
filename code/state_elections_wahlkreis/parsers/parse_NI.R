@@ -12,6 +12,7 @@ library(data.table)
 library(xml2)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_NI.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 raw_dir <- here("data", "state_elections", "raw",
                 "Landtagswahlen_Wahlkreis", "Niedersachsen")
@@ -516,6 +517,10 @@ cat("  2003: no statewide reference page in archive (Gesamtergebnis.htm is a 404
 cat(" validated via per-(wkr,stimme) integrity check (a) only.\n")
 
 # ---- write output ---------------------------------------------------------
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+all_df <- pool_named_independents(all_df, "parse_NI.R")
+
 fwrite(all_df, out_csv)
 cat(sprintf("\nWROTE %d rows -> %s\n", nrow(all_df), out_csv))
 cat("Distinct party_raw labels:", uniqueN(all_df$party_raw), "\n")

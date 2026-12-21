@@ -35,11 +35,15 @@ WK-% position (nothing is printed there - there is no "x"/"-" placeholder in
 this document, unlike the 2018 report). Ten parties (CDU, SPD, FDP, GRUENE,
 DIE LINKE, REP, FREIE WAEHLER, NPD, PIRATEN, BueSo) are Landesliste parties
 and get a row with an LS value in every single Wahlkreis; five further
-entries (APPD, Buergerbewegung - WIR, FAMILIE SCHMIDT, Menschlichkeit, Wolf
-Ruppert - direkt) are Wahlkreis-only individual/local candidates that appear
-as an EXTRA row only in the specific Wahlkreis(e) they contested (Buerger-
-bewegung - WIR ran in two: WK 18 and WK 52) and never carry an LS value -
-confirmed exhaustively below (VALIDATION step 0).
+entries (APPD, Buergerbewegung - WIR, Menschlichkeit and two independent
+candidates labelled with their own names) are Wahlkreis-only
+individual/local candidates that appear as an EXTRA row only in the
+specific Wahlkreis(e) they contested (Buergerbewegung - WIR ran in two:
+WK 18 and WK 52) and never carry an LS value - confirmed exhaustively
+below (VALIDATION step 0). The two name labels are written as "EB"
+(pins in data/state_elections/metadata/ltw_wkr_named_independents.csv,
+matched by SHA-1 as in ../_pool_named_independents.R), so no candidate's
+name reaches the intermediate file.
 
 PARSING METHOD: pdfplumber words grouped into visual lines (y-tolerance
 2.5pt), then split into a label (x0 < 240pt) and up to four right-aligned
@@ -103,6 +107,7 @@ Run:    python3 code/state_elections_wahlkreis/parsers/00_he09_pdf_parse.py
 """
 
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -117,6 +122,59 @@ PDF = os.path.join(
 )
 OUT_DIR = os.path.join(ROOT, "data", "state_elections", "processed", "wahlkreis", "he_pdf")
 OUT = os.path.join(OUT_DIR, "HE_2009_pdf_long.csv")
+PINS = os.path.join(ROOT, "data", "state_elections", "metadata",
+                    "ltw_wkr_named_independents.csv")
+PARSER = "00_he09_pdf_parse.py"
+
+
+def label_sha1(label):
+    """First 16 hex digits of the SHA-1 of a trimmed UTF-8 label (as in R)."""
+    return hashlib.sha1(label.strip(" \t\r\n").encode("utf-8")).hexdigest()[:16]
+
+
+def pool_named_independents(rows):
+    """Independent candidates labelled with their own name -> "EB".
+
+    Same rule and pins as ../_pool_named_independents.R: every pin must match
+    exactly its pinned number of Wahlkreise with votes, and rows that become
+    identical apart from the votes are summed (one EB row per Wahlkreis and
+    ballot)."""
+    with open(PINS, encoding="utf-8", newline="") as fh:
+        pins = [r for r in csv.DictReader(fh)
+                if r["parser"] == PARSER and r["state_abbr"] == STATE_ABBR
+                and int(r["election_year"]) == ELECTION_YEAR]
+    if not pins:
+        sys.exit(f"no named-independent pins for {PARSER}")
+    want = {r["label_sha1"]: int(r["n_wkr"]) for r in pins}
+    hashes = [label_sha1(r["party_raw"]) for r in rows]
+    for h, n in want.items():
+        got = sum(1 for r, rh in zip(rows, hashes)
+                  if rh == h and r["votes"] not in ("", None) and r["votes"] > 0)
+        if got != n:
+            sys.exit(f"named-independent pin {h}: {got} Wahlkreise with votes, "
+                     f"pinned {n} - check the source by hand")
+    if any(r["party_raw"] == "EB" for r in rows):
+        sys.exit("an EB row exists before pooling")
+    out, pos = [], {}
+    for r, h in zip(rows, hashes):
+        if h not in want:
+            out.append(r)
+            continue
+        r = dict(r, party_raw="EB")
+        key = tuple((k, v) for k, v in r.items() if k != "votes")
+        if key in pos:
+            prev = out[pos[key]]
+            vals = [v for v in (prev["votes"], r["votes"]) if v not in ("", None)]
+            prev["votes"] = sum(vals) if vals else ""
+        else:
+            pos[key] = len(out)
+            out.append(r)
+    eb = [(r["wkr_nr"], r["stimme"]) for r in out if r["party_raw"] == "EB"]
+    if len(eb) != len(set(eb)):
+        sys.exit("more than one EB row per Wahlkreis and ballot")
+    print(f"  {len(want)} named-independent labels pooled as EB "
+          f"({len(rows)} -> {len(out)} rows)")
+    return out
 
 STATE_ABBR, STATE_NAME = "HE", "Hessen"
 N_WKR = 55
@@ -409,6 +467,8 @@ def main():
                 "party_raw": p, "votes": v["wk_count"],
                 "flag_wkr_boundaries_recomputed": 0,
             })
+
+    rows = pool_named_independents(rows)
 
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(OUT, "w", newline="", encoding="utf-8") as fh:

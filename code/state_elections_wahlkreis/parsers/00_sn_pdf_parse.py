@@ -76,6 +76,7 @@ Requires: pikepdf, fontTools (pip install pikepdf fonttools), pdfplumber.
 """
 
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -124,6 +125,10 @@ PAGES = {
 # --- column layouts, in printed left-to-right order ---------------------------
 # Labels are the report's own Kurzbezeichnungen / Präsentationskürzel, as
 # printed in the table headers (2009 report p. 6, 2004 report p. 7/8).
+# Independent candidates whose Kurzbezeichnung is their own name are listed
+# as placeholders "EB-A", "EB-B", ... (one per column) and written as "EB"
+# (pooled, as in ../_pool_named_independents.R; their pins, by SHA-1, are in
+# data/state_elections/metadata/ltw_wkr_named_independents.csv).
 PARTIES = {
     2009: {
         # table 10 (Listenstimmen): the 16 Landeslisten, in Listennummer order
@@ -134,9 +139,9 @@ PARTIES = {
         # table 9 (Direktstimmen): 13 parties + 9 andere Wahlvorschläge
         "t9AL": ["CDU", "DIE LINKE", "SPD", "NPD", "FDP"],
         "t9AR": ["GRÜNE", "PBC", "BüSo", "DSU", "Freie Sachsen", "FP Deutschlands"],
-        "t9BL": ["HUMANWIRTSCHAFT", "SVP", "BILDUNG", "DOSE", "Förster", "Freie Bürger"],
+        "t9BL": ["HUMANWIRTSCHAFT", "SVP", "BILDUNG", "EB-A", "EB-B", "Freie Bürger"],
         "t9BR": ["Für unsere Region", "FW Sachsen", "Frieden", "Gerechtigkeit",
-                 "Nitzsche"],
+                 "EB-C"],
     },
     2004: {
         # table 10 (Listenstimmen): the 13 Landeslisten, in Listennummer order
@@ -146,9 +151,9 @@ PARTIES = {
         # table 9 (Direktstimmen): 13 parties + 10 andere Kreiswahlvorschläge
         "t9AL": ["CDU", "PDS", "SPD", "GRÜNE", "NPD"],
         "t9AR": ["FDP", "DSU", "PBC", "BüSo", "DGG", "Bürgerbewegung"],
-        "t9BL": ["Heine", "Pohl", "FP Deutschlands", "Freie Wähler", "FW Penig",
+        "t9BL": ["EB-A", "EB-B", "FP Deutschlands", "Freie Wähler", "FW Penig",
                  "Offensive D"],
-        "t9BR": ["Schmidt", "PLB", "REP", "Schaudienst", "Unabhängige", "WERNER"],
+        "t9BR": ["EB-C", "PLB", "REP", "EB-D", "Unabhängige", "EB-E"],
     },
 }
 
@@ -156,22 +161,35 @@ PARTIES = {
 # Pinned so that a changed column layout aborts instead of silently remapping
 # parties onto the wrong columns.  Identical across the four page-pairs of a
 # block, which is itself asserted.
+# The four signatures of the table-9 B blocks include the names of
+# independent candidates, so they are pinned as the first 16 hex digits of
+# their SHA-1 ("sha1:...") and compared by header_ok().
 HEADER_PIN = {
     (2009, "t9AL"): "Wk-WahlkreisInsgesamtNr.LandCDUDIELINKESPDNPDFDP",
     (2009, "t9AR"): "FPWahlkreisWk-FreieGRÜNEPBCBüSoDSUDeutsch-LandNr.Sachsenlands",
-    (2009, "t9BL"): "Wk-WahlkreisHUMAN-Nr.LandWIRT-SVPBILDUNGDOSEFörsterFreieBürgerSCHAFT",
-    (2009, "t9BR"): "WahlkreisWk-FürunsereGerechtig-FWSachsenFriedenNitzscheLandNr.Regionkeit",
+    (2009, "t9BL"): "sha1:b4ca41e0208d9adb",
+    (2009, "t9BR"): "sha1:df43054312e311a5",
     (2009, "t10L"): "Wk-WahlkreisInsgesamtNr.LandCDUDIELINKESPDNPDFDPGRÜNE",
     (2009, "t10R"): "DieFPHUMAN-Wk-FreieTierschutz-PBCBüSoDSUREPDeutsch-WIRT-"
                     "PIRATENSVPNr.SachsenparteilandsSCHAFT",
     (2004, "t9AL"): "Wk-WahlkreisInsgesamtNr.LandCDUPDSSPDGRÜNENPD",
     (2004, "t9AR"): "WahlkreisWk-Bürger-LandNr.FDPDSUPBCBüSoDGGbewegung",
-    (2004, "t9BL"): "Wk-WahlkreisFPFreieFWOffen-Nr.LandHeinePohlDeutsch-"
-                    "WählerPenigsiveDlands",
-    (2004, "t9BR"): "WahlkreisWk-Schau-Unab-WER-LandNr.SchmidtPLBREPdiensthängigeNER",
+    (2004, "t9BL"): "sha1:f6b0db5ce7d9ebf3",
+    (2004, "t9BR"): "sha1:40385c03a5110821",
     (2004, "t10L"): "Wk-WahlkreisInsgesamtNr.LandCDUPDSSPDGRÜNENPD",
     (2004, "t10R"): "Wk-Nr.FDPDSUPBCGRAUEBüSoAUFBRUCHDGGTierschutz",
 }
+
+
+def header_ok(sig, pin):
+    """A clear-text pin must equal the signature; a "sha1:" pin its hash."""
+    if pin.startswith("sha1:"):
+        return hashlib.sha1(sig.encode("utf-8")).hexdigest()[:16] == pin[5:]
+    return sig == pin
+
+
+def is_eb(label):
+    return label.startswith("EB-")
 
 # Kreiswahlvorschlaege / Landeslisten as counted in each report's Vorbemerkungen
 # (2009 report p. 7: "398 Direktkandidaten/-innen", 16 Listenparteien;
@@ -409,7 +427,7 @@ def parse_2009_wide(pdf, pairs, key, year):
         _, rrows, rpct, rsig = parse_2009_half(pdf.pages[rp - 1], n_right, "right")
         for tag, sig in ((key + "L", lsig), (key + "R", rsig)):
             pin = HEADER_PIN[(year, tag)]
-            if sig != pin:
+            if not header_ok(sig, pin):
                 sys.exit(f"{year} page {lp if tag.endswith('L') else rp}: "
                          f"header signature\n  got {sig!r}\n  want {pin!r}")
             seen_sig[tag] = sig
@@ -669,7 +687,7 @@ def parse_2004_wide(pdf, pairs, key, year=2004):
         _, rrows, rpct, rsig = parse_2004_half(pdf.pages[rp - 1], n_right, "right")
         for tag, sig, pg in ((key + "L", lsig, lp), (key + "R", rsig, rp)):
             pin = HEADER_PIN[(year, tag)]
-            if sig != pin:
+            if not header_ok(sig, pin):
                 sys.exit(f"{year} page {pg}: header signature\n"
                          f"  got  {sig!r}\n  want {pin!r}")
         if not (len(lrows) == len(rrows) == len(lpct) == len(rpct)):
@@ -1003,7 +1021,7 @@ def main():
                         "eligible_voters": d["eligible"],
                         "number_voters": d["voters"],
                         "valid_votes": valid, "invalid_votes": invalid,
-                        "party_raw": p, "votes": v,
+                        "party_raw": "EB" if is_eb(p) else p, "votes": v,
                     })
 
     # (9) the emitted rows must reproduce the candidate counts the reports state
@@ -1018,6 +1036,22 @@ def main():
         req(n_z == N_WKR * N_LANDESLISTEN[year],
             f"{year}: {n_z} Listenstimmen rows == 60 Wahlkreise x "
             f"{N_LANDESLISTEN[year]} Landeslisten")
+    eb = [(r["election_year"], r["wkr_nr"], r["stimme"]) for r in rows
+          if r["party_raw"] == "EB"]
+    req(len(eb) == len(set(eb)),
+        "at most one independent labelled with a name per Wahlkreis and ballot")
+    pins_path = os.path.join(ROOT, "data", "state_elections", "metadata",
+                             "ltw_wkr_named_independents.csv")
+    with open(pins_path, encoding="utf-8", newline="") as fh:
+        pins = [r for r in csv.DictReader(fh)
+                if r["parser"] == os.path.basename(__file__)]
+    for year in (2004, 2009):
+        n_ph = sum(1 for k in PARTIES[year] for p in PARTIES[year][k] if is_eb(p))
+        n_pin = sum(1 for r in pins if int(r["election_year"]) == year)
+        n_rows = sum(1 for y, _, _ in eb if y == year)
+        req(n_ph == n_pin == n_rows,
+            f"{year}: {n_ph} EB placeholders == {n_pin} pinned labels == "
+            f"{n_rows} EB rows (each in one Wahlkreis)")
     die_if_failed()
 
     os.makedirs(OUT_DIR, exist_ok=True)

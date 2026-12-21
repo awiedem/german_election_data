@@ -33,6 +33,7 @@ library(data.table)
 library(readxl)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_SN.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 raw_dir <- here("data", "state_elections", "raw",
                 "Landtagswahlen_Wahlkreis", "Sachsen")
@@ -398,6 +399,10 @@ stopifnot(all(n_names$V1 == 1L))
 
 all <- rbindlist(list(all, pdf_long), use.names = TRUE)
 setorder(all, election_year, wkr_nr, stimme, party_raw)
+
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+all <- pool_named_independents(all, "parse_SN.R")
 
 cat("\n=========== COMBINED (SN) ===========\n")
 print(all[, .(rows = .N, n_wkr = uniqueN(wkr_nr),

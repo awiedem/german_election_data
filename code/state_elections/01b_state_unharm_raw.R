@@ -7975,7 +7975,7 @@ stopifnot(!anyDuplicated(rp26_ags), all(grepl("^07\\d{6}$", rp26_ags)))
 
 ## Landesstimmen block: "ungültige/gültige Landesstimmen", then party/percent
 ## pairs up to the fixed-width tail. Lists that stood only in some Wahlkreise
-## (Bastian Ruhl, Team Todenhöfer, Yunus Emre, Die PARTEI) have an empty
+## (two independent candidates, Team Todenhöfer, Die PARTEI) have an empty
 ## Landesstimme column and are skipped.
 rp26_inv_col   <- rp26_col("ungültige Landesstimmen")
 rp26_valid_col <- rp26_col("gültige Landesstimmen")

@@ -39,6 +39,7 @@ library(data.table)
 library(readxl)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_HH.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 RAW <- here("data", "state_elections", "raw", "Landtagswahlen_Wahlkreis", "Hamburg")
 OUT <- here("data", "state_elections", "processed", "wahlkreis", "HH_ltw_wkr_long.csv")
@@ -100,7 +101,7 @@ strip_gesamt <- function(x) trimws(sub("\\s*-\\s*Gesamtstimmen\\s*$", "", x))
 
 # Read a Windows-1252-encoded CSV's lines and re-encode to UTF-8 so column names
 # with umlauts (gültige Stimmen, Wähler, GRÜNE) and the CP1252 en-dash (0x96, in
-# e.g. "Romuald Jasinski – Integration") survive fread(text=). These Statistikamt
+# e.g. a 2011 Wahlkreis label "<name> – <word>") survive fread(text=). These Statistikamt
 # Nord files are CP1252, NOT strict ISO-8859-1 (0x96 is undefined in latin1).
 read_latin1_lines <- function(file) {
   iconv(readLines(file, encoding = "latin1", warn = FALSE),
@@ -493,6 +494,10 @@ col_order <- c("state_abbr","state","election_year","election_date","wkr_nr",
                "wkr_name","stimme","eligible_voters","number_voters",
                "valid_votes","invalid_votes","party_raw","votes")
 final <- final[, ..col_order]
+
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+final <- pool_named_independents(final, "parse_HH.R")
 
 fwrite(final, OUT)
 cat("\nWrote", nrow(final), "rows ->", OUT, "\n")

@@ -30,6 +30,16 @@ add no columns to the election files and are not a new package dataset.
   the source). Donor rows carry NA counts and shares; receiver rows hold the pooled
   unit, electorate included. Written by `01b_state_unharm_raw.R` from the source file.
   The rows involved carry `flag_pooled = 1` in all four state files.
+- `ltw_wkr_named_independents.csv`: the 88 labels (23 state-years) of the
+  constituency files `ltw_wkr_unharm*` that name an independent candidate and
+  have been pooled as `eb` since December 2026. The key is `state_abbr`,
+  `election_year` and `label_sha1`, the first 16 hex digits of the SHA-1 of
+  the label as the source prints it (trimmed, UTF-8). `column_sha1` is the same
+  hash of the column name that releases before December 2026 used. `parser`
+  names the script that applies the pin, `n_wkr` the number of constituencies
+  where the label has votes (the parser stops if that changes), `kind` the form
+  of the label and `source` the document that shows it to be a candidate. The
+  table holds no names.
 - `bremen_official_counts_1947_1995.csv`: eligible voters, voters, invalid and valid
   ballots of Stadt Bremen (04011000) and Bremerhaven (04012000) for the
   Bürgerschaftswahlen 1947-1995, from the Statistisches Landesamt Bremen

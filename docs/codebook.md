@@ -1056,8 +1056,8 @@ party_data <- state_unharm[party_cols]
 
 ## Constituency level
 
-**Files:** `ltw_wkr_unharm` (10,128 x 463), `ltw_wkr_unharm_long`
-(170,469 x 17) in `data/state_elections/final/`. 106 elections,
+**Files:** `ltw_wkr_unharm` (10,128 x 380), `ltw_wkr_unharm_long`
+(169,134 x 17) in `data/state_elections/final/`. 106 elections,
 1980–2026 (Saarland reaches back to 1980; all other states 1990 or
 later).
 
@@ -1107,6 +1107,20 @@ seven instead of six. The same number is therefore not always the same
 constituency as in 2023. The source labels each independent direct
 candidate with the surname; GERDA pools their votes as `eb`, as in 2021
 and 2023.
+
+**Independent candidates labelled with their own name are pooled as `eb`.**
+Some sources label an independent direct candidate with the candidate’s own
+name: Brandenburg 2009–2024 (“EB” and the surname), Hamburg 2008, 2011,
+2020 and 2025, Hessen 2009, Mecklenburg-Vorpommern 2011, Niedersachsen 2003,
+Rheinland-Pfalz 2001–2026 and Sachsen 1994 and 2004–2024. GERDA does not
+publish these names as party columns. Since December 2026 their votes are in
+`eb`, as for Berlin: one row per constituency and ballot, with the votes where
+such a candidate stood and the source’s own notation (`NA` or 0) elsewhere.
+This covers 88 labels in 23 state-years, which releases before December 2026
+published as 83 columns of their own. In two constituencies two of these
+candidates stood (Niedersachsen 2003 and Sachsen 2019); `eb` holds their sum
+there. Independents with a generic label (`einzelbewerber`, `ezb`, `eb_1`, …)
+and Wählergruppen keep their columns.
 
 **Hessen 2013 sits on the 2018 constituency boundaries.** The only
 published constituency figures for the 2013 Landtagswahl are the

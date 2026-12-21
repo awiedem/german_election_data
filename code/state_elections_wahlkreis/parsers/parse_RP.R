@@ -10,6 +10,7 @@ library(readxl)
 library(data.table)
 
 here::i_am("code/state_elections_wahlkreis/parsers/parse_RP.R")
+source(here::here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
 
 raw_dir <- here("data", "state_elections", "raw",
                 "Landtagswahlen_Wahlkreis", "Rheinland-Pfalz")
@@ -290,6 +291,10 @@ print(combined[, .(n_wkr = uniqueN(wkr_nr)), by = election_year])
 # =====================================================================
 # WRITE
 # =====================================================================
+# Independents labelled with their own name are pooled as "EB"
+# (pins in data/state_elections/metadata/ltw_wkr_named_independents.csv).
+combined <- pool_named_independents(combined, "parse_RP.R")
+
 dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
 fwrite(combined, out_path)
 cat("\nWrote", nrow(combined), "rows to", out_path, "\n")

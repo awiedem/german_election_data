@@ -160,6 +160,17 @@ still missing: `docs/ltw_wkr_recoverability.md`. Audit: 0 FAIL.
   5,108 erststimme votes for "Anderer Kreiswahlvorschlag" (warns, doesn't halt).
 - [ ] The remaining Wahlkreis gaps are OCR-class (see the recoverability doc); they
   join the OCR problem in item 1 above rather than the clean pipeline.
+- [ ] Named independents pooled as `eb` (December 2026; pins in
+  `data/state_elections/metadata/ltw_wkr_named_independents.csv`). From the Codex
+  review of 2026-12-22: (a) pooling is by pin, so review the labels of every new
+  state-year for names before release; (b) audit section 24 checks aggregate `eb`
+  counts: pin the pooled votes per state, year, Wahlkreis and Stimme; (c) on a header
+  mismatch `00_sn_pdf_parse.py` prints the observed signature, which can hold
+  surnames: print its hash instead.
+- [ ] Berlin 2026 result workbook (`DL_BE_AGHBVV2026.xlsx`, three copies) is
+  gitignored: unlike the 2023 edition it prints the names of independent direct
+  candidates. Decide whether to track it like the other official raw files or to add a
+  name-stripped copy; until then a fresh clone cannot rebuild Berlin 2026.
 
 ---
 

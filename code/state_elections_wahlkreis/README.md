@@ -109,12 +109,22 @@ einzelstimme; later years are erst/zweit). Bayern's constituency is the **Stimmk
 | Sachsen-Anhalt | 1990,1994,1998,2002,2006,2011,2016,2021,2026 |
 | Thüringen | 1990,1994,1999,2004,2009,2014,2019,2024 |
 
-106 elections · 10,128 wide rows · 170,469 long rows · 446 party columns · 1980–2026.
+106 elections · 10,128 wide rows · 169,134 long rows · 363 party columns · 1980–2026.
 
 Added December 2026: Berlin and Mecklenburg-Vorpommern, both 20 September 2026 (final results).
 In the Berlin workbook the column of each independent direct candidate is headed with the surname;
 `parse_BE.R` pools these columns as `EB`, so that no name reaches the output. Berlin's Wahlkreise
 were re-cut for 2026 (Bezirk 02 has five instead of six, Bezirk 09 seven instead of six).
+
+Independents labelled with their own name (December 2026). Sources in BB, HE 2009, HH,
+MV 2011, NI 2003, RP and SN label some independent direct candidates with their name. The
+parsers pool these labels as `EB`, as Berlin's are pooled (`_pool_named_independents.R`;
+`00_he09_pdf_parse.py` and `00_sn_pdf_parse.py` do the same in Python). The 88 labels are
+pinned in `data/state_elections/metadata/ltw_wkr_named_independents.csv` by a hash of the
+label, so no tracked file holds a name. A parser stops if a pin no longer matches its source.
+Audit §24 checks that no label in the final files or the intermediates is a pinned name or
+looks like a named independent.
+
 What remains missing and why (OCR-class scans, corrupt raw, percentages-only, absent
 raw, or no constituency level): `docs/ltw_wkr_recoverability.md`.
 
@@ -249,6 +259,12 @@ Family notes (full detail in each script's docstring):
   §17-20 were calibrated against the pre-change published file: §17 fires on 1,064 rows
   (704 Brandenburg placeholders + 360 blank Mecklenburg-Vorpommern names), §19 on Hessen
   having only 2023, §20 on the flag column being absent — and all fall silent afterwards.
+
+  §24 (December 2026) adds five checks: the pin table of named independents, no party label
+  in the final files or the 26 intermediates that is a pinned name, none that looks like a
+  name marked as an independent, and the pooled `eb` votes per state-year. Calibrated against
+  the published file: it fails on 83 final and 88 intermediate labels and falls silent after
+  the pooling.
 
   §23 (September 2026) checks `flag_wkr_changed_since_prev`. It asserts that the flag is
   0/1/NA and the same in long and wide, that only ST 2026 is assessed, and that exactly WK 07/08

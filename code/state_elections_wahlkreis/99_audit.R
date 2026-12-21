@@ -634,5 +634,72 @@ if (exists("mun")) {   # state_unharm, read in section 21
   } else { bad("state_unharm Niedere Boerde electorate differs from the pinned transfer"); print(nb) }
 }
 
+sec("24. NO PERSONAL NAMES AS PARTY LABELS (named independents pooled as eb)")
+# Sources in BB, HE 2009, HH, MV 2011, NI 2003, RP and SN label some
+# independent Wahlkreis candidates with their own name. The parsers pool these
+# labels as "EB" -> `eb` (decision 2026-12-18; _pool_named_independents.R). The
+# labels are pinned by SHA-1 only, in data/state_elections/metadata/
+# ltw_wkr_named_independents.csv, so this section names no one.
+#  (a) no final party label / wide column and no intermediate party_raw hashes
+#      to a pinned label;
+#  (b) no label has the shape of a name marked as an independent ("EB <name>",
+#      "EV <name>", "Einzelbewerber: <name>", "<name> (Einzelbewerber)",
+#      "Name, Vorname") - catches a NEW one the pins do not know;
+#  (c) each pinned state-year has `eb` with votes in exactly the pinned number
+#      of Wahlkreise and the pinned total (two named independents shared one
+#      Wahlkreis in NI 2003 and SN 2019, so 88 pins give 86 rows).
+# Calibrated on the build before pooling: (a) 83 final labels + 98 intermediate
+# labels, (b) 47 labels, (c) all 23 state-years fail.
+source(here("code", "state_elections_wahlkreis", "_pool_named_independents.R"))
+npins <- read_named_indep_pins()
+if (nrow(npins) != 88L || anyDuplicated(npins[, .(state_abbr, election_year, label_sha1)])) {
+  bad(sprintf("named-independent pin table: %d rows (expected 88, unique per state-year)", nrow(npins)))
+} else ok("named-independent pin table: 88 pins in 23 state-years, unique")
+
+fin_labels <- union(unique(long$party), pc)
+hit_fin <- fin_labels[label_sha1(fin_labels) %in% npins$column_sha1]
+inter_files <- list.files(INTER, pattern = "_long\\.csv$", recursive = TRUE, full.names = TRUE)
+raw_labels <- unique(rbindlist(lapply(inter_files, function(f)
+  unique(fread(f, select = c("state_abbr", "election_year", "party_raw"), encoding = "UTF-8")))))
+hit_raw <- raw_labels[label_sha1(party_raw) %in% npins$label_sha1]
+if (length(hit_fin) == 0L) ok("(a) no final party label or wide column is a pinned name label")
+if (length(hit_fin) > 0L) bad(sprintf("(a) %d final party labels/columns are pinned name labels (not printed)", length(hit_fin)))
+if (nrow(hit_raw) == 0L) ok(sprintf("(a) no party_raw in the %d intermediate files is a pinned name label", length(inter_files)))
+if (nrow(hit_raw) > 0L) { bad(sprintf("(a) %d intermediate party_raw labels are pinned name labels:", nrow(hit_raw)))
+  print(hit_raw[, .N, by = .(state_abbr, election_year)]) }
+
+name_shape_raw <- paste0("^(EB|EV)\\s+\\p{L}{2,}|^Einzelbewerber(in)?\\s*:\\s*\\p{L}|",
+                         "\\(Einzelbewerber(in)?\\)\\s*$|^\\p{Lu}\\p{Ll}+(-\\p{Lu}\\p{Ll}+)?,\\s+\\p{Lu}\\p{Ll}+")
+name_shape_col <- "^(eb|ev)_[a-z]{3,}$|^einzelbewerber(in)?_(?!innen$)[a-z]{3,}|^(?!einzelbewerber).*_einzelbewerber(in)?$"
+shp_raw <- raw_labels[grepl(name_shape_raw, party_raw, perl = TRUE)]
+shp_fin <- fin_labels[grepl(name_shape_col, fin_labels, perl = TRUE)]
+if (nrow(shp_raw) == 0L && length(shp_fin) == 0L) {
+  ok("(b) no label has the shape of a name marked as an independent")
+} else {
+  bad(sprintf("(b) %d intermediate / %d final labels look like a named independent (pool them as EB and pin them):",
+              nrow(shp_raw), length(shp_fin)))
+  print(shp_raw[, .N, by = .(state_abbr, election_year)])
+}
+
+EB_FIX <- c("BB_2009" = 9, "BB_2014" = 3, "BB_2019" = 7, "BB_2024" = 7, "HE_2009" = 2,
+            "HH_2008" = 4, "HH_2011" = 2, "HH_2020" = 1, "HH_2025" = 3, "MV_2011" = 4,
+            "NI_2003" = 13, "RP_2001" = 1, "RP_2006" = 3, "RP_2011" = 1, "RP_2016" = 2,
+            "RP_2021" = 2, "RP_2026" = 2, "SN_1994" = 4, "SN_2004" = 5, "SN_2009" = 3,
+            "SN_2014" = 3, "SN_2019" = 1, "SN_2024" = 4)
+EB_VOTES <- c("BB_2009" = 5528, "BB_2014" = 724, "BB_2019" = 6789, "BB_2024" = 8938,
+              "HE_2009" = 497, "HH_2008" = 6736, "HH_2011" = 2248, "HH_2020" = 1067,
+              "HH_2025" = 4184, "MV_2011" = 1054, "NI_2003" = 5197, "RP_2001" = 395,
+              "RP_2006" = 1228, "RP_2011" = 413, "RP_2016" = 999, "RP_2021" = 1678,
+              "RP_2026" = 624, "SN_1994" = 2431, "SN_2004" = 4633, "SN_2009" = 5492,
+              "SN_2014" = 847, "SN_2019" = 763, "SN_2024" = 1790)
+ebg <- long[party == "eb" & votes > 0, .(n = .N, v = sum(votes)), by = .(sy = paste0(state_abbr, "_", election_year))]
+ebg <- merge(data.table(sy = names(EB_FIX), n_fix = EB_FIX, v_fix = EB_VOTES[names(EB_FIX)]), ebg, by = "sy", all.x = TRUE)
+off <- ebg[is.na(n) | n != n_fix | v != v_fix]
+pin_sy <- unique(npins[, paste0(state_abbr, "_", election_year)])
+if (nrow(off) == 0L && setequal(pin_sy, names(EB_FIX))) {
+  ok(sprintf("(c) eb in all %d pinned state-years: %d Wahlkreis rows with votes, %s votes, as pinned",
+             nrow(ebg), sum(ebg$n), format(sum(ebg$v), big.mark = ",")))
+} else { bad("(c) eb rows/votes differ from the pinned fixtures in:"); print(off) }
+
 cat(sprintf("\n=================  AUDIT SUMMARY: %d FAIL, %d WARN  =================\n", fail, warn))
 quit(status = if(fail>0) 1 else 0)
