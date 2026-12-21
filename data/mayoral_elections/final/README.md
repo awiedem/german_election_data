@@ -8,13 +8,13 @@ Scope: head-of-municipality elections (`Bürgermeisterwahl`, `Oberbürgermeister
 
 | File | Rows | Cols | Unit | Description |
 |---|---|---|---|---|
-| `mayoral_unharm` | 59,802 | 19 | Election | One row per election-round (winner-level summary), original boundaries |
-| `mayoral_harm` | 54,897 | 29 | Election | Same as above, mapped to 2021 municipal boundaries |
-| `mayoral_candidates` | 119,423 | 49 | Candidate | One row per candidate per election cycle (wide format), original boundaries, incl. candidate characteristics |
-| `mayor_panel` | 48,458 | 36 | Person-election | Within-mayor panel with person IDs and ID provenance, original boundaries |
-| `mayor_panel_harm` | 48,426 | 37 | Person-election | Same as above, mapped to 2021 municipal boundaries |
-| `mayor_panel_annual` | 249,095 | 32 | Person-year | Annual panel (forward-filled from elections), original boundaries |
-| `mayor_panel_annual_harm` | 248,865 | 33 | Person-year | Same as above, mapped to 2021 municipal boundaries |
+| `mayoral_unharm` | 59,925 | 19 | Election | One row per election-round (winner-level summary), original boundaries |
+| `mayoral_harm` | 55,004 | 29 | Election | Same as above, mapped to 2021 municipal boundaries |
+| `mayoral_candidates` | 119,627 | 49 | Candidate | One row per candidate per election cycle (wide format), original boundaries, incl. candidate characteristics |
+| `mayor_panel` | 48,570 | 36 | Person-election | Within-mayor panel with person IDs and ID provenance, original boundaries |
+| `mayor_panel_harm` | 48,538 | 37 | Person-election | Same as above, mapped to 2021 municipal boundaries |
+| `mayor_panel_annual` | 249,346 | 32 | Person-year | Annual panel (forward-filled from elections), original boundaries |
+| `mayor_panel_annual_harm` | 249,116 | 33 | Person-year | Same as above, mapped to 2021 municipal boundaries |
 
 All files are available as `.rds` and `.csv`.
 
@@ -288,7 +288,7 @@ One row per person per election. Tracks individual mayors across multiple terms,
 | `candidate_name_origin_conf` | Confidence in origin classification (0.50--0.95). |
 | `candidate_name_origin_method` | Detection method for origin classification. |
 
-**Coverage**: 23,379 unique mayors (unharm) / 23,368 (harm), spanning 48,458 / 48,426 person-elections. Candidate gender is populated on 35,753 / 35,753 person-elections; for Bayern (19,688) it comes from the given names in the printed *Bürgermeisterverzeichnisse* and candidate lists, which are not published themselves, and from the 2026 *Mandatsträger* file. Name origin and migration background are NA for Bayern before 2026. All rows carry an explicit `person_id_method`.
+**Coverage**: 23,424 unique mayors (unharm) / 23,413 (harm), spanning 48,570 / 48,538 person-elections. Candidate gender is populated on 35,865 / 35,865 person-elections; for Bayern (19,688) it comes from the given names in the printed *Bürgermeisterverzeichnisse* and candidate lists, which are not published themselves, and from the 2026 *Mandatsträger* file. Name origin and migration background are NA for Bayern before 2026. All rows carry an explicit `person_id_method`.
 
 **Bayern person keys.** Bayern mayors are linked across terms by the workbook's first-Amtsantritt date. Where that date is impossible for the round (more than 200 days after it) or the register names (read from the restricted register data; only the pseudonymous ids are published) show two different people under one date, `03_mayor_panel.R` splits the later or earlier mayor off (30 new person_ids; existing ids unchanged). Where the names, or without names the same list held continuously within one term, show it is the same person, the rounds stay together and only the wrong start date is dropped.
 
@@ -345,7 +345,7 @@ Otherwise an open term runs to 2026. A year with no row means the mayor is unkno
 | `candidate_name_origin_conf` | Confidence in origin classification |
 | `candidate_name_origin_method` | Detection method for origin classification |
 
-**Coverage**: 249,095 person-years (unharm) / 248,865 (harm), years 1945--2026. In the `_harm` versions several predecessor mayors can hold office in one 2021 unit in the same year (before a merger): the term counters follow the original municipality, so filter or aggregate by `ags` and `year` as the analysis needs. Candidate characteristics are forward-filled across the term (constant within each mayor-term).
+**Coverage**: 249,346 person-years (unharm) / 249,116 (harm), years 1945--2026. In the `_harm` versions several predecessor mayors can hold office in one 2021 unit in the same year (before a merger): the term counters follow the original municipality, so filter or aggregate by `ags` and `year` as the analysis needs. Candidate characteristics are forward-filled across the term (constant within each mayor-term).
 
 ---
 
@@ -354,7 +354,7 @@ Otherwise an open term runs to 2026. A year with no row means the mayor is unkno
 | State | HW Elections | SW Elections | Detection Method |
 |---|---|---|---|
 | Bayern | 32,460 | 3,322 | `Wahlart` column in raw data (incl. 8/22 March 2026 Kommunalwahl) |
-| Sachsen | 1,876 | 300 | `Status` VE/EE + date matching |
+| Sachsen | 1,910 | 305 | `Status` VE/EE + date matching |
 | Nordrhein-Westfalen | 1,522 | 332 | 60-day cycle detection |
 | Baden-Württemberg | 1,251 | 169 | `Wahlart` H/N/S in the StaLA report (Neuwahl and Stichwahl) + Komm.ONE rounds |
 | Niedersachsen | 1,003 | 240 | Separate Stichwahl PDFs (2006/2013) + round detection |
@@ -377,7 +377,7 @@ Otherwise an open term runs to 2026. A year with no row means the mayor is unkno
 | Bayern | 09 | 1945--2026 | 35,778 | 12,702 | 32,335 | Excel (Bayerisches Landesamt historical series + 2026 Mandatsträger) |
 | Brandenburg | 12 | 1993--2026 | 3,612 | 2,099 | 3,165 | Excel (Landeswahlleiter, on request) + wahlen.brandenburg.de + Statistische Berichte B VII 3-6 (1993-2024) + Gemeinden's result reports 2004-2013 (Landeswahlleiter archive, scans) + the Landeswahlleiter's archived result pages 2001-2017 (Internet Archive) |
 | Hessen | 06 | 1993--2026 | 2,996 | 1,359 | 2,497 | HSL historical workbook + October 2026 table + B VII m names + municipal votemanager |
-| Sachsen | 14 | 2001--2024 | 2,176 | 1,112 | 1,876 | Excel (Bürgermeisteratlas) |
+| Sachsen | 14 | 2001--2025 | 2,215 | 1,135 | 1,910 | Excel (Bürgermeisteratlas, 2001--2025 edition) |
 | Sachsen-Anhalt | 15 | 1994--2026 | 4,698 | 2,611 | 4,214 | Excel (Stat. Landesamt "BM-Wahl ab 1994") + Dezernat-13 extract + registers B VII 702 (2004-2011) |
 | Nordrhein-Westfalen | 05 | 2009--2025 | 1,854 | 934 | 1,522 | Excel (IT.NRW) |
 | Rheinland-Pfalz | 07 | 1994--2026 | 1,083 | 132 | 205 | Excel (Stat. Landesamt, editions of 19.12.2025 and 12.10.2026) |

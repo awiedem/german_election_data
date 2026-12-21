@@ -4,15 +4,15 @@
 
 ### Unharmonized (original municipal boundaries)
 
-- **`state_unharm.rds/.csv`** -- Municipality-level state election results from official state statistics offices. Covers all 16 German states, 1946--2026 (availability varies by state). 153,030 rows (all individual party columns preserved). Produced by `code/state_elections/01b_state_unharm_raw.R`.
+- **`state_unharm.rds/.csv`** -- Municipality-level state election results from official state statistics offices. Covers all 16 German states, 1946--2026 (availability varies by state). 153,804 rows (all individual party columns preserved). Produced by `code/state_elections/01b_state_unharm_raw.R`.
 
 ### Harmonized (fixed administrative boundaries)
 
 All harmonized files use population-weighted crosswalks to map results onto fixed municipal boundaries, enabling comparison across time. Coverage: 1946--2026; before 1990 only the West German states, without ten elections (see "Elections before 1990" below).
 
-- **`state_harm_21.rds/.csv`** -- Harmonized to 2021 municipal boundaries. Produced by `code/state_elections/02b_state_harm_21.R`. 136,823 rows.
-- **`state_harm_23.rds/.csv`** -- Harmonized to 2023 municipal boundaries. Produced by `code/state_elections/04_state_harm_23.R`. 136,717 rows.
-- **`state_harm_25.rds/.csv`** -- Harmonized to 2025 municipal boundaries. Produced by `code/state_elections/05_state_harm_25.R`. 136,578 rows.
+- **`state_harm_21.rds/.csv`** -- Harmonized to 2021 municipal boundaries. Produced by `code/state_elections/02b_state_harm_21.R`. 137,553 rows.
+- **`state_harm_23.rds/.csv`** -- Harmonized to 2023 municipal boundaries. Produced by `code/state_elections/04_state_harm_23.R`. 137,447 rows.
+- **`state_harm_25.rds/.csv`** -- Harmonized to 2025 municipal boundaries. Produced by `code/state_elections/05_state_harm_25.R`. 137,308 rows.
 
 ## Archive: `_old_regionalstatistik/`
 
@@ -71,14 +71,14 @@ Municipality names (`ags_name_21` in `state_harm_21`, `ags_name` in `state_harm_
 | Sachsen-Anhalt | 15 | 1990--2026 | 1990--2026 | |
 | Sachsen | 14 | 1990--2024 | 1990--2024 | |
 | Brandenburg | 12 | 1990--2024 | 1990--2024 | 1990/1994 OCR-digitized |
-| Mecklenburg-Vorpommern | 13 | 1990--2021 | 1990--2021 | |
+| Mecklenburg-Vorpommern | 13 | 1990--2026 | 1990--2026 | |
 | Baden-Württemberg | 08 | 1952--2026 | 1952--2026 | 1952 constituent assembly on 1979 boundaries; electorate and turnout unavailable |
 | Hessen | 06 | 1946--2023 | 1946--2023 | 1970--1978: postal votes booked on the Landkreis, distributed over its Gemeinden; 1978: the Stadt Lahn is one row (06117000), split over its five successors in the harmonized files |
 | Saarland | 10 | 1970--2022 | 1980--2022 | 1970/1975 OCR-digitized, not harmonized |
 | Hamburg | 02 | 1966--2025 | 1966--2025 | City-state (1 row/election); 5-vote system since 2011 |
 | Niedersachsen | 03 | 1974--2022 | 1974--2022 | |
 | Nordrhein-Westfalen | 05 | 1947--2022 | 1975--2022 | 1947--1970 county-level only, not harmonized |
-| Berlin | 11 | 1990--2023 | 1990--2023 | City-state (1 row/election) |
+| Berlin | 11 | 1990--2026 | 1990--2026 | City-state (1 row/election) |
 | Bremen | 04 | 1946--2023 | 1946--2023 | City-state (2 rows: Stadt Bremen + Bremerhaven) |
 | Schleswig-Holstein | 01 | 1983--2022 | 1983--2022 | 1983: in-person votes only; turnout unavailable |
 | Bayern | 09 | 1946--2023 | 1946--2023 | Reports Gesamtstimmen (Erst+Zweit combined); every list named, 1946--1982 from GENESIS-Online Bayern |

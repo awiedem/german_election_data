@@ -3059,11 +3059,11 @@
       "candidate_voteshare_hw",
       "candidate_voteshare_sw"
     ],
-    "source_sha256": "4529377597f1f865dc728460832e593e96116d0452e53c8964dc236c4dbc544e",
-    "rds_sha256": "8b85b765bda9ff3dc3f8e2d6a4adab97822d0b8bfe518a23b36c29d43a90db36",
+    "source_sha256": "704f03dc2c92a29038cff6ae23f14a5af48d7b73b953d37ec1bd59c4468ad6df",
+    "rds_sha256": "7bb2cca49296585d4728f17244b16996eb339037258d630ad8da772c51266255",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "bbb6b573ff13caf4f7985214c1f18790adc8d0e08cc25a2bb45b3782816b68e4",
-    "bytes": 713602,
+    "xlsx_sha256": "cd4f34ec954068a99c9898c18ab5025d4132cc85ac5dbb686472252b632b20d8",
+    "bytes": 713702,
     "source": "data/landrat_elections/final/landrat_candidates.csv"
   },
   "data/landrat_elections/final/landrat_unharm": {
@@ -3074,15 +3074,15 @@
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "b0ac2cc58d51d4f3cbb8a66815d883721f98028176b76cf47882ba547fb0f790",
-    "rds_sha256": "9dcca97731970df74b669e4d9c29a3dba62dd193b6e8a80e4adea29d58fb2ad2",
+    "source_sha256": "3b1f4051d59e4aa44630f13f88958098fe4f5504d68251d704b5c66a1dc12aa6",
+    "rds_sha256": "ef28fe3672d6efc60058a13251aa8a30344d2c71156c072e0510faca034f93c1",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "0185ed37cd03086de2cb0bd4fc29b2a4c4429de5f9bff2bfb14448054cc36ee1",
-    "bytes": 250677,
+    "xlsx_sha256": "55fb19a6a02f5d8354c9792fe3b0711aeb9f406538d7be7972cc115d4238e904",
+    "bytes": 250730,
     "source": "data/landrat_elections/final/landrat_unharm.csv"
   },
   "data/mayoral_elections/final/mayor_panel": {
-    "rows": 48536,
+    "rows": 48570,
     "columns": 36,
     "sheets": 1,
     "percentage_columns": [
@@ -3092,11 +3092,11 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "6ffea2e71fa5e089bb5582f8d24d544408d3b7ba1049ac67445e4b30106555b5",
-    "rds_sha256": "e3ee500f07274f0e0a026d5dfbb1c6ff6c159ec5eb945b91dbfa810391b2dac5",
+    "source_sha256": "f0d61bdd5c9123120ff3ad8a8f2662ed60510d78c2a2ad5bc25d10271d109167",
+    "rds_sha256": "dbb994a668a9cb4c7be70439a79002940f95acc7d4f2634bff618cf6e780722a",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "aa677a66b058e0c6542bed694fcbef1dc347b8f79c953305762fda351c58ba38",
-    "bytes": 7159322,
+    "xlsx_sha256": "59911ac750548214bdddc198351fd8a1f8fbdbd18015d2b4bf7a13177699ad9e",
+    "bytes": 7165464,
     "source": "data/mayoral_elections/final/mayor_panel.csv"
   },
   "data/mayoral_elections/final/mayor_panel_annual": {
@@ -3109,11 +3109,11 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "d0a039f5780533081feb4d55646fb44f273a6021ddca54b7dd1159332d198758",
-    "rds_sha256": "d8992998ea8a0f6b8cd289a37c8376f17a699aae69792378c8b0b7cbd5607829",
+    "source_sha256": "464efb2aebeecec7a0e5fc9d19b947ed710d4605b988f37c08cc8f0049baad7e",
+    "rds_sha256": "81ad330b141a7394e3be1cbb9b9de3f2e78246017fdee69969539349684aa3bb",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "c2442ee56231dff3682784203e2e8b92a1f924583fbc76165a3c9d66aba94df8",
-    "bytes": 27006368,
+    "xlsx_sha256": "d3925f1f588d24b32a27ee2ab1cb76332334c41e148a2c8d25b52fdafcb2eae4",
+    "bytes": 27009592,
     "source": "data/mayoral_elections/final/mayor_panel_annual.csv"
   },
   "data/mayoral_elections/final/mayor_panel_annual_harm": {
@@ -3126,15 +3126,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "aa36132add672218fbe00ea9a4189b152f5e85b90a9377c7bc65be6394f9f37e",
-    "rds_sha256": "bcf55714c8690ffbf53b21138f9749f26abd4b242cdd01f74b09e94a7243c15f",
+    "source_sha256": "c65e75341f0ac3bfd7d441ecf045f9fc144807228bc796d3fa44867c4f6e7ae2",
+    "rds_sha256": "bf09d5203db0eb6d87906cf630a074f1fdbc039ab56857f3e71608ed3c1c36af",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "5a0e5bccf97c31d037e0428b4de6ad924353eec624984b01f946a0ae79d0224d",
-    "bytes": 27964047,
+    "xlsx_sha256": "b3861964287acae4f69d2943f2f3c1df0bdaa34e86e87f75ab03947cc28653b4",
+    "bytes": 27967454,
     "source": "data/mayoral_elections/final/mayor_panel_annual_harm.csv"
   },
   "data/mayoral_elections/final/mayor_panel_harm": {
-    "rows": 48504,
+    "rows": 48538,
     "columns": 37,
     "sheets": 1,
     "percentage_columns": [
@@ -3144,15 +3144,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "85d49e4b1baaa968252e6992f558ce9993c1ff6b966572e6754337f9893f5177",
-    "rds_sha256": "5ec54427c1e6d01736d5249cc58a8c26c0647b3df4da8187888bbbfe06f34643",
+    "source_sha256": "b18ba1aff165ab4fcbc9c88ccddfd382bbc63cdf357bc5f38ff3697e72b96263",
+    "rds_sha256": "499986aa2dc2e3d0bf8dfa027298b8e95eee248d88adeee2d3998fb25b4f3e95",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "e9a282d7b6d00b9481b2961bb61feb5e91cd8786fb053f7c7dd93863c6584f4f",
-    "bytes": 7395835,
+    "xlsx_sha256": "adf423c2970fb2c72254e0df083a3f6fc4d79c482a2cbf6722a0d8917fd443d9",
+    "bytes": 7402260,
     "source": "data/mayoral_elections/final/mayor_panel_harm.csv"
   },
   "data/mayoral_elections/final/mayoral_candidates": {
-    "rows": 119496,
+    "rows": 119627,
     "columns": 49,
     "sheets": 1,
     "percentage_columns": [
@@ -3164,45 +3164,45 @@
       "candidate_migration_bg_prob",
       "candidate_surname_county_share"
     ],
-    "source_sha256": "2c3423046ec428730fc4515f900308f73989406da2fa71c90ad61154f2e61b57",
-    "rds_sha256": "61fd0449a5cc2ed37eb937e23f720d0398271e378aed09c64030c6a770acd115",
+    "source_sha256": "e2af6ed6d082810b89cc498656f8dc609db234b6ed25b278625deecf3849bd2b",
+    "rds_sha256": "f0eaf567c882f900670e15e53a72215f3a25b179c6dbad9eaf7575035edce116",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "65821eca468a92b8bbb346a37222a59880c92106ca8694e5cf7bcf6770cd6cf7",
-    "bytes": 17298448,
+    "xlsx_sha256": "8ea69fce294e2d0ffac541ad990dab2ca99318c26b6c1cb0d7498221faaca8fd",
+    "bytes": 17320822,
     "source": "data/mayoral_elections/final/mayoral_candidates.csv"
   },
   "data/mayoral_elections/final/mayoral_harm": {
-    "rows": 54965,
+    "rows": 55004,
     "columns": 29,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "217c6221aae9df72f6ee83ef0b7e426659354402e8f6ffbb3179106d6d027f5a",
-    "rds_sha256": "501014166aa603dcaaa641ed60f22dfc467af6aacbffddb3b225b9a91861c23e",
+    "source_sha256": "834dd879825ca40c18941ee621dc39d147bc6a69478ffe414f65d1fa33d2209c",
+    "rds_sha256": "ce6897560a794ce39d3772e4efbb154b218e0b8eb11bf43d4369cf687ac5c711",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "33c679c63140555ab35bb4314dc6c08d67a4b0b10dfa62d8cfdba70ab715eae6",
-    "bytes": 7971663,
+    "xlsx_sha256": "8cea0f8257c701a1dc84c48f0c00c8916338e998dfeb59a0fedc076b829860a5",
+    "bytes": 7977614,
     "source": "data/mayoral_elections/final/mayoral_harm.csv"
   },
   "data/mayoral_elections/final/mayoral_unharm": {
-    "rows": 59886,
+    "rows": 59925,
     "columns": 19,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "585ad47c4767beae7693e8afc53768d0367f57c5234827beacff51252f04d3ab",
-    "rds_sha256": "8376dfee5a1e1eb7a7ba642678c1d36c9aa1b59555975e72d893e32ffc828ccf",
+    "source_sha256": "2cafe6baf9081293cf3962cb8ca6fac31c46e1fc94bffc3e47ff6ec811d552ca",
+    "rds_sha256": "e2e3782b2a8628cbeae9548a8153953ec0527399c1a1f4c7a3341d76b1479804",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "fbcef6ae63392225a1fa2673b19e7a8eb5e46731a521f234e5dadccf414783b2",
-    "bytes": 6293029,
+    "xlsx_sha256": "8f60994df95bed6d291ef4d7e79f74b7bbf1fdf3e663774a397309dbfdfd69d8",
+    "bytes": 6297652,
     "source": "data/mayoral_elections/final/mayoral_unharm.csv"
   },
   "data/municipal_elections/final/municipal_harm": {
-    "rows": 68085,
+    "rows": 68086,
     "columns": 60,
     "sheets": 1,
     "percentage_columns": [
@@ -3222,15 +3222,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "b36c22133ef909b0afee641be51283abb6ab4a79eba36cb019bd9bc239a0611b",
-    "rds_sha256": "9422278b31e284158e15a25742c3eb9a88e0f46f9f1e60b918a92366ec4c36e5",
+    "source_sha256": "338b06991e7db9df0385e46ea565cf4112223d422f456dd5e1edf7a91bc7af21",
+    "rds_sha256": "a736e8c0fe826f665dd6d4c7c575eaf1857c9f3eca17177847e6125c9f4ebda3",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "7d3e4dfb45a9295348017792bd8fec58e344ef076cdf9c11ed9b9b63285480fa",
-    "bytes": 11297075,
+    "xlsx_sha256": "aa6bf2367df74424448717bc3423e3298ae5d8c204ece9b2536d395e5c8b1442",
+    "bytes": 11297166,
     "source": "data/municipal_elections/final/municipal_harm.csv"
   },
   "data/municipal_elections/final/municipal_harm_25": {
-    "rows": 79317,
+    "rows": 79318,
     "columns": 60,
     "sheets": 1,
     "percentage_columns": [
@@ -3250,15 +3250,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "bbba205d685f7602c987cea49b4a8e87d1485ffea5e6f9e871ea70fae46a965b",
-    "rds_sha256": "b25e6289137f160f884b650d987c938ed0c8cb966088d43b650074a086e08759",
+    "source_sha256": "9d14cec2181752d61e5d4f6ecd7277e054e0b6914f400043312ce193a0305bc6",
+    "rds_sha256": "77dfa0180182272c775ea92016a6263f5fe1d4bf20775c3e15706e43b4bac67c",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "2de170ddf2d0656ba1f39315d2dc04c29fb12da079381f32663f0c5bd18129d7",
-    "bytes": 12971874,
+    "xlsx_sha256": "a3dd983c106589f84209a42f138be21c4640711a3744a8da00e330d2065a266b",
+    "bytes": 12972108,
     "source": "data/municipal_elections/final/municipal_harm_25.csv"
   },
   "data/municipal_elections/final/municipal_unharm": {
-    "rows": 93463,
+    "rows": 93464,
     "columns": 54,
     "sheets": 1,
     "percentage_columns": [
@@ -3278,16 +3278,16 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "de851aeebc20695e72f52b08419594aaf3c6ca9d164cc990b83ddd8e83497ca7",
-    "rds_sha256": "57e6bea1ca81a9fadd99ac020136d6ef5c5b2b148b443109131a2541ee9539d2",
+    "source_sha256": "3b31d820aaa6e3925e86173d7c724f93a19982c569bbd5ebd81e7fe9e68b07df",
+    "rds_sha256": "7b0c861ec31c95bf684a3be98c46f0e4dfefa75fc4c214bd7877e17cb9245523",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "a7ed87ce4409f6f7b7822ba9f065597dd87ed4d0d6286bcd207214a2c1110cdc",
-    "bytes": 14571844,
+    "xlsx_sha256": "e532a276d12200714bfd80fa2ae46a9bd33bac3050afc294085e9236c33ca689",
+    "bytes": 14648433,
     "source": "data/municipal_elections/final/municipal_unharm.csv"
   },
   "data/state_elections/final/ltw_wkr_unharm": {
-    "rows": 9900,
-    "columns": 460,
+    "rows": 10128,
+    "columns": 463,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -3556,6 +3556,7 @@
       "gruene",
       "gut",
       "haie",
+      "handwerker_partei_deutschland",
       "hans_dieter_neumann",
       "harry_schaub",
       "heine",
@@ -3687,6 +3688,7 @@
       "statt_partei",
       "sueleyman_cevik",
       "svp",
+      "team_freiheit",
       "team_todenhofer",
       "team_zastrow",
       "thomas_ender",
@@ -3727,6 +3729,7 @@
       "willkommen_in_der_realitaet_wir",
       "wir_sind_leipziger",
       "wir2020",
+      "wld",
       "wna",
       "wolf_ruppert_direkt",
       "wv_mfu",
@@ -3737,26 +3740,26 @@
       "other",
       "cdu_csu"
     ],
-    "source_sha256": "19534a30db83112716f3a0674cf0694e22bdb1cf5a6d23c5868084fbb72aecba",
-    "rds_sha256": "1b80c232b5f81c34908510816a95992588713f7718b80c21e5f041c91beaa507",
+    "source_sha256": "640e2626dfc35fa5264d4298048a0c91c503f0b2ca7001d67db2953d6f656367",
+    "rds_sha256": "27e0addec8cbf955eb7a26f2ea0cd553d977e55ff5f2fd50ea450b5a2ce1f8ee",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "4f38e702c961a43b900c77ed8721388d53cac0cc44b978b6f1eff16092d33ff5",
-    "bytes": 2547243,
+    "xlsx_sha256": "599de1f9a3c4089ad9fe94bb4db7710af67a2194e7b88a973a0f5a2461152a29",
+    "bytes": 2611310,
     "source": "data/state_elections/final/ltw_wkr_unharm.csv"
   },
   "data/state_elections/final/ltw_wkr_unharm_long": {
-    "rows": 166938,
+    "rows": 170469,
     "columns": 17,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "vote_share"
     ],
-    "source_sha256": "4f78610c4e0e2479fff115c98044dcb39f94a6828de825a1ed5860c5e20306bb",
-    "rds_sha256": "9169876eab702dc73545fa338c07888fda76ff07c2249cd73416eb9f6759e02a",
+    "source_sha256": "8c7ae788afd1c2989ec980c262f0560cd4ce1df06f711d5cb4b760924f243d6c",
+    "rds_sha256": "4054e0b657877c3a4da446cc50e830ef74d66f6682d7bb63b0d6fb47df0e5c32",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "1c747ee252c1ae2ce1141ac22445231062875c513ff31757ae94edbd88f3ef52",
-    "bytes": 12032113,
+    "xlsx_sha256": "2d7f722708cd8a48a738fdb3de42ebeb98867db39d871a0cb15ca1e4ae2fa656",
+    "bytes": 12297477,
     "source": "data/state_elections/final/ltw_wkr_unharm_long.csv"
   },
   "data/state_elections/final/state_harm": {
@@ -4205,8 +4208,8 @@
     "source": "data/state_elections/final/state_harm.csv"
   },
   "data/state_elections/final/state_harm_21": {
-    "rows": 136828,
-    "columns": 399,
+    "rows": 137553,
+    "columns": 402,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -4424,6 +4427,7 @@
       "gruene",
       "gut",
       "gvp",
+      "handwerker_partei_deutschland",
       "hb_u_lvp",
       "hhbl",
       "hl_berlin",
@@ -4545,6 +4549,7 @@
       "staedtenot",
       "statt_partei",
       "svp",
+      "team_freiheit",
       "team_todenhofer",
       "tierschutz",
       "tierschutz_hier",
@@ -4580,6 +4585,7 @@
       "wgh",
       "wib",
       "wir2020",
+      "wld",
       "z",
       "z_sh",
       "zentrum",
@@ -4589,16 +4595,16 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "4ea5da1cedeeea4401b99b2e067635931c0d16dabb7cd9622a84735d2e9ca604",
-    "rds_sha256": "ef6bad390bc0cd3b861654e3a2b186a62fe7319ba1b0ae2f4eb7c1d56e598b0f",
+    "source_sha256": "4a9cd9b76820e7b48402fee4d2a6b946117718441b3ccd9b11fea39dd19e225b",
+    "rds_sha256": "53f4f2fa005e4d15b33979f3fd0a2344e6c661606131d0315f37db3f87a76377",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "b7baf981b318a318dbd5ddb1e86b66459cc618dd09a6ff7efff85cfa0af63486",
-    "bytes": 35260488,
+    "xlsx_sha256": "c9dc4720faab979cc0925c5be0abdddcf0b17ba07700bb25ef1adfe51123bc64",
+    "bytes": 35463601,
     "source": "data/state_elections/final/state_harm_21.csv"
   },
   "data/state_elections/final/state_harm_23": {
-    "rows": 136722,
-    "columns": 399,
+    "rows": 137447,
+    "columns": 402,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -4816,6 +4822,7 @@
       "gruene",
       "gut",
       "gvp",
+      "handwerker_partei_deutschland",
       "hb_u_lvp",
       "hhbl",
       "hl_berlin",
@@ -4937,6 +4944,7 @@
       "staedtenot",
       "statt_partei",
       "svp",
+      "team_freiheit",
       "team_todenhofer",
       "tierschutz",
       "tierschutz_hier",
@@ -4972,6 +4980,7 @@
       "wgh",
       "wib",
       "wir2020",
+      "wld",
       "z",
       "z_sh",
       "zentrum",
@@ -4981,16 +4990,16 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "a016e01443d38519a7084a8169461c681493877d0d79dc5d98179b1b6a022fab",
-    "rds_sha256": "82ed1eaf3ef5e72c5e3c8d9d87e00bba1462bc865a0fc796cf1099e3758f447b",
+    "source_sha256": "7a9d350016ce373d92113dcde62b51dfb0957884423dccef3b758cf284742ccc",
+    "rds_sha256": "6c045b1e697dd1b058b6e90c0b3991aa2f1b4de4d0db1301aeb19ed880b9f411",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "a087aa88075c651062ac786bec72c903fd657bf712d5b95e5282088f826eb8de",
-    "bytes": 35201125,
+    "xlsx_sha256": "89548d3c5c87c29a32fc6cba0965f3b5212a423644d9a56996d714157914ecd6",
+    "bytes": 35377002,
     "source": "data/state_elections/final/state_harm_23.csv"
   },
   "data/state_elections/final/state_harm_25": {
-    "rows": 136583,
-    "columns": 399,
+    "rows": 137308,
+    "columns": 402,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -5208,6 +5217,7 @@
       "gruene",
       "gut",
       "gvp",
+      "handwerker_partei_deutschland",
       "hb_u_lvp",
       "hhbl",
       "hl_berlin",
@@ -5329,6 +5339,7 @@
       "staedtenot",
       "statt_partei",
       "svp",
+      "team_freiheit",
       "team_todenhofer",
       "tierschutz",
       "tierschutz_hier",
@@ -5364,6 +5375,7 @@
       "wgh",
       "wib",
       "wir2020",
+      "wld",
       "z",
       "z_sh",
       "zentrum",
@@ -5373,16 +5385,16 @@
       "total_vote_share",
       "perc_total_votes_incongruence"
     ],
-    "source_sha256": "9427994d9e353134ead48189235e5c0165e94f894f9e74f91b5e9850e04ce122",
-    "rds_sha256": "329b3fb699e8dee8988cc07cc35cc31d74b36c8ac78fa4660bb4cf4f50c93363",
+    "source_sha256": "027a031c8c05fa364aede5208db23365da5a6b4864a82382d4d391127664118f",
+    "rds_sha256": "87da941956b61e7169f326958b3e0e2fe69b09601208104a1bff84a77f5bf368",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "31184d3d2839c87a55c9013404467fab477d7b9a1811522fe02ee6d59d485ffd",
-    "bytes": 35160402,
+    "xlsx_sha256": "87c9e16f2d430b4363ea21307cc809e448a3807714ee160c13edc15105fad9b9",
+    "bytes": 35336128,
     "source": "data/state_elections/final/state_harm_25.csv"
   },
   "data/state_elections/final/state_unharm": {
-    "rows": 153079,
-    "columns": 391,
+    "rows": 153804,
+    "columns": 394,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -5599,6 +5611,7 @@
       "gruene",
       "gut",
       "gvp",
+      "handwerker_partei_deutschland",
       "hb_u_lvp",
       "hhbl",
       "hl_berlin",
@@ -5721,6 +5734,7 @@
       "staedtenot",
       "statt_partei",
       "svp",
+      "team_freiheit",
       "team_todenhofer",
       "tier_schutz_partei",
       "tierschutz",
@@ -5758,17 +5772,18 @@
       "wgh",
       "wib",
       "wir2020",
+      "wld",
       "z",
       "z_sh",
       "zentrum",
       "other",
       "cdu_csu"
     ],
-    "source_sha256": "1ed82ea86cedbac3c3cb777c2b8b25ff6b0f3df04785f50c74f79fda52862ab9",
-    "rds_sha256": "422ddcabe4a0227b6c129c86e89f88f054f52b99cdd18bc43fa2af0e3bea378d",
+    "source_sha256": "a0efffa3dcaa4616f3e2143b57ab9a8273c01efccbfffe9dc457e221c7b238f3",
+    "rds_sha256": "5000eb01e45e44057336d2f4cca5951c4722549ddaa6ecad3c101638bee32ebc",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "5857c62d973b9fc3570a66bfb9821eb38e0d3beda803bb7dbcade68b5a81ac82",
-    "bytes": 30948637,
+    "xlsx_sha256": "e666eae35b69ebe84642290b481f4e17abec316113a3933d6c42a9d86f0a0bb6",
+    "bytes": 31091382,
     "source": "data/state_elections/final/state_unharm.csv"
   },
   "data/federal_elections/municipality_level/final/federal_muni_harm_21_first": {
@@ -6604,5 +6619,22 @@
     "xlsx_sha256": "89305f6cbc357bd0e7365de85943c0fa62e5d9ad54b234190aab6a728a31df31",
     "bytes": 28474103,
     "source": "data/federal_elections/municipality_level/final/federal_muni_unharm_first_proportional.csv"
+  },
+  "data/municipal_elections/final/municipal_lists_unharm": {
+    "rows": 8259,
+    "columns": 13,
+    "sheets": 1,
+    "percentage_columns": [
+      "list_nr",
+      "votes",
+      "vote_share",
+      "seats"
+    ],
+    "source_sha256": "dd40f478f86feba0979d2e2729af75bd22756978ee1ffe75af3ffbf58facfb43",
+    "rds_sha256": "41d7311e2a21221ea9c7bda95440c0005f5495b14f5c0fe13575097494483a94",
+    "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
+    "xlsx_sha256": "6638e48dbf43ef5b153fe195168e36be9d28144d581c46e64700dfcf6e1bbfd0",
+    "bytes": 628864,
+    "source": "data/municipal_elections/final/municipal_lists_unharm.csv"
   }
 }
