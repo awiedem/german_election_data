@@ -7869,6 +7869,18 @@ nrw_2025_kommunalwahlen_data_sub$AGS_8dig <- paste(
 )
 
 
+###### NRW 1969-1989 Kommunalwahlen ----
+# City and municipal councils of 1969, 1975, 1979, 1984 and 1989 from the
+# volumes "Kommunalwahlen ... Ergebnisse nach Gemeinden" of the Landesamt
+# (transcribed for GERDA, December 2026). 1969 is on the boundaries of
+# 1 January 1970 (1,274 units), later years after the reform of 1975. The Kreis
+# rows of the same tables are the Kreistagswahl and go to the county dataset
+# only. Reading, checks and caveats: historical_councils_1969_1990.R and
+# raw/nrw/historical_1969_1989/README.md.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+nrw_hist_kommunalwahlen_data_sub <- hist_nrw_municipal()
+
+
 ####### Merge files and save overall output for NRW ----
 # Merge
 nrw_kommunalwahlen <- rbindlist(
@@ -7880,7 +7892,8 @@ nrw_kommunalwahlen <- rbindlist(
     nrw_2004_kommunalwahlen_data_sub,
     nrw_1999_kommunalwahlen_data_sub,
     nrw_1994_kommunalwahlen_data_sub,
-    nrw_kreisfreie_kommunalwahlen_data_sub
+    nrw_kreisfreie_kommunalwahlen_data_sub,
+    nrw_hist_kommunalwahlen_data_sub
   ),
   fill = TRUE
 ) %>%
@@ -10500,6 +10513,15 @@ baden_wuerttemberg_2024_gemeinderatswahlen_data_sub$Turnout <- baden_wuerttember
   baden_wuerttemberg_2024_gemeinderatswahlen_data_sub$Wahlberechtigteinsgesamt
 
 
+###### Baden-Wuerttemberg 1975-1984 Gemeinderatswahlen ----
+# Gemeinderatswahlen of 1975, 1980 and 1984 from the Landesamt's volumes
+# (transcribed for GERDA, December 2026). Votes are individual votes,
+# as from 1989 on; Mehrheitswahl Gemeinden get flag_majority_vote = 1 (the
+# volumes say which), list elections 0. Reading, checks and caveats:
+# historical_councils_1969_1990.R and raw/baden_wuerttemberg/historical_1975_1984/README.md.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+baden_wuerttemberg_hist_gemeinderatswahlen_data_sub <- hist_bw_municipal()
+
 ####### Merge files and save overall output for Baden-Wuerttemberg ----
 # Merge (fill = TRUE: only 2014 carries NPD -- the 2024 GENESIS table lists the
 # NPD but with no votes in any Gemeinde, and 1989-2009/2019 have no column)
@@ -10532,6 +10554,14 @@ baden_wuerttemberg_kommunalwahlen$AGS_8dig <- paste(
   baden_wuerttemberg_kommunalwahlen$AGS_8dig,
   sep = ""
 )
+
+# 1975-1984 carry their full 8-digit codes already, so they join after the
+# prefix above.
+stopifnot(all(nchar(baden_wuerttemberg_hist_gemeinderatswahlen_data_sub$AGS_8dig) == 8))
+baden_wuerttemberg_kommunalwahlen <- rbindlist(list(
+  baden_wuerttemberg_kommunalwahlen,
+  baden_wuerttemberg_hist_gemeinderatswahlen_data_sub
+), use.names = TRUE, fill = TRUE)
 
 # Save
 #write_csv(baden_wuerttemberg_kommunalwahlen, here::here("output/baden_wuerttemberg_kommunalwahlen.csv"))
@@ -19949,6 +19979,164 @@ rlp_kommunalwahlen <- as.data.table(rlp_stala)[, .(
   sitze_III_WEG
 )]
 
+###### RLP 2024 Stadt- und Gemeinderatswahlen (Landeswahlleiter results app) ----
+# Source: the results app of the Landeswahlleiter for the Kommunalwahl of
+#   9 June 2024 (https://rlp-kw24.wahlen.23degrees.eu/), mirrored to
+#   raw/rlp/kw2024_23degrees/ (README there; the JSON files are gitignored
+#   because they name the Ortsbuergermeister candidates) and parsed by
+#   code/municipality_elections/00_rlp_kw2024_parse.py into the tracked,
+#   name-free raw/rlp/kw2024_gemeinderat_parsed.csv.
+# Units: 2,260 Ortsgemeinden and Staedte (GD), 29 verbandsfreie Gemeinden (VF)
+#   and the 12 kreisfreie Staedte (KS); AGS = "07" + Kreis + Gemeinde, as in
+#   the StaLA rows above.
+# Counts as in the StaLA rows: GueltigeStimmen = valid ballots, party votes =
+#   gewichtete Stimmen (they add up to the valid ballots; checked in the
+#   parser), Sitze = seats. Wählergruppen are pooled as in the StaLA rows; OEDP,
+#   Volt, DKP and BIG fall into the residual OTHER.
+# 1,544 Gemeinden elected their council by Mehrheitswahl (no or only one list
+#   admitted). The app publishes no counts for them, so they enter with
+#   flag_majority_vote = 1 and every count NA. Two Gemeinden with admitted lists
+#   show no result in the app and are left out. Three results are marked
+#   preliminary in the app (it was never updated); they are kept.
+rlp24_raw <- fread(
+  "raw/rlp/kw2024_gemeinderat_parsed.csv",
+  colClasses = list(character = c("ags", "geo_id")),
+  encoding = "UTF-8"
+)
+rlp24_map <- c(
+  "CDU" = "CDU", "SPD" = "SPD", "DIE LINKE" = "DIELINKE", "GRÜNE" = "GRÜNE",
+  "AfD" = "AfD", "PIRATEN" = "PIRATEN", "FDP" = "FDP",
+  "Die PARTEI" = "DiePARTEI", "FREIE WÄHLER" = "FREIEWÄHLER", "BSW" = "BSW",
+  "NPD" = "NPD_HEIMAT", "III. Weg" = "III_WEG", "Wählergruppe" = "Wählergruppen"
+)
+rlp24_other <- c("ÖDP", "Volt", "DKP", "BIG")
+rlp24_lists <- rlp24_raw[result_status != "none"]
+stopifnot(
+  all(rlp24_lists$list_label %in% c(names(rlp24_map), rlp24_other)),
+  all(rlp24_raw$election_date == "2024-06-09"),
+  # one unit per AGS, and the unit types do not overlap
+  rlp24_raw[, uniqueN(unit_type), by = ags][, all(V1 == 1)],
+  uniqueN(rlp24_raw$ags) == 2260 + 29 + 12,
+  # units without a result: 1,544 Mehrheitswahl + 2 without a published result
+  uniqueN(rlp24_raw[result_status == "none"]$ags) == 1546,
+  uniqueN(rlp24_raw[majority_vote %in% 1L]$ags) == 1544
+)
+rlp24_units <- unique(rlp24_raw[
+  !(result_status == "none" & is.na(majority_vote)),
+  .(AGS_8dig = ags, unit_name, majority_vote, eligible_voters, number_voters,
+    valid_ballots)
+])
+stopifnot(!anyDuplicated(rlp24_units$AGS_8dig), nrow(rlp24_units) == 2299)
+
+rlp24_wide <- rlp24_lists[
+  list_label %in% names(rlp24_map),
+  .(gew = sum(votes_weighted), sitze = sum(seats)),
+  by = .(AGS_8dig = ags, party = rlp24_map[list_label])
+]
+rlp24 <- data.table(
+  AGS_8dig = rlp24_units$AGS_8dig,
+  flag_majority_vote = as.integer(rlp24_units$majority_vote),
+  Bundesland = "RLP",
+  Gebietsname = rlp24_units$unit_name,
+  election_year = "2024",
+  election_type = "Kommunalwahlen",
+  IDIRB = "",
+  IDBA = "",
+  Wahlberechtigteinsgesamt = as.numeric(rlp24_units$eligible_voters),
+  Wähler = as.numeric(rlp24_units$number_voters),
+  GültigeStimmen = as.numeric(rlp24_units$valid_ballots)
+)
+rlp24_listed <- rlp24$flag_majority_vote == 0L
+for (pp in unique(rlp24_map)) {
+  w <- rlp24_wide[party == pp]
+  idx <- match(rlp24$AGS_8dig, w$AGS_8dig)
+  # a list election without this party: 0 votes and 0 seats (turned into NA
+  # with a replaced_0_with_NA flag in the final merge, like every state)
+  gew <- ifelse(rlp24_listed, coalesce(as.numeric(w$gew[idx]), 0), NA_real_)
+  sitze <- ifelse(rlp24_listed, coalesce(as.numeric(w$sitze[idx]), 0), NA_real_)
+  set(rlp24, j = paste0("abs_", pp), value = gew)
+  set(rlp24, j = paste0("gew_", pp), value = gew)
+  set(rlp24, j = paste0("sitze_", pp), value = sitze)
+}
+# Same crosswalk names as the StaLA rows where the AGS is there in 2020
+rlp24 <- rlp24 |>
+  left_join(rlp_stala_names, by = c("AGS_8dig" = "ags")) |>
+  mutate(Gebietsname = coalesce(cw_name, Gebietsname)) |>
+  select(-cw_name) |>
+  as.data.table()
+# Eligible voters the app gets wrong: in VG Dierdorf the council and mayor
+# files print twice the electorate of the same-day Kreistag file and of 2019.
+# Withheld (NA, and so is turnout), keyed on the published counts; evidence in
+# metadata/rlp_2024_withheld_counts.csv (shared with the county and mayoral
+# blocks).
+rlp24_withheld <- fread(
+  "metadata/rlp_2024_withheld_counts.csv",
+  colClasses = list(character = "ags"), encoding = "UTF-8"
+)[election == "gemeinderat"]
+rlp24_wi <- match(rlp24_withheld$ags, rlp24$AGS_8dig)
+stopifnot(
+  nrow(rlp24_withheld) == 2, !anyNA(rlp24_wi),
+  all(rlp24_withheld$action == "withhold_eligible"),
+  rlp24$Wahlberechtigteinsgesamt[rlp24_wi] == rlp24_withheld$published_eligible,
+  rlp24$Wähler[rlp24_wi] == rlp24_withheld$published_voters
+)
+rlp24$Wahlberechtigteinsgesamt[rlp24_wi] <- NA_real_
+
+stopifnot(
+  # list elections have complete counts (eligible voters except the withheld
+  # ones); Mehrheitswahl rows have none
+  !anyNA(rlp24[flag_majority_vote == 0L, .(Wähler, GültigeStimmen)]),
+  identical(sort(rlp24[flag_majority_vote == 0L & is.na(Wahlberechtigteinsgesamt),
+                       AGS_8dig]), sort(rlp24_withheld$ags)),
+  all(is.na(rlp24[flag_majority_vote == 1L,
+                  .(Wahlberechtigteinsgesamt, Wähler, GültigeStimmen)])),
+  # mapped weighted votes never exceed the valid ballots
+  rlp24[flag_majority_vote == 0L,
+        all(rowSums(.SD) <= GültigeStimmen),
+        .SDcols = paste0("gew_", unique(rlp24_map))]
+)
+
+# The app reprints the 2019 result of every unit that voted by list in both
+# years. Its figures must equal the StaLA 2019 rows (all on 2025 boundaries):
+# eligible voters, voters, valid ballots and the weighted votes of every mapped
+# party. Two known exceptions: Lampaden (07235072), where the app's 2019 figures
+# differ from the StaLA's, and Mudersbach (07132072), which has no StaLA 2019
+# row (its 2019 election shows no voters in the StaLA workbook).
+rlp24_2019 <- unique(rlp24_lists[
+  !is.na(valid_ballots_2019),
+  .(AGS_8dig = ags, eligible_voters_2019, number_voters_2019, valid_ballots_2019)
+])
+rlp19 <- rlp_kommunalwahlen[election_year == "2019"]
+rlp24_cmp <- merge(rlp24_2019, rlp19, by = "AGS_8dig", all.x = TRUE)
+rlp24_cmp[, same := Wahlberechtigteinsgesamt == eligible_voters_2019 &
+            Wähler == number_voters_2019 & GültigeStimmen == valid_ballots_2019]
+rlp24_party19 <- rlp24_lists[
+  !is.na(votes_weighted_2019) & list_label %in% names(rlp24_map) &
+    list_label != "Wählergruppe",
+  .(w19 = sum(votes_weighted_2019)),
+  by = .(AGS_8dig = ags, party = rlp24_map[list_label])
+]
+rlp24_party19[, gerda := mapply(
+  function(a, p) {
+    v <- rlp19[[paste0("gew_", p)]][match(a, rlp19$AGS_8dig)]
+    if (is.null(v)) NA_real_ else v
+  },
+  AGS_8dig, party
+)]
+rlp24_bad_party <- rlp24_party19[is.na(gerda) | gerda != w19, unique(AGS_8dig)]
+rlp24_bad <- union(rlp24_cmp[is.na(same) | !same, AGS_8dig], rlp24_bad_party)
+message("RP 2024: app's 2019 figures equal the StaLA 2019 rows in ",
+        sum(rlp24_cmp$same, na.rm = TRUE), " of ", nrow(rlp24_cmp),
+        " units; differing: ", paste(sort(rlp24_bad), collapse = ", "))
+stopifnot(
+  sum(rlp24_cmp$same, na.rm = TRUE) == 690,
+  setequal(rlp24_bad, c("07235072", "07132072"))
+)
+
+rlp_kommunalwahlen <- rbindlist(list(rlp_kommunalwahlen, rlp24), fill = TRUE)
+message("RP 2024: ", nrow(rlp24), " Gemeinden (", sum(rlp24_listed),
+        " list elections, ", sum(!rlp24_listed), " Mehrheitswahl)")
+
 # Calculating vote shares ----
 rlp_kommunalwahlen <- rlp_kommunalwahlen %>%
   mutate_at(
@@ -19971,16 +20159,24 @@ rlp_kommunalwahlen <- rlp_kommunalwahlen %>%
 # Sanity checks ----
 rlp_prop_cols <- grep("^prop_", names(rlp_kommunalwahlen), value = TRUE)
 stopifnot(
-  # eleven elections, ~2,300 Gemeinden each, no duplicated Gemeinde-year
-  uniqueN(rlp_kommunalwahlen$election_year) == 11,
+  # twelve elections (StaLA 1969-2019 + app 2024), ~2,300 Gemeinden each, no
+  # duplicated Gemeinde-year
+  uniqueN(rlp_kommunalwahlen$election_year) == 12,
   nrow(rlp_kommunalwahlen) ==
     uniqueN(paste(
       rlp_kommunalwahlen$AGS_8dig,
       rlp_kommunalwahlen$election_year
     )),
+  # counts are missing only for the 2024 Mehrheitswahl Gemeinden
+  identical(
+    which(is.na(rlp_kommunalwahlen$GültigeStimmen)),
+    which(rlp_kommunalwahlen$election_year == "2024" &
+            rlp_kommunalwahlen$flag_majority_vote == 1L)
+  ),
   # counts must nest: valid <= voters <= eligible
-  all(rlp_kommunalwahlen$GültigeStimmen <= rlp_kommunalwahlen$Wähler),
-  all(rlp_kommunalwahlen$Wähler <= rlp_kommunalwahlen$Wahlberechtigteinsgesamt),
+  all(rlp_kommunalwahlen$GültigeStimmen <= rlp_kommunalwahlen$Wähler, na.rm = TRUE),
+  all(rlp_kommunalwahlen$Wähler <= rlp_kommunalwahlen$Wahlberechtigteinsgesamt,
+      na.rm = TRUE),
   # mapped shares never exceed 1
   all(
     rowSums(
@@ -21045,6 +21241,20 @@ stopifnot(
 cat("SH: dropping", sum(sh_kreiswahl_rows),
     "Kreiswahl rows (kreisangehörige Gemeinden 1994-2013)\n")
 sh_kommunalwahlen <- sh_kommunalwahlen[!sh_kreiswahl_rows, ]
+
+###### SH 1974-1990 Gemeindewahlen, kreisfreie Städte ----
+# The Landesamt's volumes of 1974-1990 (transcribed for GERDA, December
+# 2026) print, inside a Kreis, council seats next to Kreiswahl votes, as the
+# files of 1994-2013 do. By the rule above, only the four kreisfreie Städte'
+# Ratsversammlung results enter (votes and seats); the Kreiswahl votes are in
+# county_elec_unharm and the seats of the other Gemeinden are not published
+# (no votes). Reading, checks and caveats: historical_councils_1969_1990.R and
+# raw/schleswig_holstein/historical_1974_1990/README.md.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+sh_hist_gemeindewahlen_data_sub <- hist_sh_municipal()
+stopifnot(all(sh_hist_gemeindewahlen_data_sub$AGS_8dig %in% sh_krfr))
+sh_kommunalwahlen <- rbindlist(list(sh_kommunalwahlen, sh_hist_gemeindewahlen_data_sub),
+                               use.names = TRUE, fill = TRUE)
 
 # Save
 #write_csv(sh_kommunalwahlen, "processed/sh_kommunalwahlen.csv")

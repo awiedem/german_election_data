@@ -1435,13 +1435,22 @@ parse_sl_extra_cached <- function() {
 # distinct() at all, so every consecutive run appended another full copy of the
 # scraper states' candidate rows (527 per run, growing linearly).
 scraper_states <- c("12", "14", "15", "16")
+# Saarland Landkreise 1996-2009 come through the mayoral pipeline
+# (code/mayoral_elections/saarland_historical_1994_2014.R, inputs gitignored
+# until the Statistisches Amt Saarland consents), not from 00_sl_extra.R: pass
+# them through like the Regionalverband.
+source("code/mayoral_elections/saarland_historical_1994_2014.R")
+sl_hist_lr_keys <- if (sl_hist_available()) {
+  with(sl_hist_rounds()[election_type == "Landratswahl"], unique(paste(ags, election_date)))
+} else character(0)
 is_scraper_owned <- function(df) {
   st <- as.character(df$state)
   ag <- as.character(df$ags)
   # never NA: an NA state/ags counts as not-owned (matches the filter() this
   # replaced, which silently dropped NA rows from new_wide)
   (st %in% scraper_states) |
-    (!is.na(st) & st == "10" & !is.na(ag) & ag != "10041000")
+    (!is.na(st) & st == "10" & !is.na(ag) & ag != "10041000" &
+       !(paste(ag, as.Date(df$election_date)) %in% sl_hist_lr_keys))
 }
 
 # Existing landrat data from mayoral pipeline
@@ -1610,6 +1619,7 @@ build_unharm <- function(cand_df) {
 }
 
 source("code/shared/party_family.R")   # party_family() in build_unharm()
+source("code/shared/restricted_losers_2026.R")
 st_unharm <- build_unharm(st_data)
 bb_unharm <- build_unharm(bb_data)
 # Brandenburg: a Hauptwahl leader who lost the runoff is a losing candidate; an
@@ -2111,6 +2121,15 @@ if (nrow(new_long) > 0) {
   stopifnot(all(combined_cands$is_winner[by_named_26] %in% TRUE))
   cat("  landrat_candidates: withheld the personal fields of", sum(by_lfstat),
       "Bayern rows before 2026 (LfStat registers and candidate lists, winners included)\n")
+  # Losing candidates of 2026 elections (and of Gifhorn's Landratswahl of
+  # 2025): twin only (Vincent, 2026-12-22; code/shared/restricted_losers_2026.R,
+  # also applied in 01b).
+  r26 <- restricted_loser_2026(combined_cands)
+  for (cl in intersect(st_personal_cols, names(combined_cands))) {
+    combined_cands[[cl]][r26] <- NA
+  }
+  cat("  landrat_candidates: withheld the personal fields of", sum(r26),
+      "losing rows of 2026 elections (and Gifhorn 2025)\n")
 
   cat("Final landrat_candidates rows:", nrow(combined_cands), "\n")
   cat("By state:\n")

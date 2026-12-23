@@ -790,7 +790,12 @@ sums_post21 <- df_post21_cw |>
   mutate(.vw = is.na(number_voters) & !is.na(valid_votes)) |>
   group_by(ags_21, election_year) |>
   summarise(
-    across(eligible_voters:valid_votes, ~ sum(.x * final_pop_cw, na.rm = TRUE)),
+    # an unknown count of a predecessor with weight (Rheinland-Pfalz 2024: the
+    # Mehrheitswahl Gemeinden, which have no counts, and withheld electorates)
+    # makes the target's count unknown; sum(na.rm = TRUE) published it as 0
+    across(eligible_voters:valid_votes,
+           ~ if (any(is.na(.x) & !is.na(final_pop_cw) & final_pop_cw > 0)) NA_real_
+             else sum(.x * final_pop_cw, na.rm = TRUE)),
     # a predecessor with votes but a withheld voter count (NA in municipal_unharm,
     # see voter_count_corrections.csv) makes the target's count unknown, not 0
     .withheld = any(.vw & final_pop_cw > 0),

@@ -1,6 +1,6 @@
 # GERDA TODO / Status
 
-Tracking outstanding work on the German Election Database. Last updated: 2026-09-28.
+Tracking outstanding work on the German Election Database. Last updated: 2026-12-23.
 
 ---
 
@@ -137,7 +137,7 @@ SH 1983 still requires comparison with in-person totals, not totals including po
 - [ ] **RLP mayoral elections**: only percentages (no absolute vote counts) due to source data limitations — would need original Excel/PDF sources with counts
 - [x] ✅ **SH mayoral elections**: `00_sh_scrape.R` has been run; output files exist at `data/mayoral_elections/raw/sh/sh_mayoral_scraped.{rds,csv}`; SH mayoral data integrated into `mayoral_unharm` (45 rows, years 2023–2025). Coverage is limited to 2023+ because `wahlen-sh.de` does not publish historical bulk data.
 - [ ] **Municipal 2024 missing states**: currently have BW, SL, BB, MV, SN, ST, TH. Missing **HE, NI, NRW, RLP, SH** for 2024. Some of these may not have held 2024 Gemeinderatswahlen.
-  - **RLP 2024 specifically** (December 2026: Hanno has the results of the 755 list-voting Gemeinden, PR 16; asked for his raw files on 17 December; the other 1,544 voted by Mehrheitswahl): raw data not yet in repo. The Oct 2025 Gemeinderatswahlen zip covers BW, SL, SN, ST, TH but not RLP. Maurice Baudet von Gersdorff (email) was reaching out to the RLP statistical office. Blocked on data acquisition.
+  - ✅ **RLP 2024**: added on 2026-12-23 from the Landeswahlleiter's results app (councils, Kreistage, Ortsbürgermeister). Open points in section 10.
   - Note: RLP **mayoral** (Direktwahlen) 1994–2024 was delivered (Dec 2025 file) and is in `mayoral_unharm` (16 RLP mayoral elections in 2024).
 
 ### 9. Wahlkreis-level state elections (August 2026 extension)
@@ -219,7 +219,7 @@ The council-seats branch (`feat/council-seats`, merge commit `8b20142`) added te
 
 - [ ] **Municipal voter-group seat columns (deferred).** Two columns (Wählergruppen, Gemeinsame Wahlvorschläge) are dropped by a `-contains()` step in `01_municipal_unharm.R` (~line 20205) AND are mislabeled at the source: Brandenburg 2003 vs 2008 write raw "Wählergruppen" seats into swapped output columns. Audit BB 2003/2008/2014/2019/2024 against official sources before exposing them.
 - [ ] **Ask Vincent:** (a) is `government_party` in the hand-compiled county seats file the Landrat's party? (currently inferred, not confirmed); (b) provenance/citation line for `Sitzverteilungen_der_Parteien_2008-2022_v1-0-0` for the codebook.
-- [ ] **Municipal seats coverage gaps** (optional extensions): RLP seats stop at 2019, SH at 2018 (newer elections need collection); no party seats for Berlin or for Sachsen before 2024. (Bayern 1996–2020 and Sachsen 2024 added December 2026.)
+- [ ] **Municipal seats coverage gaps** (optional extensions): RLP `seats_total` stops at 2019 (the seats per list are in for 2024), SH at 2018 (newer elections need collection); no party seats for Berlin or for Sachsen before 2024. (Bayern 1996–2020 and Sachsen 2024 added December 2026.)
 - [ ] **County seats pre-reform backfill** (optional): the panel uses fixed current county codes, so abolished pre-reform councils are absent (all of MV 2008-2010 is NA; same for pre-2009 Städteregion Aachen and pre-2016 LK Göttingen predecessors). Backfilling would require mapping abolished county councils.
 - [ ] **Refresh project `CLAUDE.md`.** Stale claims: "county elections: no processing code" (there are now unharm/harm_21/seats scripts and final datasets) and municipal coverage "1990-2021" (now 1984-2026 with seats columns).
 - [ ] **Website/package release alignment.** gerda R package catalog updated 2026-07-23 (dev version: `county_council_seats` exposed, municipal ranges corrected; 47 datasets). When the next package version ships, mirror the NEWS entry in the website `update-log.md` / `r-package.md` (see gerda repo `CLAUDE.md` for the checklist) — 0.7.1 is still pending at CRAN.
@@ -241,6 +241,24 @@ The council-seats branch (`feat/council-seats`, merge commit `8b20142`) added te
 - ✅ `state_name` added to municipal datasets (same patch).
 - ✅ `flag_*` columns moved to the front of `state_unharm` (same patch).
 - ✅ `population_ags` unit (thousands) already documented in codebook.
+
+---
+
+### 10. Release of 2026-12-23: open items
+
+Added on 2026-12-23: council elections before 1990 (NRW, Baden-Württemberg, Schleswig-Holstein), the Rheinland-Pfalz Kommunalwahl 2024, NRW mayors and Landräte 1999–2004, and 2026 mayors and Landräte (Baden-Württemberg, Niedersachsen, Sachsen, Hessen).
+
+- [ ] **Councils before 1990.** Decide whether to harmonize them (crosswalk copied back from 1990; NRW 1969 through `nrw_crosswalk_1969_1975.csv`).
+- [ ] **BW 1975.** The volume lacks the 17 elections held later (Pforzheim, Böblingen, Sindelfingen, Aalen, Konstanz and others). The library item BWHeft_mods_00043089 may hold them.
+- [ ] **NRW 1969.** Name the remaining Gemeinden among the 81 that voted on 23 March 1969 or 15 March 1970, and check Viersen's status in 1969/70.
+- [ ] **NRW 1975.** County turnout is 85.7 % in GERDA and 86.4 % on Wikipedia.
+- [ ] **RLP 2024.** Fill `seats_total` for the 755 list Gemeinden and ask the StaLA for the counts of the 1,544 Mehrheitswahl Gemeinden. The Landeswahlleiter's app also has the Verbandsgemeinderäte, the Bezirkstag Pfalz and the Ortsbeiräte, which GERDA does not carry.
+- [ ] **BW 2026.** Fetch the 25 preliminary rounds and the three open runoffs again once they are final.
+- [ ] **NI 2026.** Add the 347 Bürgermeister and Samtgemeinde elections of 13 September; 94 had a runoff, published only on the Gemeinde portals. Region Hannover's runoff has shares but no counts.
+- [ ] **SN 2026.** Replace the seven Oberbürgermeister elections with the Bürgermeisteratlas once its 2026 edition is out. Dippoldiswalde (10 May 2026) and the Bürgermeister elections of 2026 are missing.
+- [ ] **Preliminary counts** carry no flag in the outputs (BW, NI and Hessen 2026; a few Rheinland-Pfalz 2024 results). Decide whether to add a column.
+- [ ] **Office type.** In `mayoral_unharm` and `mayoral_harm` the Ortsbürgermeister share the type `Bürgermeisterwahl` with the hauptamtliche mayors; only `mayoral_candidates` has `office_type`.
+- [ ] **Saarland direct elections 1994–2014** are not in GERDA. They need the consent of the Statistisches Amt Saarland.
 
 ---
 

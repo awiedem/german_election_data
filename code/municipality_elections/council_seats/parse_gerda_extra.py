@@ -1,7 +1,10 @@
 """Council sizes from GERDA raw files no contributed file covers:
 Hessen 2026 (23degrees portal, column "Sitze insgesamt"),
 Mecklenburg-Vorpommern 2024 (Statistischer Bericht, "Mandate" rows),
-the kreisfreie Städte of Thüringen 2024 and Sachsen 2024."""
+the kreisfreie Städte of Thüringen 2024 and Sachsen 2024, and the council
+elections before 1990 transcribed from the printed volumes in December 2026
+(Nordrhein-Westfalen 1969-1989, Baden-Württemberg 1975-1984, the four
+kreisfreie Städte of Schleswig-Holstein 1974-1990)."""
 import csv
 import os
 import re
@@ -123,5 +126,81 @@ def sn_2024():
     return out
 
 
+HIST_NW = "data/municipal_elections/raw/nrw/historical_1969_1989/nrw_councils_1969_1989.csv"
+HIST_BW = "data/municipal_elections/raw/baden_wuerttemberg/historical_1975_1984/bw_councils_1975_1984.csv"
+HIST_SH = ["data/municipal_elections/raw/schleswig_holstein/historical_1974_1990/sh_councils_1974_1982.csv",
+           "data/municipal_elections/raw/schleswig_holstein/historical_1974_1990/sh_councils_1986_1990.csv"]
+HIST_BW_FIX = "data/municipal_elections/metadata/bw_1980_neufeststellung.csv"
+HIST_DATES = {("05", 1969): "1969-11-09", ("05", 1975): "1975-05-04", ("05", 1979): "1979-09-30",
+              ("05", 1984): "1984-09-30", ("05", 1989): "1989-10-01", ("08", 1975): "1975-04-20",
+              ("08", 1980): "1980-06-22", ("08", 1984): "1984-10-28", ("01", 1974): "1974-03-24",
+              ("01", 1978): "1978-03-05", ("01", 1982): "1982-03-07", ("01", 1986): "1986-03-02",
+              ("01", 1990): "1990-03-25"}
+
+
+def hist_councils():
+    """Gemeinde councils before 1990 (the rows of municipal_unharm built by
+    code/municipality_elections/historical_councils_1969_1990.R). The tables
+    print the council size (seats_total) next to the party seats; it equals
+    their sum in every row. BW 1980 takes the re-determined seats of
+    Karlsruhe and Winden im Elztal (14.07.1981), as municipal_unharm does."""
+    def num(v):
+        return None if pd.isna(v) else int(v)
+
+    def party_sum(r, cols):
+        vals = [r[c] for c in cols if not pd.isna(r[c])]
+        return int(sum(vals)) if vals else None
+
+    out = []
+    n = pd.read_csv(os.path.join(REPO, HIST_NW), dtype={"ags": str})
+    n = n[n.unit_level != "Kreis"]
+    cols = [c for c in n.columns if c.startswith("seats_") and not c.startswith("seats_women")
+            and c != "seats_total"]
+    for _, r in n.iterrows():
+        tot, ls = num(r.seats_total), party_sum(r, cols)
+        assert tot is not None and tot == ls, (r.ags, r.election_year, tot, ls)
+        out.append(row("05", r.ags, r.ags_name, int(r.election_year), HIST_DATES[("05", int(r.election_year))],
+                       tot, HIST_NW, "column seats_total", lsum=ls))
+    assert len(out) == 2855, len(out)
+
+    b = pd.read_csv(os.path.join(REPO, HIST_BW), dtype={"ags": str})
+    fx = pd.read_csv(os.path.join(REPO, HIST_BW_FIX), dtype={"ags": str})
+    assert len(fx) == 30
+    for _, f in fx[fx.column.str.startswith("seats_")].iterrows():
+        i = b.index[(b.ags == f.ags) & (b.election_year == f.election_year)]
+        assert len(i) == 1 and b.at[i[0], f.column] == f.published_value, (f.ags, f.column)
+        b.at[i[0], f.column] = f.corrected_value
+    cols = ["seats_cdu_csu", "seats_spd", "seats_fdp", "seats_gruene", "seats_other",
+            "seats_joint_lists", "seats_voter_groups"]
+    k = 0
+    for _, r in b.iterrows():
+        mw = not pd.isna(r.votes_majority)
+        tot = num(r.seats_total)
+        ls = num(r.seats_majority) if mw else party_sum(r, cols)
+        assert tot is not None and tot == ls, (r.ags, r.election_year, tot, ls)
+        x = row("08", r.ags, r.ags_name, int(r.election_year), HIST_DATES[("08", int(r.election_year))],
+                tot, HIST_BW, "column seats_total (incl. Ausgleichssitze)", lsum=ls, mv="1" if mw else "0")
+        if not pd.isna(r.seats_to_elect):
+            x["seats_statutory"] = int(r.seats_to_elect)
+        out.append(x)
+        k += 1
+    assert k == 3311, k
+
+    k = 0
+    for f in HIST_SH:
+        h = pd.read_csv(os.path.join(REPO, f), dtype={"ags": str})
+        h = h[h.ags.isin(["01001000", "01002000", "01003000", "01004000"])]
+        cols = [c for c in h.columns if c.startswith("seats_") and not c.startswith("seats_women")
+                and c not in ("seats_total", "seats_direct")]
+        for _, r in h.iterrows():
+            tot, ls = num(r.seats_total), party_sum(r, cols)
+            assert tot is not None and tot == ls, (r.ags, r.election_year, tot, ls)
+            out.append(row("01", r.ags, r.ags_name, int(r.election_year), HIST_DATES[("01", int(r.election_year))],
+                           tot, f, "column seats_total (Ratsversammlung)", lsum=ls))
+            k += 1
+    assert k == 20, k
+    return out
+
+
 if __name__ == "__main__":
-    write_rows(he_2026() + mv_2024() + th_2024_cities() + sn_2024(), "gerda_extra")
+    write_rows(he_2026() + mv_2024() + th_2024_cities() + sn_2024() + hist_councils(), "gerda_extra")

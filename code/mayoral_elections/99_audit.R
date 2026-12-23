@@ -87,8 +87,13 @@ if (nrow(bad_dates) == 0) {
 }
 
 cat("\n5. NRW orphan SW candidates (must be 0; other states have legitimate orphans)\n")
+# NRW 1999-2004 (section 43) are left out: the LDS reports give the Bürgermeister
+# winner's shares only and each OB round's leader only, so a runoff winner who
+# did not lead the first round, and Vlotho 2003 (runoff only), have no
+# first-round votes by source. 43f pins those 8 rows.
 nrw_orph <- mc %>%
-  filter(state == "05", is.na(candidate_votes_hw), !is.na(candidate_votes_sw))
+  filter(state == "05", is.na(candidate_votes_hw), !is.na(candidate_votes_sw),
+         as.Date(election_date) >= as.Date("2009-01-01"))
 if (nrow(nrw_orph) == 0) { pass("NRW has 0 orphan SW candidates")
 } else { fail(sprintf("NRW has %d orphan SW candidates", nrow(nrw_orph))) }
 
@@ -194,10 +199,12 @@ check(nrow(rvs_in_landrat) > 0,
 cat("\n11. Mayoral/Landrat split totals\n")
 
 # Mayoral row counts should be roughly stable (within 2% of expected baseline;
-# 55,224 after the Hessen 1993-2026 historical series landed in July 2026)
+# 55,224 after the Hessen 1993-2026 historical series landed in July 2026;
+# 62,886 after Rheinland-Pfalz Ortsbürgermeister 2024, NRW 1999/2004 and the
+# 2026 rounds of BW, NI and SN in December 2026)
 m_rows <- nrow(m)
-check(m_rows > 40000 && m_rows < 62000,
-      sprintf("mayoral_unharm has %d rows (expected 40-62k)", m_rows),
+check(m_rows > 40000 && m_rows < 66000,
+      sprintf("mayoral_unharm has %d rows (expected 40-66k)", m_rows),
       sprintf("mayoral_unharm row count out of expected range: %d", m_rows))
 
 # Landrat dataset minimum counts
@@ -678,9 +685,10 @@ he26_ob <- he26 %>% filter(election_type == "Oberbürgermeisterwahl") %>% pull(a
 check(he26_ob == 1,
       sprintf("HE 2026: %d Oberbürgermeister city (Hanau)", he26_ob),
       sprintf("HE 2026: %d OB cities (expected 1 = Hanau)", he26_ob))
+# The one HE Landrat election of 2026 (Schwalm-Eder, votemanager) is pinned by 49.
 check(sum(m$state == "06" & m$election_year == 2026 & m$election_type == "Landratswahl") == 0 &&
-        sum(l$state == "06" & l$election_year == 2026) == 0,
-      "HE 2026: no Landratswahl (mayoral-only source)",
+        sum(l$state == "06" & l$election_year == 2026 & l$ags != "06634000") == 0,
+      "HE 2026: no Landratswahl in the mayoral files; Schwalm-Eder (section 49) the only one in the Landrat files",
       "HE 2026: unexpected Landratswahl rows")
 # The municipal supplement replaces all 15 remaining percentage-only rounds.
 he26_full <- he26 %>% filter(!is.na(valid_votes))
@@ -787,7 +795,9 @@ th_majority_rule <- c(
   "16074108 1999-06-13", "16076068 1999-06-13", "16076034 2002-12-01", "16061033 2006-05-07",
   "16064064 2007-06-03", "16069058 2008-03-02", "16064009 2010-02-21", "16073046 2010-06-06",
   "16074077 2010-06-06", "16075066 2010-06-06")
-fdm <- mc %>% filter(flag_decisive_round_missing %in% TRUE, state != "12") %>%
+# (The 33 Rheinland-Pfalz Ortsbürgermeister cycles of 2024 are pinned in section 42.)
+fdm <- mc %>% filter(flag_decisive_round_missing %in% TRUE, state != "12",
+                     !(state == "07" & office_type %in% "Ehrenamtliche(r) Bürgermeister*in")) %>%
   distinct(ags, election_date)
 check("flag_decisive_round_missing" %in% names(mc) &&
         !any(substr(fdm$ags, 1, 2) == "13") &&
@@ -1953,7 +1963,7 @@ check(nrow(v35) == 0,
 # and was 1 in 48.8 % of the comparable rows (17,897 of 36,642).
 cat("\n36. Party families\n")
 # pinned on the 2026-10-19 build
-PF_NA_LABELS <- 290; PF_PANEL_DISAGREE <- 17
+PF_NA_LABELS <- 410; PF_PANEL_DISAGREE <- 17  # 290 + the 120 NRW 1999-2004 rows of "Wählergr./Einzelbew." (2026-12-22)
 # 8957 / 39228 / 11801 until the HSL's October 2026 table added Hessen terms (2026-10-27)
 # Municipal supplement: HE adds 48 comparable terms, 24 switches, 13 first-family wins.
 # Bayern duplicate rows (by_source_duplicate_rows.csv): Babenhausen loses its copied
@@ -1963,7 +1973,11 @@ PF_NA_LABELS <- 290; PF_PANEL_DISAGREE <- 17
 # every other state's panel rows are unchanged).
 # December 2026: the 34 Sachsen elections of 2025 add 11 switches, 29 comparable
 # rows and 6 new-party mayors (9,232 / 39,374 / 12,003 before).
-PF_N_SWITCH <- 9243; PF_N_CMP <- 39403; PF_N_NEW <- 12009
+# Niedersachsen 2026 (15 OB terms of 13./27.09.2026) adds 7 switches, 15 comparable
+# rows and 6 new-party mayors (9,243 / 39,403 / 12,009 before).
+# Sachsen 2026 (7 OB terms) adds 1 switch, 6 comparable rows and 1 new-party
+# mayor (9,250 / 39,418 / 12,015 before).
+PF_N_SWITCH <- 9251; PF_N_CMP <- 39424; PF_N_NEW <- 12016
 PTY39_N <- 516; CP39_N <- 0; BY39_N <- 37
 pf_allowed <- c("cdu_csu", "spd", "gruene", "linke_pds", "fdp", "afd", "fw_wg",
                 "independent", "other", "joint_list")
@@ -2071,8 +2085,10 @@ check("party_family" %in% names(m) && "party_family" %in% names(mh) &&
               pf_u_bad, pf_h_bad))
 
 cat("\n37. Recovered municipal results (HE/BW, 28 October 2026)\n")
-check(sum(m$state == "06") == 2996 && sum(m$state == "08") == 1419,
-      "37a coverage: 2,996 HE and 1,419 BW rounds",
+# BW rounds after 11.01.2026 (Komm.ONE result pages) are pinned in section 46.
+check(sum(m$state == "06") == 2996 &&
+        sum(m$state == "08" & m$election_date <= as.Date("2026-01-11")) == 1419,
+      "37a coverage: 2,996 HE and 1,419 BW rounds up to 11.01.2026",
       "37a recovered municipal round coverage changed")
 denk37 <- mc %>% filter(ags == "08327010", election_date == as.Date("2023-06-18"), is_winner %in% TRUE)
 check(nrow(denk37) == 1 && denk37$candidate_votes_hw == 887 && denk37$valid_votes == 1301,
@@ -2298,6 +2314,497 @@ check(nrow(u41) == 39 && n_distinct(c41$ags, c41$election_date) == 34 && nrow(w4
       sprintf("41 Sachsen 2025: %d rounds (39), %d elections (34), %d winners (34), %d named, %d panel rows (34)",
               nrow(u41), n_distinct(c41$ags, c41$election_date), nrow(w41),
               sum(!is.na(w41$candidate_last_name) & nzchar(w41$candidate_last_name)), nrow(p41)))
+
+cat("\n42. Rheinland-Pfalz Ortsbürgermeister 2024 (Landeswahlleiter's results app)\n")
+# 1,713 Gemeinden, 1,747 rounds (34 runoffs) after dropping two 5-vote results;
+# one row per Wahlvorschlag in mayoral_candidates, no name anywhere (winners
+# included, restricted twin too), so none reaches the panel. 33 cycles seat
+# nobody (23 rejected single candidates, 10 first rounds without majority whose
+# runoff the app lacks). Trimport: the app's flag names the 27.6 % candidate;
+# GERDA seats the 72.4 % one (official notice).
+obm42_ags <- unique(data.table::fread("data/mayoral_elections/raw/rlp/rlp_kw2024_ortsbuergermeister_public.csv",
+                                      colClasses = list(character = "ags"))[!is.na(round), ags])
+u42 <- readRDS("data/mayoral_elections/final/mayoral_unharm.rds") %>%
+  filter(state == "07", election_year == 2024, ags %in% obm42_ags)
+c42 <- readRDS("data/mayoral_elections/final/mayoral_candidates.rds") %>%
+  filter(state == "07", office_type %in% "Ehrenamtliche(r) Bürgermeister*in")
+# (Eight of these Gemeinden had hauptamtliche mayors before joining a
+# Verbandsgemeinde; their earlier terms stay in the panel.)
+p42 <- readRDS("data/mayoral_elections/final/mayor_panel.rds") %>%
+  filter(ags %in% obm42_ags, election_year == 2024)
+cyc42 <- c42 %>% group_by(ags, election_date) %>%
+  summarise(n = n(), w = sum(is_winner %in% TRUE), f = any(flag_decisive_round_missing %in% TRUE),
+            sw = any(!is.na(election_date_sw)), single = first(n_candidates_hw) == 1,
+            top = max(candidate_voteshare_hw), .groups = "drop")
+check(nrow(u42) == 1747 && sum(u42$round == "stichwahl") == 34 && n_distinct(u42$ags) == 1713 &&
+        all(u42$election_type == "Bürgermeisterwahl") &&
+        all(u42$election_date %in% as.Date(c("2024-06-09", "2024-06-23"))),
+      "42a RLP Ortsbürgermeister 2024: 1,747 rounds in 1,713 Gemeinden, 34 runoffs",
+      sprintf("42a RLP Ortsbürgermeister 2024: %d rounds (1747), %d runoffs (34), %d Gemeinden (1713)",
+              nrow(u42), sum(u42$round == "stichwahl"), n_distinct(u42$ags)))
+check(nrow(c42) == 2194 && nrow(cyc42) == 1713 && sum(cyc42$sw) == 34 &&
+        all(cyc42$w == ifelse(cyc42$f, 0L, 1L)) && sum(cyc42$f) == 33 &&
+        all(c42$election_year == 2024) && all(c42$ags %in% obm42_ags),
+      "42b candidates: 2,194 Wahlvorschläge, one winner per cycle, 33 cycles without one",
+      sprintf("42b candidates: %d rows (2194), %d cycles (1713), %d runoff cycles (34), %d flagged (33), %d cycles with a wrong winner count",
+              nrow(c42), nrow(cyc42), sum(cyc42$sw), sum(cyc42$f), sum(cyc42$w != ifelse(cyc42$f, 0L, 1L))))
+# The cycles that seat nobody are exactly the rejected single candidates (Ja
+# votes not above half) and the contested first rounds without a majority whose
+# runoff the app lacks.
+check(setequal(which(cyc42$f), which((cyc42$single | !cyc42$sw) & cyc42$top <= 0.5)) &&
+        sum(cyc42$f & cyc42$single) == 23 && sum(cyc42$f & !cyc42$single) == 10,
+      "42b2 the 33 cycles without a winner = 23 rejected single candidates + 10 first rounds without majority or runoff",
+      sprintf("42b2 cycles without a winner: %d single (23), %d contested (10), %d not matching the rule",
+              sum(cyc42$f & cyc42$single), sum(cyc42$f & !cyc42$single),
+              length(setdiff(union(which(cyc42$f), which((cyc42$single | !cyc42$sw) & cyc42$top <= 0.5)),
+                             intersect(which(cyc42$f), which((cyc42$single | !cyc42$sw) & cyc42$top <= 0.5))))))
+tw42 <- "data/mayoral_elections/final_restricted/mayoral_candidates_restricted.rds"
+c42r <- if (file.exists(tw42)) readRDS(tw42) %>% filter(state == "07", office_type %in% "Ehrenamtliche(r) Bürgermeister*in") else c42
+check(all(is.na(c42$candidate_name) & is.na(c42$candidate_last_name) & is.na(c42$candidate_first_name) &
+            is.na(c42$candidate_gender) & is.na(c42$candidate_birth_year)) &&
+        all(is.na(c42r$candidate_name) & is.na(c42r$candidate_last_name)) && nrow(c42r) == nrow(c42) &&
+        nrow(p42) == 0,
+      "42c no Ortsbürgermeister name or gender in the public file or the twin; none in the panel",
+      sprintf("42c names: %d public, %d twin; %d panel rows (0)",
+              sum(!is.na(c42$candidate_last_name)), sum(!is.na(c42r$candidate_last_name)), nrow(p42)))
+tri42 <- u42 %>% filter(ags == "07232126")
+gone42 <- c("07140008", "07140012")
+wh42 <- c("07138012", "07138023", "07138031", "07138034", "07138201")
+check(nrow(tri42) == 1 && isTRUE(tri42$winner_votes == 134) && isTRUE(tri42$valid_votes == 185) &&
+        !any(c(u42$ags, c42$ags) %in% gone42) &&
+        all(is.na(u42$eligible_voters[u42$ags %in% wh42])) &&
+        sum(is.na(u42$eligible_voters)) == sum(u42$ags %in% wh42),
+      "42d Trimport seats the 72.4 % candidate; Belgweiler/Bergenhausen out; VG Dierdorf electorate withheld",
+      "42d fixture failed: Trimport winner, the dropped 5-vote results or the withheld VG Dierdorf electorate")
+
+cat("\n43. Nordrhein-Westfalen 1999-2004 (LDS final reports, winner-only Bürgermeister)\n")
+# nrw_historical_1999_2004.R adds the Bürgermeisterwahlen of 1999 and 2004 and
+# the by-elections 2000-2003 as winner-only elections (party and shares, no
+# counts, n_candidates NA), and the OB/Landrat rounds with counts and the round
+# leader. Calibrated: the build of 2026-12-21 has no NRW row before 2009.
+u43 <- readRDS("data/mayoral_elections/final/mayoral_unharm.rds") %>%
+  filter(state == "05", as.Date(election_date) < as.Date("2009-01-01"))
+c43 <- readRDS("data/mayoral_elections/final/mayoral_candidates.rds") %>%
+  filter(state == "05", as.Date(election_date) < as.Date("2009-01-01"))
+p43 <- readRDS("data/mayoral_elections/final/mayor_panel.rds") %>%
+  filter(state == "05", as.Date(election_date) < as.Date("2009-01-01"))
+n43 <- u43 %>% count(election_type, round)
+n43v <- setNames(n43$n, paste(n43$election_type, n43$round))
+check(identical(unname(n43v[c("Bürgermeisterwahl hauptwahl", "Bürgermeisterwahl stichwahl",
+                              "Oberbürgermeisterwahl hauptwahl", "Oberbürgermeisterwahl stichwahl")]),
+                c(745L, 201L, 46L, 31L)) && nrow(u43) == 1023L,
+      "43a NRW 1999-2004 in mayoral_unharm: 745 + 201 Bürgermeister rounds, 46 + 31 OB rounds",
+      sprintf("43a NRW 1999-2004 rounds: %s", paste(names(n43v), n43v, collapse = "; ")))
+bm43 <- c43 %>% filter(election_type == "Bürgermeisterwahl")
+w43 <- bm43 %>% filter(is_winner %in% TRUE) %>%
+  count(y = format(as.Date(election_date), "%Y"), candidate_party)
+tot43 <- function(y) { x <- w43 %>% filter(y == !!y); setNames(x$n, x$candidate_party) }
+want99 <- c(CDU = 249L, SPD = 70L, `GRÜNE` = 2L, FDP = 1L, `Wählergr./Einzelbew.` = 51L)
+want04 <- c(CDU = 206L, SPD = 82L, `GRÜNE` = 1L, FDP = 1L, `Wählergr./Einzelbew.` = 69L)
+g99 <- tot43("1999"); g04 <- tot43("2004")
+check(nrow(bm43) == 746L && n_distinct(bm43$ags, bm43$election_date) == 746L &&
+        setequal(names(g99), names(want99)) && all(g99[names(want99)] == want99) &&
+        setequal(names(g04), names(want04)) && all(g04[names(want04)] == want04),
+      "43b NRW Bürgermeister 1999/2004: 746 elections, one row each; elected per party = LDS tables 8 and 10 (1999: 373, 2004: 359)",
+      sprintf("43b NRW Bürgermeister: %d rows, %d elections; 1999 %s; 2004 %s", nrow(bm43),
+              n_distinct(bm43$ags, bm43$election_date), paste(names(g99), g99, collapse = " "),
+              paste(names(g04), g04, collapse = " ")))
+check(all(is.na(bm43$n_candidates_hw)) && all(is.na(bm43$candidate_votes_hw)) &&
+        all(is.na(bm43$candidate_name)) && sum(bm43$is_winner %in% TRUE) == 746L &&
+        all(u43$winner_voteshare[u43$election_type == "Bürgermeisterwahl" & !is.na(u43$winner_party)] > 0.5),
+      "43c NRW Bürgermeister 1999-2004 winner-only: no counts, no n_candidates, no names; every winner > 50 %",
+      "43c NRW Bürgermeister 1999-2004: counts, n_candidates, a name or a winner <= 50 % present")
+ob43 <- u43 %>% filter(election_type == "Oberbürgermeisterwahl")
+check(all(ob43$valid_votes + ob43$invalid_votes == ob43$number_voters) &&
+        all(ob43$number_voters <= ob43$eligible_voters) &&
+        isTRUE(all(abs(ob43$winner_votes / ob43$valid_votes - ob43$winner_voteshare) < 1e-6)) &&
+        all(c("05315000 2000-09-03", "05315000 2000-09-17", "05117000 2003-03-23", "05117000 2003-04-06") %in%
+              paste(ob43$ags, ob43$election_date)),
+      "43d NRW OB 1999-2004: counts add up in all 77 rounds; Köln 2000 and Mülheim an der Ruhr 2003 with both rounds",
+      "43d NRW OB 1999-2004: a round does not add up or Köln 2000 / Mülheim 2003 incomplete")
+cyc43 <- c43 %>% filter(election_type == "Oberbürgermeisterwahl") %>%
+  group_by(ags, election_date) %>% summarise(w = sum(is_winner %in% TRUE), .groups = "drop")
+check(nrow(cyc43) == 46L && all(cyc43$w == 1L) && nrow(p43) == 0L,
+      "43e NRW OB 1999-2004: 46 elections with one winner each; no unnamed 1999-2004 term in the panel",
+      sprintf("43e NRW OB: %d elections, %d without exactly one winner; %d panel rows before 2009",
+              nrow(cyc43), sum(cyc43$w != 1L), nrow(p43)))
+
+orph43 <- c43 %>% filter(is.na(candidate_voteshare_hw), !is.na(candidate_voteshare_sw))
+check(nrow(orph43) == 8L && sum(orph43$ags == "05758036") == 1L &&
+        sum(orph43$election_type == "Oberbürgermeisterwahl") == 7L,
+      "43f NRW 1999-2004 rows with a runoff but no first-round result: Vlotho 2003 and 7 OB runoff winners who did not lead the first round",
+      sprintf("43f NRW 1999-2004 runoff-only rows: %d (8 expected: Vlotho + 7 OB)", nrow(orph43)))
+
+cat("\n44. Saarland 1994-2014 (Monatsheft 5/2004, Einzelschriften 113/118/126; consent pending)\n")
+# The Statistisches Amt Saarland's imprint requires its consent for electronic
+# distribution, so the transcriptions are gitignored and the rows enter only
+# where the files exist and GERDA_SAARLAND_1994_2014=include is set (the same
+# rule as sl_hist_available()). With them: 96 mayoral rounds (the build of
+# 2026-12-21 starts in 2019), 13 Landrat rounds, the fixtures below and a WARN
+# that this build must not be published. Without them: no Saarland mayoral row
+# before 2019 and only the 3 Landrat rows of 00_sl_extra.R before 2015.
+# Calibrated: the build of 2026-12-21 fails the first branch (no row), a build
+# with the rows but without the opt-in fails the second.
+sl44_present <- identical(Sys.getenv("GERDA_SAARLAND_1994_2014"), "include") &&
+  all(file.exists(file.path("data/mayoral_elections/raw/saarland/historical_1994_2014",
+                            c("saarland_winners_1994_2004.csv", "saarland_direct_2004_2014.csv"))))
+u44 <- readRDS("data/mayoral_elections/final/mayoral_unharm.rds") %>% filter(state == "10")
+l44 <- readRDS("data/landrat_elections/final/landrat_unharm.rds") %>% filter(state == "10")
+old44 <- u44 %>% filter(as.Date(election_date) < as.Date("2019-01-01"))
+if (sl44_present) {
+  warn("44 this build holds the Saarland 1994-2014 transcriptions: consent of the Statistisches Amt Saarland pending, do not publish")
+  h44 <- u44 %>% filter(paste(ags, election_date) %in% c("10041100 2004-09-05", "10041100 2004-09-19"))
+  check(sum(as.Date(u44$election_date) < as.Date("2015-01-01")) == 96L &&
+          nrow(h44) == 2L && identical(h44$winner_party[order(h44$election_date)], c("CDU", "SPD")) &&
+          identical(as.numeric(h44$winner_votes[order(h44$election_date)]), c(27903, 28755)),
+        "44a Saarland 1994-2014: 96 mayoral rounds; Saarbrücken OB 2004 led by CDU (27903), won by SPD in the runoff (28755)",
+        sprintf("44a Saarland 1994-2014: %d mayoral rounds before 2015 (96); Saarbrücken 2004 rows %d",
+                sum(as.Date(u44$election_date) < as.Date("2015-01-01")), nrow(h44)))
+  lr44 <- l44 %>% filter(as.Date(election_date) < as.Date("2015-01-01"))
+  nk44 <- lr44 %>% filter(ags == "10043000", as.Date(election_date) == as.Date("2004-06-13"))
+  check(nrow(lr44) == 16L && nrow(nk44) == 1L && nk44$number_voters == 64401 &&
+          sum(lr44$ags == "10045000" & lr44$election_date == as.Date("2014-05-25")) == 1L,
+        "44b Saarland Landrat before 2015: 13 rounds from the transcriptions + 3 from 00_sl_extra.R (Saarpfalz 2014 once); Neunkirchen 2004 voters 64401 (page misprint 6441)",
+        sprintf("44b Saarland Landrat before 2015: %d rounds (16); Neunkirchen 2004 %s", nrow(lr44),
+                paste(nk44$number_voters, collapse = ",")))
+} else {
+  check(nrow(old44) == 0L && sum(as.Date(l44$election_date) < as.Date("2015-01-01")) == 3L,
+        "44 Saarland 1994-2014 transcriptions not included: no Saarland mayoral row before 2019, only the 3 Landrat rows of 00_sl_extra.R before 2015",
+        sprintf("44 Saarland transcriptions not included but %d mayoral rows before 2019 / %d Landrat rows before 2015 (3)",
+                nrow(old44), sum(as.Date(l44$election_date) < as.Date("2015-01-01"))))
+}
+
+cat("\n45. Baden-Württemberg: misprinted StaLA dates (municipal notices and result pages, 2026-12-22)\n")
+# metadata/bw_municipal_date_corrections.csv; the 13 rows of 2026-12-22 settle
+# every non-Sunday BW date of the StaLA report (three are the "Stand" stamps of
+# the municipal result pages) and Feldberg 2019, whose printed row is the
+# Neuwahl of 27.01.2019. Calibrated: 45a-45c fail on the build before.
+bw_m <- m %>% filter(state == "08")
+bw_c <- mc %>% filter(state == "08")
+nonsun45 <- c(bw_m$election_date, bw_c$election_date, bw_c$election_date_sw)
+nonsun45 <- nonsun45[!is.na(nonsun45) & format(nonsun45, "%u") != "7"]
+check(length(nonsun45) == 0L,
+      "45a every Baden-Württemberg date in mayoral_unharm and mayoral_candidates is a Sunday",
+      sprintf("45a %d Baden-Württemberg dates are not Sundays", length(nonsun45)))
+want45 <- tribble(
+  ~ags, ~round, ~date,
+  "08115022", "hauptwahl", "2018-06-10", "08118053", "hauptwahl", "2018-10-14",
+  "08235085", "hauptwahl", "2019-09-29", "08235085", "stichwahl", "2019-10-13",
+  "08237072", "hauptwahl", "2022-04-03", "08315037", "stichwahl", "2019-01-27",
+  "08315059", "hauptwahl", "2017-10-22", "08315074", "hauptwahl", "2019-10-13",
+  "08335055", "hauptwahl", "2018-11-18", "08335055", "stichwahl", "2018-12-02",
+  "08337106", "hauptwahl", "2017-09-24", "08337106", "stichwahl", "2017-10-15",
+  "08415034", "hauptwahl", "2022-03-06", "08426078", "hauptwahl", "2018-10-07",
+  "08436067", "hauptwahl", "2021-10-10") %>% mutate(date = as.Date(date))
+got45 <- bw_m %>% filter(ags %in% want45$ags,
+                         election_date >= as.Date("2017-01-01"), election_date <= as.Date("2023-12-31")) %>%
+  transmute(ags, round, date = election_date)
+fb45 <- bw_c %>% filter(ags == "08315037", election_date == as.Date("2019-01-27") |
+                          election_date_sw == as.Date("2019-01-27"), is_winner %in% TRUE)
+check(nrow(anti_join(want45, got45, by = c("ags", "round", "date"))) == 0L &&
+        nrow(anti_join(got45, want45, by = c("ags", "round", "date"))) == 0L &&
+        nrow(fb45) == 1L && fb45$candidate_votes_sw %in% 626,
+      "45b the 15 rounds of the 12 Gemeinden stand at their official dates (Wörnersberg 2022, Riedhausen 2021, Hayingen March, Moosburg October 2018); Feldberg 2019 = Neuwahl of 27.01. (626 votes)",
+      sprintf("45b BW corrected rounds: %d expected missing, %d unexpected; Feldberg winner rows %d",
+              nrow(anti_join(want45, got45, by = c("ags", "round", "date"))),
+              nrow(anti_join(got45, want45, by = c("ags", "round", "date"))), nrow(fb45)))
+# the published ids of these mayors (registry of 2026-12-21) stay with them
+ids45 <- tribble(
+  ~person_id, ~ags, ~election_date,
+  "p_08_00012", "08115022", "2018-06-10", "p_08_00144", "08118053", "2018-10-14",
+  "p_08_00544", "08235085", "2019-09-29", "p_08_00589", "08237072", "2022-04-03",
+  "p_08_00609", "08315037", "2019-01-27", "p_08_00619", "08315059", "2017-10-22",
+  "p_08_00625", "08315074", "2019-10-13", "p_08_00820", "08335055", "2018-11-18",
+  "p_08_00896", "08337106", "2017-09-24", "p_08_00912", "08415034", "2022-03-06",
+  "p_08_01060", "08426078", "2018-10-07", "p_08_01128", "08436067", "2021-10-10") %>%
+  mutate(election_date = as.Date(election_date))
+kept45 <- semi_join(mp, ids45, by = c("person_id", "ags", "election_date"))
+check(nrow(kept45) == nrow(ids45),
+      "45c the 12 mayors of the moved rounds keep their published person_id (03 reads the registry under the corrected date)",
+      sprintf("45c only %d of 12 moved BW rounds keep their published person_id", nrow(kept45)))
+
+cat("\n46. Baden-Württemberg after 11.01.2026 (Komm.ONE result pages, 00_bw_2026_komm_one.py)\n")
+# 135 decided elections in 158 rounds (25 of them "vorläufiges Endergebnis");
+# write-in votes in valid_votes but no candidate row; losing candidates
+# unnamed in the public file. Calibrated: fails on the build before (no BW
+# round after 11.01.2026).
+u46 <- m %>% filter(state == "08", election_date > as.Date("2026-01-11"))
+c46 <- mc %>% filter(state == "08", election_date > as.Date("2026-01-11"))
+check(nrow(u46) == 158L && sum(u46$round == "stichwahl") == 23L &&
+        sum(u46$election_type == "Oberbürgermeisterwahl" & u46$round == "hauptwahl") == 10L &&
+        all(u46$number_voters == u46$valid_votes + u46$invalid_votes) &&
+        all(u46$number_voters <= u46$eligible_voters) && all(format(u46$election_date, "%u") == "7"),
+      "46a BW 2026 in mayoral_unharm: 158 rounds (135 first rounds, 23 runoffs, 10 OB elections); counts add up; all Sundays",
+      sprintf("46a BW 2026 in mayoral_unharm: %d rounds, %d runoffs, %d OB (158, 23, 10 expected)",
+              nrow(u46), sum(u46$round == "stichwahl"),
+              sum(u46$election_type == "Oberbürgermeisterwahl" & u46$round == "hauptwahl")))
+w46 <- c46 %>% group_by(ags, election_date) %>% summarise(w = sum(is_winner %in% TRUE), .groups = "drop")
+check(nrow(w46) == 135L && all(w46$w == 1L) &&
+        all(!is.na(c46$candidate_name[c46$is_winner %in% TRUE])) &&
+        all(is.na(c46$candidate_name[!(c46$is_winner %in% TRUE)])) &&
+        all(!is.na(c46$n_candidates_hw[!is.na(c46$candidate_votes_hw)])),
+      "46b BW 2026 in mayoral_candidates: 135 elections with one named winner each; no losing candidate named in the public file",
+      sprintf("46b BW 2026 candidates: %d elections, %d without exactly one winner, %d named losers",
+              nrow(w46), sum(w46$w != 1L), sum(!is.na(c46$candidate_name[!(c46$is_winner %in% TRUE)]))))
+p46 <- mp %>% filter(state == "08", election_date > as.Date("2026-01-11"))
+check(nrow(p46) == 135L && !anyDuplicated(p46[c("ags", "election_date")]),
+      "46c BW 2026: 135 terms in the mayor panel",
+      sprintf("46c BW 2026: %d panel terms (135 expected)", nrow(p46)))
+
+cat("\n47. Niedersachsen 2026 Landrat/OB (LSN 13.09.2026, portal runoffs 27.09.2026) and Gifhorn 2025\n")
+# 48 Hauptwahlen (15 OB, 32 Landrat, Region Hannover) from the LSN PDF, read
+# with pdftotext; 29 runoffs and Gifhorn's Landratswahl of 26.10.2025 from the
+# Kreis and city portals (00_ni_2026_runoffs.py). Region Hannover's runoff has
+# shares only. Calibrated: 47a-47f fail on the build before (no such rounds);
+# 47d also fails with the two shares swapped, 47f with a truncated party.
+u47 <- m %>% filter(state == "03", election_date %in% as.Date(c("2026-09-13", "2026-09-27")))
+l47 <- l %>% filter(state == "03", election_date %in% as.Date(c("2026-09-13", "2026-09-27")))
+# Pinned independently of ni_2026.R (checked against the LSN page headings).
+ob47 <- c("03101000", "03102000", "03103000", "03159016", "03241001", "03252006",
+          "03351006", "03352011", "03355022", "03401000", "03402000", "03403000",
+          "03404000", "03405000", "03454032")
+lr47 <- c("03153000", "03154000", "03155000", "03157000", "03158000", "03159000",
+          "03241000", "03252000", "03254000", "03255000", "03256000", "03257000",
+          "03351000", "03354000", "03355000", "03356000", "03357000", "03358000",
+          "03359000", "03360000", "03361000", "03451000", "03452000", "03453000",
+          "03454000", "03455000", "03456000", "03457000", "03458000", "03459000",
+          "03460000", "03461000", "03462000")
+check(nrow(u47) == 24L && setequal(u47$ags, ob47) && setequal(l47$ags, lr47) &&
+        all(u47$election_type == "Oberbürgermeisterwahl") &&
+        sum(u47$round == "stichwahl") == 9L &&
+        nrow(l47) == 53L && all(l47$election_type == "Landratswahl") &&
+        sum(l47$round == "stichwahl") == 20L &&
+        all(format(c(u47$election_date, l47$election_date), "%u") == "7") &&
+        all(u47$number_voters == u47$valid_votes + u47$invalid_votes) &&
+        all(with(l47[!is.na(l47$valid_votes), ], number_voters == valid_votes + invalid_votes)),
+      "47a NI 2026: the 15 pinned OB + 9 runoffs in mayoral_unharm, the 33 pinned Landrat + 20 runoffs in landrat_unharm; Sundays; counts add up",
+      sprintf("47a NI 2026: mayoral %d rows (%d runoffs), landrat %d rows (%d runoffs); 24/9 and 53/20 expected",
+              nrow(u47), sum(u47$round == "stichwahl"), nrow(l47), sum(l47$round == "stichwahl")))
+c47 <- bind_rows(mc %>% filter(state == "03", election_date == as.Date("2026-09-13")) %>%
+                   select(any_of(names(lc))),
+                 lc %>% filter(state == "03", election_date == as.Date("2026-09-13")))
+cyc47 <- c47 %>% group_by(ags, election_type) %>%
+  summarise(n = n(), n_hw = first(n_candidates_hw), w = sum(is_winner %in% TRUE),
+            sw = first(has_stichwahl), n_sw = sum(!is.na(candidate_voteshare_sw)),
+            lead = max(candidate_voteshare_hw), sum_hw = sum(candidate_votes_hw),
+            valid = first(valid_votes), .groups = "drop")
+check(nrow(cyc47) == 48L && all(cyc47$n == cyc47$n_hw) && all(cyc47$w == 1L) &&
+        all(cyc47$sw == (cyc47$lead <= 0.5)) && all(cyc47$n_sw[cyc47$sw] == 2L) &&
+        sum(cyc47$sw) == 29L,
+      "47b NI 2026: 48 cycles, rows = n_candidates (no split persons), one winner each; every first round without a majority has its runoff with both candidates",
+      sprintf("47b NI 2026: %d cycles, %d with rows != n_candidates, %d without one winner, %d runoffs",
+              nrow(cyc47), sum(cyc47$n != cyc47$n_hw), sum(cyc47$w != 1L), sum(cyc47$sw)))
+check(all(cyc47$sum_hw[cyc47$n > 1] == cyc47$valid[cyc47$n > 1]) && sum(cyc47$n == 1) == 2L,
+      "47c NI 2026: first-round candidate votes add up to valid votes (pdftotext reads the whole page; 2 Ja/Nein ballots)",
+      sprintf("47c NI 2026: %d multi-candidate first rounds do not add up",
+              sum(cyc47$sum_hw[cyc47$n > 1] != cyc47$valid[cyc47$n > 1])))
+rh47 <- lc %>% filter(ags == "03241000", election_date == as.Date("2026-09-13"), !is.na(candidate_voteshare_sw))
+gif47 <- lc %>% filter(ags == "03151000", election_date == as.Date("2025-10-26"))
+check(nrow(rh47) == 2L && all(is.na(rh47$candidate_votes_sw)) &&
+        isTRUE(all.equal(rh47$candidate_voteshare_sw[match(c("SPD", "CDU"), rh47$candidate_party)],
+                         c(0.694, 0.306))) &&
+        nrow(gif47) == 4L && sum(gif47$candidate_votes_hw) == 68559L && sum(gif47$is_winner) == 1L &&
+        gif47$candidate_votes_hw[gif47$is_winner] == 36746L,
+      "47d Region Hannover runoff (shares only) and Gifhorn Landrat 26.10.2025 (4 candidates, 68,559 valid)",
+      "47d Region Hannover 2026 runoff or Gifhorn 2025 missing or changed")
+p47 <- mp %>% filter(state == "03", election_date >= as.Date("2026-09-13"))
+mc47 <- mc %>% filter(state == "03", election_date >= as.Date("2025-10-26"))
+lc47 <- lc %>% filter(state == "03", election_date >= as.Date("2025-10-26"))
+check(nrow(p47) == 15L && setequal(p47$ags, ob47) &&
+        setequal(mc47$ags, ob47) && setequal(lc47$ags, c(lr47, "03151000")),
+      "47e NI 2026: the 15 OB terms in the mayor panel; candidate files hold the pinned OB (mayoral) and Landrat + Gifhorn (landrat) units only",
+      sprintf("47e NI 2026: %d panel terms, %d mayoral and %d landrat candidate units",
+              nrow(p47), n_distinct(mc47$ags), n_distinct(lc47$ags)))
+# The runoff winner's party in the election files is read from the Hauptwahl
+# page's "zwischen" line; it must equal the winner's party in the candidate files.
+sw47 <- bind_rows(u47, l47) %>% filter(round == "stichwahl") %>%
+  select(ags, election_type, winner_party)
+win47 <- bind_rows(mc47 %>% select(any_of(names(lc))), lc47) %>%
+  filter(election_date == as.Date("2026-09-13"), is_winner %in% TRUE) %>%
+  select(ags, election_type, candidate_party)
+j47 <- inner_join(sw47, win47, by = c("ags", "election_type"))
+check(nrow(sw47) == 29L && nrow(j47) == 29L &&
+        all(j47$winner_party == j47$candidate_party),
+      "47f NI 2026: every runoff's winner_party equals the winner's candidate_party",
+      sprintf("47f NI 2026: %d runoffs, %d joined, %d with a different party",
+              nrow(sw47), nrow(j47), sum(j47$winner_party != j47$candidate_party, na.rm = TRUE)))
+
+cat("\n48. Sachsen 2026 Oberbürgermeisterwahlen (city result documents, sn_ob_2026.R)\n")
+# Seven Große Kreisstädte voted in 2026 after the atlas edition (2001-2025);
+# Aue-Bad Schlema and Görlitz needed a second Wahlgang. Elected persons only are
+# named. Calibrated: 48a-48d fail on the build before (no such rounds).
+SN26_AGS <- c("14521035", "14522080", "14523300", "14524120", "14524300", "14626110", "14627010")
+u48 <- m %>% filter(state == "14", election_year == 2026)
+check(nrow(u48) == 9L && setequal(unique(u48$ags), SN26_AGS) &&
+        all(u48$election_type == "Oberbürgermeisterwahl") &&
+        sum(u48$round == "stichwahl") == 2L &&
+        all(format(u48$election_date, "%u") == "7") &&
+        all(u48$number_voters == u48$valid_votes + u48$invalid_votes) &&
+        all(u48$winner_voteshare[u48$round == "hauptwahl" & u48$ags %in% c("14521035", "14626110")] < 0.5),
+      "48a SN 2026: 7 OB elections + 2 second rounds in mayoral_unharm; Sundays; voters = valid + invalid; Aue-Bad Schlema and Görlitz first rounds without a majority",
+      sprintf("48a SN 2026: %d unharm rows (9 expected)", nrow(u48)))
+c48 <- mc %>% filter(state == "14", election_year == 2026)
+cy48 <- c48 %>% group_by(ags) %>%
+  summarise(n = n(), n_hw = first(n_candidates_hw), win = sum(is_winner %in% TRUE),
+            hw_ok = sum(candidate_votes_hw, na.rm = TRUE) == first(valid_votes),
+            sw = sum(!is.na(candidate_votes_sw)), has_sw = any(has_stichwahl %in% TRUE), .groups = "drop")
+check(nrow(cy48) == 7L && nrow(c48) == 27L && all(cy48$n == cy48$n_hw) && all(cy48$win == 1L) &&
+        all(cy48$hw_ok) && sum(cy48$has_sw) == 2L && all(cy48$sw[cy48$has_sw] == 2L),
+      "48b SN 2026: 7 cycles, 27 rows = n_candidates (no split persons), one winner each, first-round votes add up, both second rounds pair with 2 candidates",
+      "48b SN 2026: cycle structure, pairing or vote sums wrong")
+lose48 <- c48[!(c48$is_winner %in% TRUE), ]
+check(sum(!is.na(c48$candidate_name)) == 7L && all(c48$is_winner[!is.na(c48$candidate_name)] %in% TRUE) &&
+        nrow(lose48) == 20L && all(is.na(lose48$candidate_last_name)) && all(is.na(lose48$candidate_first_name)) &&
+        !any(grepl("^(EB|EV)\\s+\\S", lose48$candidate_party)),
+      "48c SN 2026: only the 7 elected persons are named; no losing candidate carries a name or an own-name label",
+      sprintf("48c SN 2026: %d named rows, %d of them not winners", sum(!is.na(c48$candidate_name)),
+              sum(!is.na(c48$candidate_name) & !(c48$is_winner %in% TRUE))))
+p48 <- mp %>% filter(state == "14", election_year == 2026)
+check(nrow(p48) == 7L && setequal(p48$ags, SN26_AGS),
+      "48d SN 2026: 7 OB terms in the mayor panel",
+      sprintf("48d SN 2026: %d panel terms (7 expected)", nrow(p48)))
+
+cat("\n49. Hessen 2026 Landratswahl Schwalm-Eder-Kreis (votemanager, he_landrat_2026.R)\n")
+# First round 08.11.2026 without a majority, Stichwahl 29.11.2026.
+# Calibrated: 49a-49b fail on the build before (no such rounds); 49c is a
+# leak guard and passes on both builds.
+l49 <- l %>% filter(ags == "06634000", election_year == 2026) %>% arrange(election_date)
+check(nrow(l49) == 2L && identical(l49$round, c("hauptwahl", "stichwahl")) &&
+        all(format(l49$election_date, "%u") == "7") &&
+        all(l49$number_voters == l49$valid_votes + l49$invalid_votes) &&
+        identical(as.numeric(l49$valid_votes), c(58367, 48166)) &&
+        identical(l49$winner_party[2], "SPD") && isTRUE(l49$winner_votes[2] == 28003),
+      "49a HE 2026 Schwalm-Eder Landrat: first round 08.11. (58,367 valid) + Stichwahl 29.11. (SPD 28,003 of 48,166) in landrat_unharm",
+      sprintf("49a HE 2026 Schwalm-Eder Landrat: %d landrat_unharm rows (2 expected) or counts changed", nrow(l49)))
+c49 <- lc %>% filter(ags == "06634000", election_year == 2026)
+check(nrow(c49) == 4L && all(c49$n_candidates_hw == 4L) && sum(c49$is_winner %in% TRUE) == 1L &&
+        all(c49$has_stichwahl %in% TRUE) && sum(!is.na(c49$candidate_votes_sw)) == 2L &&
+        sum(c49$candidate_votes_hw) == 58367 && sum(c49$candidate_votes_sw, na.rm = TRUE) == 48166 &&
+        !any(c49$candidate_party == c49$candidate_last_name, na.rm = TRUE),
+      "49b HE 2026 Schwalm-Eder Landrat: 4 rows = n_candidates, one winner, both runoff candidates paired, votes add up, own-name label = Einzelbewerbung",
+      "49b HE 2026 Schwalm-Eder Landrat: candidate rows, pairing or labels wrong")
+check(nrow(mc %>% filter(ags == "06634000", election_year == 2026)) == 0L &&
+        nrow(m %>% filter(ags == "06634000", election_year == 2026)) == 0L,
+      "49c HE 2026 Schwalm-Eder Landrat: not in the mayoral files",
+      "49c HE 2026 Schwalm-Eder Landrat leaked into the mayoral files")
+
+cat("\n50. Losing candidates of 2026 elections: restricted twin only (Vincent, 2026-12-22)\n")
+# Every losing candidate of a 2026 election and of Gifhorn's Landratswahl of
+# 2025 (code/shared/restricted_losers_2026.R): first the elections added in
+# December 2026 (Niedersachsen Landrat/OB, Gifhorn, Schwalm-Eder), then the
+# 2026 rounds published before (Schleswig-Holstein 9, Hessen 32,
+# Mecklenburg-Vorpommern 13 losing rows). The raw files that name them are
+# gitignored; the tracked copies name the elected persons only. Calibrated:
+# 50a fails on the build of b8d789e (54 losers named), 50c without the
+# copies, 50d on b8d789e (raw files tracked).
+pers50 <- c("candidate_name", "candidate_last_name", "candidate_first_name", "candidate_title",
+            "candidate_gender", "candidate_birth_year", "candidate_profession")
+sel50 <- function(d) {
+  dd <- as.Date(d$election_date)
+  format(dd, "%Y") %in% "2026" | (as.character(d$ags) %in% "03151000" & dd %in% as.Date("2025-10-26"))
+}
+c50 <- bind_rows(mc %>% select(any_of(names(lc))), lc)
+c50 <- c50[sel50(c50), ]
+lose50 <- c50[!(c50$is_winner %in% TRUE), ]
+win50 <- c50[c50$is_winner %in% TRUE, ]
+named50 <- sum(vapply(intersect(pers50, names(lose50)), function(cl) sum(!is.na(lose50[[cl]])), numeric(1)))
+wn50 <- vapply(c("01", "03", "06", "13"), function(s)
+  sum(!is.na(win50$candidate_last_name) & substr(as.character(win50$ags), 1, 2) == s), integer(1))
+check(nrow(lose50) == 3751L && named50 == 0 && identical(unname(wn50), c(9L, 49L, 51L, 2L)),
+      "50a 2026 elections and Gifhorn 2025: 3,751 losing rows without personal fields in the public files; the elected persons of SH (9), NI (49), HE (51) and MV (2) named",
+      sprintf("50a 2026 elections: %d losing rows (%d personal fields public); named winners SH/NI/HE/MV %s",
+              nrow(lose50), named50, paste(wn50, collapse = "/")))
+lcr50_path <- "data/landrat_elections/final_restricted/landrat_candidates_restricted.rds"
+if (!is.null(mcr) && file.exists(lcr50_path)) {
+  t50 <- bind_rows(mcr %>% select(any_of(names(lc))), readRDS(lcr50_path))
+  t50 <- t50[sel50(t50), ]
+  tl50 <- t50[!(t50$is_winner %in% TRUE) & !is.na(t50$candidate_last_name), ]
+  tn50 <- vapply(c("01", "03", "06", "13"), function(s) sum(substr(as.character(tl50$ags), 1, 2) == s), integer(1))
+  check(nrow(t50) == nrow(c50) && identical(unname(tn50), c(9L, 172L, 36L, 13L)),
+        "50b the restricted twins name the withheld losers (SH 9, NI 172, HE 36, MV 13 rows)",
+        sprintf("50b twins: %d rows (%d public); named losers SH/NI/HE/MV %s", nrow(t50), nrow(c50),
+                paste(tn50, collapse = "/")))
+} else {
+  warn("50b restricted twins missing (a clone without the raw files): not checked")
+}
+cp50 <- c(ni_c = "data/mayoral_elections/raw/niedersachsen/votemanager_2026/ni_2026_candidates_public.rds",
+          ni_u = "data/mayoral_elections/raw/niedersachsen/votemanager_2026/ni_2026_unharm_public.rds",
+          he = "data/mayoral_elections/raw/hessen/votemanager_landrat_2026/he_2026_landrat_public.rds")
+if (all(file.exists(cp50))) {
+  ni_c50 <- readRDS(cp50[["ni_c"]]); ni_u50 <- readRDS(cp50[["ni_u"]]); he50 <- readRDS(cp50[["he"]])
+  ni_named50 <- unique(paste(ni_c50$ags, ni_c50$candidate_last_name)[!is.na(ni_c50$candidate_last_name)])
+  ok_ni <- length(ni_named50) == 49L &&
+    all(ni_named50 %in% paste(win50$ags, win50$candidate_last_name)) &&
+    !any(grepl("(^|_)(last_name|first_name|gender|birth_year|profession)$", names(ni_u50))) &&
+    sum(!is.na(he50$surname)) == 2L && n_distinct(he50$person[!is.na(he50$surname)]) == 1L &&
+    all(he50$surname[!is.na(he50$surname)] %in% win50$candidate_last_name[win50$ags == "06634000"])
+  check(ok_ni,
+        "50c tracked copies: NI names only its 49 elected persons, the NI election rows carry no personal field, HE names only the elected Landrat",
+        sprintf("50c tracked copies: NI names %d persons, HE %d rows", length(ni_named50), sum(!is.na(he50$surname))))
+} else {
+  check(FALSE, "50c tracked copies present", "50c a tracked copy of the December 2026 additions is missing")
+}
+# Copies of the multi-year tables (pc26_source()): in their 2026 rows, the
+# names kept, the placeholder persons, no gender on a placeholder row, and no
+# kept name (surname and first name) that is a withheld loser's in the same
+# unit (needs the twin; Schwarzenbek 2026's mayor shares a loser's surname).
+pc50 <- c(sh = "data/mayoral_elections/raw/sh/sh_mayoral_scraped_public.rds",
+          mv = "data/mayoral_elections/raw/mecklenburg_vorpommern/mv_parsed_public.csv",
+          he = "data/mayoral_elections/raw/hessen/he_hist_parsed_public.csv",
+          h26 = "data/mayoral_elections/raw/hessen/he2026_parsed_public.csv")
+if (all(file.exists(pc50))) {
+  los50 <- if (!is.null(mcr)) {
+    x <- mcr[sel50(mcr) & !(mcr$is_winner %in% TRUE) & !is.na(mcr$candidate_last_name), ]
+    paste(x$ags, x$candidate_last_name, x$candidate_first_name)
+  } else NULL
+  pcs50 <- t(vapply(pc50, function(f) {
+    b <- if (grepl("\\.rds$", f)) readRDS(f) else
+      data.table::fread(f, encoding = "UTF-8", colClasses = list(character = "ags"))
+    b <- as.data.frame(b)
+    b <- b[substr(as.character(b$election_date), 1, 4) == "2026", ]
+    nm <- as.character(b$candidate_name); nm[is.na(nm)] <- ""
+    ln <- as.character(b$candidate_last_name); ln[is.na(ln)] <- ""
+    fn <- as.character(b$candidate_first_name); fn[is.na(fn)] <- ""
+    tok <- grepl("^withheld [0-9]+$", nm)
+    g <- as.character(b$candidate_gender[tok]); g <- g[!is.na(g) & nzchar(g)]
+    kept_ln <- unique(paste(b$ags, ln, fn)[nzchar(ln) & !tok])
+    c(kept = length(unique(paste(b$ags, nm)[nzchar(nm) & !tok])),
+      placeholders = length(unique(paste(b$ags, nm)[tok])),
+      gender = length(g),
+      loser = if (is.null(los50)) NA_real_ else sum(kept_ln %in% los50))
+  }, numeric(4)))
+  check(identical(unname(pcs50[, "kept"]), c(9, 2, 54, 28)) &&
+          identical(unname(pcs50[, "placeholders"]), c(9, 13, 32, 32)) &&
+          all(pcs50[, "gender"] == 0) && all(pcs50[, "loser"] %in% c(0, NA)),
+        "50e copies of the SH, MV and Hessen tables: 2026 rows name only elected persons (9/2/54/28 names; Hessen spells 4 runoff winners two ways), placeholders for the 9/13/32/32 losers, no loser's name",
+        sprintf("50e copies: kept %s, placeholders %s, gender %s, loser names %s",
+                paste(pcs50[, "kept"], collapse = "/"), paste(pcs50[, "placeholders"], collapse = "/"),
+                paste(pcs50[, "gender"], collapse = "/"), paste(pcs50[, "loser"], collapse = "/")))
+} else {
+  check(FALSE, "50e copies of the SH, MV and Hessen tables present", "50e a copy of the SH, MV or Hessen tables is missing")
+}
+raw50 <- c("data/mayoral_elections/raw/niedersachsen/Direktwahlen in Niedersachsen 2006-2025/DW2026/DW_Einzel.pdf",
+           "data/mayoral_elections/raw/niedersachsen/votemanager_2026/ni_2026_portal_parsed.csv",
+           "data/mayoral_elections/raw/niedersachsen/votemanager_2026/cache",
+           "data/mayoral_elections/raw/hessen/votemanager_landrat_2026/he_2026_landrat_parsed.csv",
+           "data/mayoral_elections/raw/hessen/votemanager_landrat_2026/cache",
+           "data/mayoral_elections/raw/sh/sh_mayoral_scraped.csv",
+           "data/mayoral_elections/raw/sh/sh_mayoral_scraped.rds",
+           "data/mayoral_elections/raw/hessen/he_hist_parsed.csv",
+           "data/mayoral_elections/raw/hessen/he2026_parsed.csv",
+           "data/mayoral_elections/raw/hessen/he_votemanager_parsed.csv",
+           "data/mayoral_elections/raw/votemanager/source_candidates_public.csv",
+           "data/mayoral_elections/raw/mecklenburg_vorpommern/mv_parsed.csv",
+           "data/mayoral_elections/raw/mecklenburg_vorpommern/2026_BgmWahl_Schwerin.pdf",
+           "data/mayoral_elections/raw/mecklenburg_vorpommern/wismar_2026/wismar_2026_official.csv",
+           "data/mayoral_elections/raw/mecklenburg_vorpommern/wismar_2026/2026_BgmWahl_Wismar_Hauptwahl_Bekanntmachung.pdf",
+           "data/mayoral_elections/raw/mecklenburg_vorpommern/wismar_2026/2026_BgmWahl_Wismar_Stichwahl_Bekanntmachung.txt")
+if (nzchar(Sys.which("git"))) {
+  tracked50 <- suppressWarnings(system2("git", c("ls-files", "--", shQuote(raw50)), stdout = TRUE))
+  check(length(tracked50) == 0L,
+        "50d the raw files naming these losers are not tracked",
+        sprintf("50d %d tracked raw files name losers of 2026 elections", length(tracked50)))
+}
 
 cat("\n════════════════════════════════════════════════════════════════════\n")
 if (failed == 0) {

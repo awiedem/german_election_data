@@ -43,6 +43,7 @@ options(scipen = 999)
 source("code/shared/harmonization_audit.R")
 source("code/shared/mayoral_mapping.R")
 source("code/shared/party_family.R")
+source("code/shared/restricted_losers_2026.R")  # pc26_source(): tracked copies of tables naming 2026 losers
 
 # Helper function to pad AGS codes
 pad_zero_conditional <- function(x, n, pad = "0") {
@@ -227,9 +228,15 @@ merger_successors <- bind_rows(
 # whose decisive round is missing elected nobody -- unless the council then chose
 # the mayor (Brandenburg, flag_elected_by_council): that also ends the term.
 if (!"flag_elected_by_council" %in% names(cand)) cand$flag_elected_by_council <- FALSE
+# The ehrenamtliche Ortsbürgermeister of Rheinland-Pfalz (2024, no names) never
+# enter the panel; eight of their Gemeinden had hauptamtliche mayors before they
+# joined a Verbandsgemeinde, and those terms are not ended or timed by a
+# different office's election (the Ortsbürgermeister elections in between are
+# not in the data).
 cycles <- cand |>
   filter(!(flag_superseded %in% TRUE),
-         !(flag_decisive_round_missing %in% TRUE) | flag_elected_by_council %in% TRUE) |>
+         !(flag_decisive_round_missing %in% TRUE) | flag_elected_by_council %in% TRUE,
+         !(state == "07" & office_type %in% "Ehrenamtliche(r) Bürgermeister*in")) |>
   distinct(ags, state, cycle_year = as.integer(election_year)) |>
   mutate(lineage = lineage_of(ags))
 state_last_cycle <- cycles |>
@@ -1084,7 +1091,7 @@ for (s in sort(unique(named_panel$state))) {
 cat("\n=== Processing Hessen: official person term sequences ===\n")
 
 he_source <- fread(
-  "data/mayoral_elections/raw/hessen/he_hist_parsed.csv",
+  pc26_source("data/mayoral_elections/raw/hessen/he_hist_parsed.csv"),
   encoding = "UTF-8",
   colClasses = list(character = c("ags", "is_winner"))
 ) |>
@@ -1550,6 +1557,19 @@ reg_file <- "data/mayoral_elections/metadata/person_id_registry.csv"
 registry <- fread(reg_file, colClasses = "character", encoding = "UTF-8") |>
   as_tibble() |>
   mutate(election_date = as.Date(election_date), active = active == "TRUE")
+# A BW StaLA round moved to its official date (metadata/bw_municipal_date_
+# corrections.csv) keeps its id: a registry row on the misprinted date is read
+# under the corrected date, if this build has no election on the misprinted
+# date and the registry no row on the corrected one (2026-12-22).
+bw_moves <- fread("data/mayoral_elections/metadata/bw_municipal_date_corrections.csv",
+                  colClasses = "character", encoding = "UTF-8") |>
+  transmute(ags, old = as.Date(old_election_date), new = as.Date(election_date))
+mv <- match(paste(registry$ags, registry$election_date), paste(bw_moves$ags, bw_moves$old))
+mv_ok <- !is.na(mv) &
+  !paste(registry$ags, registry$election_date) %in% paste(panel$ags, panel$election_date) &
+  !paste(registry$ags, bw_moves$new[mv]) %in% paste(registry$ags, registry$election_date)
+registry$election_date[mv_ok] <- bw_moves$new[mv[mv_ok]]
+cat(sprintf("BW registry rows read under their corrected date: %d\n", sum(mv_ok)))
 stopifnot(!anyDuplicated(registry[registry$active, c("ags", "election_date")]),
           !anyDuplicated(panel[c("ags", "election_date")]))
 cur_first <- panel |> group_by(person_id) |>

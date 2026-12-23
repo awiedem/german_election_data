@@ -12,4 +12,9 @@ official results come from the Hansestadt Wismar (Gemeindewahlleiterin):
 | `wismar_2026_official.csv` | both rounds transcribed in `mv_parsed.csv`'s schema; `00_mv_parse.py` appends it after checking that the candidate votes add up to the valid votes and valid + invalid = voters | |
 
 Retrieved 2026-10-12. Both rounds add up exactly (19 244 and 17 274 valid votes).
+
+The three files are not in git since 2026-12-22: they name the losing
+candidates, who are named in GERDA's restricted twin only (Vincent's decision for
+all 2026 elections). `00_mv_parse.py` needs them on disk; a clone builds the
+public files from the tracked copy `../mv_parsed_public.csv`.
 Elected: Junge, Frank Michael (SPD), 68.2 % in the runoff.

@@ -12,7 +12,7 @@ Statistische Ämter des Bundes und der Länder. Landtagswahlen. [https://www.reg
 
 | **State**               | **Source**                                                                                                    | **Procured via**                                          |
 |-------------------------|---------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
-| Baden-Wuerttemberg      | Statistisches Landesamt Baden-Württemberg                                                                     | email                                                     |
+| Baden-Wuerttemberg      | Statistisches Landesamt Baden-Württemberg; 1975–1984 from its printed volumes on the municipal council elections | email; Statistische Bibliothek (1975–1984) |
 | Bayern                  | Bayerisches Landesamt für Statistik                                                                           | website                                                   |
 | Brandenburg             | Amt für Statistik Berlin-Brandenburg                                                                          | website                                                   |
 | Bremen                  | Statistisches Landesamt Bremen                                                                                | website                                                   |
@@ -20,26 +20,26 @@ Statistische Ämter des Bundes und der Länder. Landtagswahlen. [https://www.reg
 | Hessen                  | Hessisches Statistisches Landesamt                                                                            | website                                                   |
 | Mecklenburg Vorpommern  | Mecklenburg-Vorpommern Landesamt für innere Verwaltung & Statistisches Amt                                    | website                                                   |
 | Niedersachsen           | Landesamt für Statistik Niedersachsen                                                                         | website (post-2006), email (pre-2006)                     |
-| NRW                     | Statistisches Landesamt Nordrhein-Westfalen                                                                   | email                                                     |
-| RLP                     | Statistisches Landesamt Rheinland-Pfalz                                                                       | email                                                     |
+| NRW                     | Statistisches Landesamt Nordrhein-Westfalen; 1969–1989 from the printed volumes of the Landesamt für Datenverarbeitung und Statistik | email; Statistische Bibliothek (1969–1989) |
+| RLP                     | Statistisches Landesamt Rheinland-Pfalz; 2024 from the Landeswahlleiter's results app (rlp-kw24.wahlen.23degrees.eu) | email; website (2024) |
 | Saarland                | Statistisches Landesamt des Saarlandes                                                                        | email                                                     |
 | Sachsen                 | Statistisches Landesamt des Freistaates Sachsen                                                              | website                                                   |
 | Sachsen-Anhalt          | Statistisches Landesamt Sachsen-Anhalt                                                                       | website                                                   |
-| Schleswig-Holstein      | Statistisches Amt für Hamburg und Schleswig-Holstein                                                          | website (except 2013), email for 2013                     |
+| Schleswig-Holstein      | Statistisches Amt für Hamburg und Schleswig-Holstein; 1974–1990 from the printed volumes of the Statistisches Landesamt | website (except 2013), email for 2013; Statistische Bibliothek (1974–1990) |
 | Thueringen              | Thüringer Landesamt für Statistik                                                                             | website                                                   |
 
 ## Mayoral Elections
 
 | **State**               | **Source**                                                        | **Procured via**                         |
 |-------------------------|------------------------------------------------------------------|------------------------------------------|
-| Baden-Württemberg       | Statistisches Landesamt B VII 3-j/25; municipal votemanager/Komm.ONE results and archived notices | website (JSON, HTML, PDF); web archives |
+| Baden-Württemberg       | Statistisches Landesamt B VII 3-j/25; municipal votemanager/Komm.ONE results (2026 from the Gemeinden's Komm.ONE result pages) and archived notices | website (JSON, HTML, PDF); web archives |
 | Bayern                  | Bayerisches Landesamt für Statistik                              | website (Excel)                          |
 | Hessen                  | Hessisches Statistisches Landesamt, *Direktwahlen in Hessen seit 1993* (results, elected person's gender and term counters). Candidate names 1993–2012: Hessami, Zohal (2018), "Accountability and Incentives of Appointed and Elected Public Officials", *Review of Economics and Statistics* 100(1): 51–64, replication data [doi:10.7910/DVN/FZWOMK](https://doi.org/10.7910/DVN/FZWOMK) (CC0); losing candidates' names in the restricted twin only | email (workbook); Harvard Dataverse (names); municipal votemanager (75 additional full rounds) |
-| Niedersachsen           | Landesamt für Statistik Niedersachsen                            | website (PDF)                            |
-| Nordrhein-Westfalen     | IT.NRW                                                           | website (Excel)                          |
-| Rheinland-Pfalz         | Statistisches Landesamt Rheinland-Pfalz                          | website (Excel, percentages only)        |
+| Niedersachsen           | Landesamt für Statistik Niedersachsen; runoffs of 27 September 2026 from the cities' result pages | website (PDF, JSON) |
+| Nordrhein-Westfalen     | IT.NRW (from 2009); Landesamt für Datenverarbeitung und Statistik, *Kommunalwahlen 1999* and *2004*, Heft 3 | website (Excel); Statistische Bibliothek (1999–2004) |
+| Rheinland-Pfalz         | Statistisches Landesamt Rheinland-Pfalz; Ortsbürgermeister 2024 from the Landeswahlleiter's results app | website (Excel, percentages only; app with counts) |
 | Saarland                | Statistisches Landesamt des Saarlandes                           | website (Excel)                          |
-| Sachsen                 | Statistisches Landesamt des Freistaates Sachsen (Bürgermeisteratlas) | website (Excel)                      |
+| Sachsen                 | Statistisches Landesamt des Freistaates Sachsen (Bürgermeisteratlas); seven Oberbürgermeisterwahlen of 2026 from the cities' result documents | website (Excel, PDF) |
 | Sachsen-Anhalt          | Statistisches Landesamt Sachsen-Anhalt: *Bürgermeisterwahlen in Sachsen-Anhalt ab 1994*, the Dezernat-13 extract (2019–2026), and the registers *Landräte und Bürgermeister* (B VII 702, 2004–2011: elected persons and parties, Landrat results 2001–2008) | email (workbook, extract, register scans); Statistische Bibliothek (2011 register) |
 | Schleswig-Holstein      | Statistisches Amt für Hamburg und Schleswig-Holstein              | web scraping (wahlen-sh.de)              |
 

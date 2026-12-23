@@ -3908,6 +3908,18 @@ if (file.exists(bw_kt24_file)) {
 }
 bw_results <- bw_results[!sapply(bw_results, is.null)]
 df_bw <- bind_rows(bw_results)
+
+# --- BW Kreistag 1984: the 35 Landkreise -------------------------------------
+# From the Landesamt's volume on the Kreistagswahlen 1984 (transcribed for
+# GERDA, December 2026). Votes are individual votes, as from 1994 on; the
+# Wahlkreis, Region, Regierungsbezirk and Land rows stay in the raw table.
+# Reading, checks and caveats: code/municipality_elections/
+# historical_councils_1969_1990.R and raw/Kreistagswahlen/Baden-Württemberg/
+# historical_1984/README.md. No tryCatch: a failure must stop the run.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+bw_names_1994 <- df_bw |> filter(election_year == 1994) |> distinct(ags, ags_name)
+stopifnot(nrow(bw_names_1994) == 35, !anyDuplicated(bw_names_1994$ags))
+df_bw <- bind_rows(hist_bw_county(setNames(bw_names_1994$ags_name, bw_names_1994$ags)), df_bw)
 cat("BW total:", nrow(df_bw), "rows x", ncol(df_bw), "cols\n")
 cat("BW years:", paste(sort(unique(df_bw$election_year)), collapse = ", "), "\n")
 df_bw |> count(election_year) |> print()
@@ -4313,6 +4325,16 @@ sh_results[["2023"]] <- tryCatch(
 
 sh_results <- sh_results[!sapply(sh_results, is.null)]
 df_sh <- bind_rows(sh_results)
+
+# --- SH 1974-1990: Kreiswahl per Gemeinde -------------------------------------
+# From the Landesamt's volumes on the Kommunalwahlen 1974-1990 (transcribed by
+# GERDA, December 2026): the Kreiswahl votes of every kreisangehörige
+# Gemeinde and the four kreisfreie Städte' Ratsversammlung, as for 1998-2023.
+# Reading, checks and caveats: code/municipality_elections/
+# historical_councils_1969_1990.R and raw/Kreistagswahlen/Schleswig-Holstein/
+# historical_1974_1990/README.md. No tryCatch: a failure must stop the run.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+df_sh <- bind_rows(hist_sh_county(), df_sh)
 cat("SH total:", nrow(df_sh), "rows x", ncol(df_sh), "cols\n")
 cat("SH years:", paste(sort(unique(df_sh$election_year)), collapse = ", "), "\n")
 df_sh |> count(election_year) |> print()
@@ -5224,6 +5246,17 @@ if (any(aachen_n > 1)) {
        paste(names(aachen_n)[aachen_n > 1], collapse = ", "))
 }
 
+# --- NRW 1969-1989: Kreistag (Kreis totals) and kreisfreie Städte ------------
+# From the volumes "Kommunalwahlen ... Ergebnisse nach Gemeinden" (transcribed
+# for GERDA, December 2026). The volumes print the Kreistag result per
+# Kreis only, so these years are COUNTY-LEVEL rows like 2025: one row per Kreis
+# and one per kreisfreie Stadt (its council). 1969 is on the boundaries of
+# 1 January 1970 (56 Kreise, 34 kreisfreie Städte). Reading, checks and caveats:
+# code/municipality_elections/historical_councils_1969_1990.R and
+# data/municipal_elections/raw/nrw/historical_1969_1989/README.md.
+source(here::here("code/municipality_elections/historical_councils_1969_1990.R"))
+df_nrw <- bind_rows(hist_nrw_county(), df_nrw)
+
 cat("NRW total:", nrow(df_nrw), "rows x", ncol(df_nrw), "cols\n")
 cat("NRW years:", paste(sort(unique(df_nrw$election_year)), collapse = ", "), "\n")
 df_nrw |> count(election_year) |> print()
@@ -5260,6 +5293,7 @@ rp_file <- file.path(raw_dir, "Rheinland-Pfalz",
                      "Rheinland-Pfalz_1964-2019_Kreistagswahlen_StaLA.xlsx")
 
 df_rp <- NULL
+rp24_done <- FALSE
 if (file.exists(rp_file)) {
   tryCatch({
     rp_raw <- read_excel(rp_file, sheet = "KT_Gemeindeebene_Parteistimmen",
@@ -5351,6 +5385,102 @@ if (file.exists(rp_file)) {
       length(unique(df_rp$election_year)) == 12
     )
 
+    # --- 2024: Kreistagswahlen and Stadtratswahlen of the kreisfreie Staedte of
+    # 9 June 2024 from the Landeswahlleiter's results app
+    # (https://rlp-kw24.wahlen.23degrees.eu/), parsed by
+    # code/municipality_elections/00_rlp_kw2024_parse.py into the tracked
+    # rlp_kw2024_kreistag_parsed.csv (README in
+    # data/municipal_elections/raw/rlp/kw2024_23degrees/). Gemeinde rows (GD,
+    # VF) of the 24 Kreistag files plus the 12 Stadtratswahlen (KS), on 2024
+    # boundaries. valid_votes = valid ballots and party figures = gewichtete
+    # Stimmen, as in the StaLA rows; postal votes are booked on the Gemeinden
+    # (the parser checks that they add up to the Kreis totals, as does the code
+    # below). One Kreistag result is marked preliminary in the app.
+    rp24_file <- file.path(raw_dir, "Rheinland-Pfalz", "rlp_kw2024_kreistag_parsed.csv")
+    rp24 <- fread(rp24_file, colClasses = list(character = c("ags", "geo_id",
+                                                             "kreis_ags", "kreis_geo_id")),
+                  encoding = "UTF-8")
+    rp24_lab <- ifelse(rp24$list_label == "Wählergruppe", "Wählergruppen", rp24$list_label)
+    rp24$party <- vapply(rp24_lab, function(p) normalise_party_cty(tolower(clean_header(p))),
+                         character(1))
+    stopifnot(
+      !anyNA(rp24$party), all(nzchar(rp24$party)),
+      all(rp24$election_date == "2024-06-09"),
+      all(rp24$unit_type %in% c("LK", "GD", "VF", "KS"))
+    )
+    # Gemeinde rows add up to the Kreis totals (counts and every list's weighted
+    # votes may differ by rounding: each unit weights its own ballots)
+    rp24_units <- unique(rp24[, .(kreis_ags, ags, unit_type, unit_name, eligible_voters,
+                                  number_voters, valid_ballots, invalid_ballots)])
+    rp24_chk <- merge(
+      rp24_units[unit_type %in% c("GD", "VF"),
+                 .(e = sum(eligible_voters), v = sum(number_voters),
+                   g = sum(valid_ballots), u = sum(invalid_ballots)), by = kreis_ags],
+      rp24_units[unit_type == "LK", .(kreis_ags, eligible_voters, number_voters,
+                                      valid_ballots, invalid_ballots)],
+      by = "kreis_ags"
+    )
+    stopifnot(
+      nrow(rp24_chk) == 24,
+      with(rp24_chk, all(e == eligible_voters & v == number_voters &
+                           g == valid_ballots & u == invalid_ballots)),
+      rp24[unit_type %in% c("GD", "VF", "KS"), all(abs(
+        tapply(votes_weighted, ags, sum) - tapply(valid_ballots, ags, max)) == 0)]
+    )
+    rp24_g <- rp24_units[unit_type %in% c("GD", "VF", "KS")]
+    stopifnot(!anyDuplicated(rp24_g$ags), nrow(rp24_g) == 2260 + 29 + 12)
+    df_rp24 <- data.frame(
+      ags           = rp24_g$ags,
+      ags_name      = rp24_g$unit_name,
+      county        = substr(rp24_g$ags, 1, 5),
+      state         = "07",
+      election_year = 2024L,
+      stringsAsFactors = FALSE
+    )
+    df_rp24$eligible_voters <- as.numeric(rp24_g$eligible_voters)
+    df_rp24$number_voters   <- as.numeric(rp24_g$number_voters)
+    df_rp24$valid_votes     <- as.numeric(rp24_g$valid_ballots)
+    df_rp24$invalid_votes   <- as.numeric(rp24_g$invalid_ballots)
+    stopifnot(with(df_rp24, all(invalid_votes == number_voters - valid_votes)))
+    # Eligible voters the app gets wrong (mostly eligible = voters in small
+    # Gemeinden, where the same-day Ortsbuergermeisterwahl and 2019 show many
+    # more): withheld, keyed on the published counts; evidence in
+    # data/municipal_elections/metadata/rlp_2024_withheld_counts.csv.
+    rp24_wh <- fread("data/municipal_elections/metadata/rlp_2024_withheld_counts.csv",
+                     colClasses = list(character = "ags"),
+                     encoding = "UTF-8")[election == "kreistag"]
+    rp24_wi <- match(rp24_wh$ags, df_rp24$ags)
+    stopifnot(nrow(rp24_wh) == 8, !anyNA(rp24_wi),
+              all(rp24_wh$action == "withhold_eligible"),
+              df_rp24$eligible_voters[rp24_wi] == rp24_wh$published_eligible,
+              df_rp24$number_voters[rp24_wi] == rp24_wh$published_voters)
+    df_rp24$eligible_voters[rp24_wi] <- NA_real_
+    df_rp24$turnout <- df_rp24$number_voters / df_rp24$eligible_voters
+    rp24_sh <- rp24[unit_type %in% c("GD", "VF", "KS"),
+                    .(w = sum(votes_weighted)), by = .(ags, party)]
+    for (pname in sort(unique(rp24_sh$party))) {
+      s <- rp24_sh[party == pname]
+      # A list without votes in the Gemeinde (or not on its Kreis's ballot) is
+      # NA, as in the StaLA rows, which hold no zero shares.
+      df_rp24[[pname]] <- s$w[match(df_rp24$ags, s$ags)] / df_rp24$valid_votes
+      df_rp24[[pname]][df_rp24[[pname]] %in% 0] <- NA_real_
+    }
+    df_rp24 <- df_rp24 |>
+      left_join(rp_names, by = "ags") |>
+      mutate(ags_name = coalesce(cw_name, ags_name)) |>
+      select(-cw_name)
+    df_rp <- bind_rows(df_rp, df_rp24)
+    stopifnot(
+      nrow(df_rp) == nrow(unique(df_rp[, c("ags", "election_year")])),
+      length(unique(df_rp$election_year)) == 13
+    )
+    rp24_done <- TRUE   # checked after the tryCatch, which only prints errors
+    cat("RP 2024:", nrow(df_rp24), "Gemeinden; statewide CDU",
+        round(sum(df_rp24$cdu * df_rp24$valid_votes, na.rm = TRUE) / sum(df_rp24$valid_votes), 4),
+        "SPD", round(sum(df_rp24$spd * df_rp24$valid_votes, na.rm = TRUE) / sum(df_rp24$valid_votes), 4),
+        "turnout", round(sum(df_rp24$number_voters[!is.na(df_rp24$eligible_voters)]) /
+                           sum(df_rp24$eligible_voters, na.rm = TRUE), 4), "\n")
+
     # Two known source anomalies with Wähler > Wahlberechtigte (kept as reported;
     # both are internally consistent, i.e. gültig < Wähler):
     #   Börfink 1969 (07134011, 146/140) and Urbar 1989 (07137224, 3197/2197 —
@@ -5365,6 +5495,8 @@ if (file.exists(rp_file)) {
 } else {
   cat("  RP file not found:", rp_file, "\n")
 }
+# The tryCatch above only prints an error; the 2024 rows must have made it in.
+stopifnot(isTRUE(rp24_done), !is.null(df_rp), 2024L %in% df_rp$election_year)
 
 # =============================================================================
 # Combine all states and write output

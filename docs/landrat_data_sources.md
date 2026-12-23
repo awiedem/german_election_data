@@ -23,14 +23,14 @@ Last updated: May 2026.
 | Baden-Württemberg (BW) | **No** (indirect) | n/a | Landrat elected by Kreistag for 8 years |
 | Berlin (BE), Bremen (HB), Hamburg (HH) | **n/a** | n/a | City-states without Landkreise |
 
-## Current GERDA coverage (1,469 rows in `landrat_unharm`)
+## Current GERDA coverage (`landrat_unharm`: 2,313 rows; the states read by the mayoral scripts are listed here)
 
 | State | Years in dataset | Rows | Source file in repo |
 |---|---|---:|---|
-| Bayern | 1945–2025 | 1,098 | `data/mayoral_elections/raw/bayern/20251114_Wahlen_seit_1945.xlsx` (`Amtstitel == "Landrat/Landrätin"`) |
-| NRW | 2009, 2014, 2015, 2020, 2025 | 151 | `data/mayoral_elections/raw/nrw/KW * Oberbürgermeister-Landratswahlen.xlsx` |
-| RLP | 1994–2024 | 119 | `data/mayoral_elections/raw/rlp/20251219_..._Direktwahlen 1994-2024.xlsx` (sheet `Landräte`) |
-| Niedersachsen | 2006–2025 | 99 | `data/mayoral_elections/raw/niedersachsen/Direktwahlen .../*.pdf` |
+| Bayern | 1945–2026 | 1,313 | `data/mayoral_elections/raw/bayern/20251114_Wahlen_seit_1945.xlsx` (`Amtstitel == "Landrat/Landrätin"`) |
+| NRW | 1999, 2002–2004, 2009, 2014, 2015, 2020, 2025 | 227 | `data/mayoral_elections/raw/nrw/KW * Oberbürgermeister-Landratswahlen.xlsx`; 1999–2004: `data/mayoral_elections/raw/nrw/historical_1999_2004/` |
+| RLP | 1995–2026 | 122 | `data/mayoral_elections/raw/rlp/20251219_..._Direktwahlen 1994-2024.xlsx` (sheet `Landräte`) |
+| Niedersachsen | 2006–2026 | 170 | `data/mayoral_elections/raw/niedersachsen/Direktwahlen .../*.pdf`; runoffs 2026 and Gifhorn 2025: `data/mayoral_elections/raw/niedersachsen/votemanager_2026/` |
 | Saarland | 2024 | 2 | `data/mayoral_elections/raw/saarland/Wahldaten_Bürgermeisterwahlen_2019-2025.xlsx` (RVS only) |
 
 ## Known gaps in current GERDA coverage
@@ -38,7 +38,7 @@ Last updated: May 2026.
 ### Likely gaps in already-covered states
 
 - **Niedersachsen 1996, 1999, 2001, 2004**: Direct election began 1996, so up to 4 election cycles before our 2006 start may exist. Source: `nls.niedersachsen.de` historical archives. *Investigate per-Kreis websites.*
-- **NRW 1999, 2004**: First direct elections in NRW began 1999. Our data starts 2009. There were 1999 + 2004 election cycles we don't have yet. Source: IT.NRW historical archive (probably exists but not in the same Excel format we're using).
+- **NRW 1999–2004**: added in December 2026 from the final reports of the Landesamt für Datenverarbeitung und Statistik.
 - **RLP**: 1994–2024 looks complete, but may not include all by-elections (Nachwahlen) outside the regular cycle.
 - **Bayern**: 1945–2025 looks complete (1098 rows × 71 Landkreise ≈ 15 elections each on average). Should be comprehensive.
 
@@ -96,7 +96,7 @@ Pattern:   /wahlen/{wahlart}{YY}/index.php — but Landratswahl pattern needs in
 2. ~~**Sachsen (incl. 2015)**~~ — ✅ DONE May 2026: 13 distinct Kreise across 6 cycles (2002, 2008, 2015, 2020, 2022, 2025), 38 unharm rows, 127 candidate rows. See `code/landrat_elections/00_sn_scrape.R`. The 2015 wahlarchiv HTML pages have the same layout as 2008.
 3. ~~**Brandenburg 2010-2026**~~ — ✅ DONE May 2026 (2018-2026, portal scrape) and September 2026 (2010-2018 backfill): all 14 Kreise from the first direct elections of 10 Jan 2010 (none before: the 1993 Kommunalverfassung allowed direct election but no Kreis used it). The LWL portal overwrites each Kreis's page every cycle, so the earlier cycles are Wayback Machine captures of the same portal URLs (2013-2018) and of the LWL's earlier site `www.wahlen.brandenburg.de/cms/detail.php/bb1.c.<id>.de` (2010, two 2016 pages); `wahlergebnisse.brandenburg.de` has none of them. The LWL press releases on the 2010 rounds are still online at `wahlen.brandenburg.de/wahlen/de/pressemitteilungen/detail/~DD-MM-YYYY-<slug>` (preliminary counts). Per-file provenance: `data/landrat_elections/raw/brandenburg/README.md`.
 4. ~~**Sachsen-Anhalt (incl. 2015)**~~ — ✅ DONE May 2026: 11 Kreise + 2015 Altmarkkreis Salzwedel, 14 unharm rows, 43 candidate rows. **Still missing**: 2019+ — these are mid-cycle elections in individual Kreise; the LSA portal organizes them under `kw{YY}` (Kommunalwahlen) which mainly hosts Kreistag (parliament) elections, not Landrat. Per-Kreis search needed. Estimate: 3-5 days.
-5. **NRW pre-2009** (1999 + 2004 cycles) — investigate IT.NRW historical archive. Estimate: 1 day.
+5. ~~**NRW pre-2009** (1999 + 2004 cycles)~~ — ✅ DONE December 2026: 76 rounds of 1999–2004.
 6. **NI pre-2006** (1996, 1999, 2001, 2004 cycles) — extend the existing PDF-parsing pipeline. Estimate: 2 days.
 7. **Hessen** — decentralized per-Kreis portals; harder. Estimate: 1 week+.
 8. **MV** — same situation as HE; harder. Estimate: 1 week.

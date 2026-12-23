@@ -1169,8 +1169,8 @@ of which missing elections are recoverable and which are not is
 
 Kommunalwahlen — municipal council (Gemeinderat / Stadtrat) elections.
 
-**Files:** `municipal_unharm` (93,464 x 54, 1969–2026), `municipal_harm`
-(68,086 x 60, 1990–2026, 2021 boundaries), `municipal_harm_25` (79,318 x
+**Files:** `municipal_unharm` (101,949 x 54, 1969–2026), `municipal_harm`
+(70,389 x 60, 1990–2026, 2021 boundaries), `municipal_harm_25` (81,620 x
 60, 2025 boundaries), `municipal_lists_unharm` (8,259 x 13, Bayern 2020
 only, see below) in `data/municipal_elections/final/`.
 
@@ -1201,6 +1201,21 @@ therefore have no party shares at all (`other` = 1, `flag_majority_vote`
 election-year boundaries — the Landesamt back-casts the whole series
 onto 2025 boundaries.
 
+**Rheinland-Pfalz 2024** (9 June) comes from the Landeswahlleiter's results
+app (rlp-kw24.wahlen.23degrees.eu), on election-day boundaries, because the
+StaLA series ends in 2019. 755 Gemeinden elected their council from lists:
+votes and seats per list, with `valid_votes` again the valid ballots (the
+app's gewichtete Stimmen add up to them). 1,544 elected it by Mehrheitswahl,
+for which the app gives no counts at all: `flag_majority_vote` = 1, `other` =
+1 and every count `NA`. Two Gemeinden with admitted lists but no published
+result are left out, and three results are still marked preliminary in the
+app. The app's 2019 figures equal the StaLA series in 690 of 692 Gemeinden
+(Lampaden differs; Mudersbach has no StaLA row). In the two list-election
+Gemeinden of VG Dierdorf the app prints twice the electorate of the same
+day's Kreistagswahl, so `eligible_voters` and `turnout` are `NA` there
+(`data/municipal_elections/metadata/rlp_2024_withheld_counts.csv`).
+`seats_total` is not yet filled for 2024; the seats per list are.
+
 **Schleswig-Holstein 1994–2013 covers only the four kreisfreie Städte.**
 For these five elections Statistikamt Nord published per-Gemeinde votes
 only for the Kreiswahl: its Gemeinde tables show Kreiswahl votes next to
@@ -1213,6 +1228,64 @@ figures appeared here as Gemeindewahl results; they have been removed
 (5,565 rows) and remain available, correctly labelled, in
 `county_elec_unharm`. The rows of the kreisfreie Städte are their own
 Ratsversammlung results. Full coverage resumes in 2018.
+
+**Nordrhein-Westfalen, Baden-Württemberg and Schleswig-Holstein before
+1990 (December 2026).** `municipal_unharm` now also holds council
+elections transcribed from the printed result volumes of the three
+statistical offices (Statistische Bibliothek):
+
+- Nordrhein-Westfalen 1969, 1975, 1979, 1984 and 1989: every Gemeinde
+  and kreisfreie Stadt (1,274 rows in 1969; 393 to 396 after the
+  territorial reform).
+- Baden-Württemberg 1975, 1980 and 1984 (1,091, 1,110 and 1,110 rows).
+  The 1975 volume lacks the Gemeinden that voted later (27 codes of 1980
+  have no 1975 row), among them Pforzheim.
+- Schleswig-Holstein 1974, 1978, 1982, 1986 and 1990: the four
+  kreisfreie Städte only. For the other Gemeinden the volumes print
+  council seats next to Kreiswahl votes, as in 1994–2013; those votes
+  are in `county_elec_unharm`.
+
+Codes, names and boundaries are those of the election year. Party seats
+and `seats_total` come from the same volumes. The harmonized files start
+in 1990: they hold Schleswig-Holstein 1990 (the four kreisfreie Städte)
+like any election of 1990, but none of the earlier years.
+
+- Nordrhein-Westfalen 1969 is on the boundaries of 1 January 1970, as
+  the volume prints it, before the reform of 1972–1975. Some of its
+  codes were given to other Gemeinden in 1972 and 1973, so do not join
+  1969 codes to later code lists by code alone. In Gemeinden of up to
+  3,000 inhabitants (councils of 7 or 13 seats) each voter could mark up
+  to three candidates, so `valid_votes` exceeds `number_voters` in those
+  693 rows.
+- Nordrhein-Westfalen 1969 is not one election day: because of the
+  territorial reform, 34 Gemeinden voted on 23 March 1969 and 47
+  (Krefeld, Viersen and Witten among them) on 15 March 1970. The volume
+  prints them unmarked with the others, and all rows carry the general
+  date, 9 November 1969. The named units are in
+  `data/municipal_elections/metadata/nrw_1969_other_election_days.csv`.
+- Rows kept as printed although they look wrong: Wipperfürth 1979
+  (electorate about 3,000 lower than the Kreis row and the neighbouring
+  elections imply), Bedburg-Hau 1979 (valid and invalid votes do not add
+  up to the voters) and Dingden 1969 (more valid votes than eligible
+  voters, with one vote each).
+- Where the votes exceed what the printed voters could cast,
+  `number_voters` and `turnout` are withheld, as for the rows found in
+  October 2026 (`voter_count_corrections.csv`): Schmallenberg 1975, and
+  Kernen im Remstal 1980, Satteldorf 1980 and Frankenhardt 1984 in
+  Baden-Württemberg.
+- Baden-Württemberg `valid_votes` counts individual votes, as from 1989:
+  a voter has as many votes as there are seats. In Stuttgart 1980 and
+  1984, Heidelberg 1980 and Mannheim 1980 the volume prints
+  ballot-equivalent votes (gleichwertige Stimmen) instead, so
+  `valid_votes` is close to the number of ballots there; vote shares are
+  not affected.
+- Baden-Württemberg 1980 takes the re-determined results that the
+  Landesamt published on 14 July 1981 after court rulings for Karlsruhe,
+  Bruchsal, Rheinstetten, Mühlhausen and Winden im Elztal
+  (`data/municipal_elections/metadata/bw_1980_neufeststellung.csv`).
+- In Baden-Württemberg 1975–1984 `flag_majority_vote` is 1 or 0, because
+  the volumes say which Gemeinden elected their council by majority vote
+  (97 to 136 per election). From 1989 it is `NA`.
 
 **Sachsen-Anhalt 2024** comes from the Landesamt’s Gemeinderat file
 (before September 2026 the Kreistag results were published here by
@@ -1339,9 +1412,9 @@ therefore not defined: in these rows every party column and every
 `seats_*` column is `NA`, and `other` is 1.
 
 `flag_majority_vote` is 1 for these rows, 0 for list elections and `NA`
-where the source does not say, which is every state except Thüringen and
-Rheinland-Pfalz. In the harmonized files it is 1 where any predecessor
-voted by majority.
+where the source does not say, which is every state except Thüringen,
+Rheinland-Pfalz and Baden-Württemberg 1975–1984. In the harmonized files
+it is 1 where any predecessor voted by majority.
 
 Until October 2026, Thüringen 1994–2019 credited the candidates’ party
 labels to the parties (Büttstedt 2019: CDU 94.8 %), while Thüringen 2024
@@ -1399,7 +1472,7 @@ Shared blocks apply: identifiers, turnout, harmonization.
 | `seats_total`                                                                                         | numeric   | Council size: the seats of the council elected at that election, excluding the mayor; overhang and balancing seats included. Not a party column, so leave it out when summing party seats. Not harmonized; see below.                                                                                                                                                                                     |
 | `seats_total_source`                                                                                  | character | Source of `seats_total`: a `source_id` of `data/municipal_elections/metadata/council_seats_sources.csv`. `NA` where `seats_total` is `NA`.                                                                                                                                                                                                                                                                |
 | `replaced_0_with_na_*`                                                                                | numeric   | Thirteen flags (1/0) recording zero-to-`NA` recoding — see below.                                                                                                                                                                                                                                                                                                                                         |
-| `flag_majority_vote`                                                                                  | integer   | 1 where the council was elected by majority vote (no party shares or seats; `other` = 1), 0 for a list election, `NA` where the source does not say (all states except Thüringen and Rheinland-Pfalz). Harmonized files: 1 if any predecessor voted by majority. See above.                                                                                                                               |
+| `flag_majority_vote`                                                                                  | integer   | 1 where the council was elected by majority vote (no party shares or seats; `other` = 1), 0 for a list election, `NA` where the source does not say (all states except Thüringen, Rheinland-Pfalz and Baden-Württemberg 1975–1984). Harmonized files: 1 if any predecessor voted by majority. See above.                                                                                                  |
 
 **Far-right parties (`npd_heimat`, `freie_sachsen`, `iii_weg`).** Added
 in September 2026, taken out of `other` wherever the source reports the
@@ -1527,12 +1600,13 @@ except in three Gemeinde-elections, where GERDA's file is used: Datteln
 2009, Tauberbischofsheim 2019 and Rogätz 2019
 (`processed/council_seats_total_disagreements.csv`).
 
-Coverage of `seats_total`: Schleswig-Holstein 2018 and 2023,
-Niedersachsen 1991–2016 and the eight kreisfreie Städte plus Hannover in
-2021, Nordrhein-Westfalen 1994–2025 (kreisfreie Städte from 1999),
-Hessen 1993–2026, Rheinland-Pfalz 1994–2019, Baden-Württemberg
-1989–2024, Bayern 1990–2026, Saarland 2014 and 2019, Brandenburg
-2008–2024, Mecklenburg-Vorpommern 2014–2024, Sachsen 2004–2014 and 2024,
+Coverage of `seats_total`: Schleswig-Holstein 1974–1990 (the four
+kreisfreie Städte), 2018 and 2023, Niedersachsen 1991–2016 and the eight
+kreisfreie Städte plus Hannover in 2021, Nordrhein-Westfalen 1969–1989
+and 1994–2025 (kreisfreie Städte from 1999), Hessen 1993–2026,
+Rheinland-Pfalz 1994–2019, Baden-Württemberg 1975–2024, Bayern
+1990–2026, Saarland 2014 and 2019, Brandenburg 2008–2024,
+Mecklenburg-Vorpommern 2014–2024, Sachsen 2004–2014 and 2024,
 Sachsen-Anhalt 1994–2024 and Thüringen 1994–2024. In Sachsen-Anhalt,
 where 34 codes held two council elections in 2009, each election has its
 own value. Sachsen 2004, 2009 and 2014 and Saarland 2014 come from
@@ -1573,12 +1647,12 @@ keeps its source’s count.
 Kreistagswahlen — county council elections, 1948–2026, plus a separate
 county-council composition panel.
 
-**Files:** `county_elec_unharm` (78,090 x 595),
-`county_elec_harm_21_muni` (49,006 x 607), `county_elec_harm_21_cty`
-(2,544 x 604), `county_council_seats` (7,200 x 22) in
+**Files:** `county_elec_unharm` (86,422 x 600),
+`county_elec_harm_21_muni` (52,412 x 612), `county_elec_harm_21_cty`
+(2,595 x 609), `county_council_seats` (7,200 x 22) in
 `data/county_elections/final/`.
 
-Shared blocks apply, with 583 party columns. Results are reported at
+Shared blocks apply, with 588 party columns. Results are reported at
 municipality level in most states, so the harmonized data comes in two
 shapes: `_muni` keeps the municipality as the unit, `_cty` aggregates to
 the county. Baden-Württemberg and Bayern publish at county level and are
@@ -1610,7 +1684,7 @@ exactly on every party.
 Niedersachsen’s three-vote system makes the standard formula invalid, so
 `invalid_votes` is `NA` there. Hamburg is excluded (its
 Bezirksversammlungswahlen are not comparable), as are pre-digital
-PDF-only years (Nordrhein-Westfalen 1946–1994, Saarland 1974–1979,
+PDF-only years (Nordrhein-Westfalen 1946–1964 and 1994, Saarland 1974–1979,
 Brandenburg 1993/1998).
 
 Rheinland-Pfalz (1964–2019, twelve elections) is the longest series in
@@ -1624,6 +1698,49 @@ than voters (a Briefwahl allocation artefact); their counts are kept as
 published and only `invalid_votes` is blanked. Two rows have
 `number_voters > eligible_voters` (Börfink 1969, Urbar 1989) and are
 left as recorded.
+
+2024 (9 June) adds the Kreistage and the Stadträte of the 12 kreisfreie
+Städte from the Landeswahlleiter's results app, one row per Gemeinde (2,301).
+The app books postal votes on the Gemeinden, and their rows add up exactly to
+each Kreis's result. Party shares are gewichtete Stimmen over valid ballots,
+as in the StaLA series. Against the printed final result, the valid ballots,
+every list's votes and all 1,672 seats agree; the app, partly updated after
+printing, has 276 fewer eligible voters (Alzey-Worms, Bad Dürkheim, Kusel) and
+26 fewer voters (Bad Dürkheim). GERDA keeps the app's figures. In eight
+Gemeinden the app's electorate is far below that of the same day's municipal
+elections (mostly printed equal to the voters); `eligible_voters` and
+`turnout` are `NA` there (list with evidence in
+`data/municipal_elections/metadata/rlp_2024_withheld_counts.csv`), and so are
+the 2024 electorate and turnout of the eight Kreise that contain them in
+`county_elec_harm_21_cty`. As in the StaLA rows, a list without votes in a
+Gemeinde is `NA`, not 0.
+
+**Nordrhein-Westfalen, Schleswig-Holstein and Baden-Württemberg before
+1990 (December 2026).** Transcribed from the same volumes as the
+municipal rows of these years (see “Municipal elections”); codes and
+names are those of the election year. The harmonized files hold
+Schleswig-Holstein 1990 like any election of 1990, but none of the
+earlier years.
+
+- Nordrhein-Westfalen 1969, 1975, 1979, 1984 and 1989: one row per Kreis
+  (Kreistag) and per kreisfreie Stadt (Stadtrat), 90 rows in 1969 and 54
+  in the later years. This is the unit of 2025, not the Gemeinde rows of
+  1999–2020. The Stadtrat rows are the same elections as in
+  `municipal_unharm`. The volume gives no code for three Kreise of 1969
+  (Düsseldorf-Mettmann, Rees, Iserlohn), whose Gemeinden carry two Kreis
+  prefixes; each takes the prefix most of its Gemeinden carry (05132000,
+  05138000, 05835000). `invalid_votes` is `NA` in 1969, when the volume
+  does not print it. Ten of the 1969 Kreistage and the councils of
+  Krefeld and Witten were elected on 23 March 1969 or 15 March 1970
+  rather than on 9 November 1969
+  (`data/municipal_elections/metadata/nrw_1969_other_election_days.csv`).
+- Schleswig-Holstein 1974, 1978, 1982, 1986 and 1990: the Kreiswahl
+  result in each kreisangehörige Gemeinde, plus the council results of
+  the four kreisfreie Städte, the same layout as from 1998.
+- Baden-Württemberg 1984: one row per Landkreis, as from 1994. As in the
+  later years, `valid_votes` counts individual votes and `invalid_votes`
+  invalid ballots. The volume also prints the Wahlkreise; they add up to
+  the Landkreis rows.
 
 **Brandenburg postal votes are modelled, not observed, for
 municipalities inside an Amt.** Brandenburg pools postal ballots into
@@ -1791,10 +1908,10 @@ Direct elections of municipal mayors (Bürgermeister /
 Oberbürgermeister), 1945–2026, covering 13 states. Head-of-county
 elections are published separately — see the Landrat section.
 
-**Files:** `mayoral_unharm` (59,925 x 19), `mayoral_harm` (55,004 x 29),
-`mayoral_candidates` (119,627 x 49), `mayor_panel` (48,570 x 36),
-`mayor_panel_harm` (48,538 x 37), `mayor_panel_annual` (249,346 x 32),
-`mayor_panel_annual_harm` (249,116 x 33) in
+**Files:** `mayoral_unharm` (62,886 x 19), `mayoral_harm` (57,965 x 29),
+`mayoral_candidates` (123,165 x 49), `mayor_panel` (48,727 x 36),
+`mayor_panel_harm` (48,695 x 37), `mayor_panel_annual` (249,351 x 32),
+`mayor_panel_annual_harm` (249,121 x 33) in
 `data/mayoral_elections/final/`.
 
 Hessen is a complete series from the introduction of direct mayoral
@@ -1837,6 +1954,70 @@ boundaries; rows from the other sources keep the AGS of the election or
 report year. Losing candidates are named only in the restricted twin.
 Brandenburg single-candidate elections are Ja/Nein votes, as in Hessen.
 
+Rheinland-Pfalz adds the **ehrenamtliche Ortsbürgermeister** elected on 9
+June 2024 and in the runoffs of 23 June 2024 (`office_type`
+"Ehrenamtliche(r) Bürgermeister\*in"), from the Landeswahlleiter's results
+app: 1,713 Gemeinden, 34 of them with a runoff, every Wahlvorschlag with its
+votes. No candidate is named, the elected included, in the public files or
+the restricted twin, so these elections do not enter `mayor_panel`. Local
+lists appear by type only (Einzelbewerber, Wählergruppe, gemeinsamer
+Wahlvorschlag), because their names often name a person. Single-candidate
+elections are Ja/Nein votes. 23 single candidates were rejected and 10 first
+rounds without a majority have no runoff in the app; these 33 elections carry
+`flag_decisive_round_missing` and seat nobody. In Trimport the app marks the
+wrong candidate as elected; GERDA seats the candidate with 72.4 %, as the
+official notice of the result does. Not included: 532 Gemeinden without a
+candidate (the council elects), 13 whose result the app does not show, and two
+results of 5 votes without a Wahlvorschlag. The electorate of the five
+Gemeinden of VG Dierdorf is `NA` (the app prints twice the Kreistag count).
+The hauptamtliche mayors of Rheinland-Pfalz come from the StaLA's
+Direktwahlen workbook, as before.
+
+Nordrhein-Westfalen covers 1999--2025. The IT.NRW workbooks start in 2009;
+the Bürgermeister-, Oberbürgermeister- and Landratswahlen of 12 September 1999
+and 26 September 2004 (runoffs two weeks later) and the by-elections of
+2000--2003 come from the final reports of the Landesamt für Datenverarbeitung
+und Statistik (Kommunalwahlen 1999 and 2004, Heft 3), transcribed by Hanno
+Hilbig and checked against the reports. The Bürgermeister rows are winner-only:
+the elected person's party and share in each round, no counts, no names and
+`n_candidates` `NA`. The Oberbürgermeister and Landrat rows have each round's
+counts and its leader, without names. The reports' joint category for both,
+"Wählergruppe/Einzelbewerber", carries the label of the IT.NRW workbooks,
+"Wählergr./Einzelbew.". Vlotho's by-election of 2003 is a runoff-only
+row, since the report prints no first-round date. Without names, these
+elections do not enter the mayor panel.
+
+Baden-Württemberg combines the Statistisches Landesamt's report B VII 3-j/25
+(the most recent election in each Gemeinde up to 31.12.2024; winner only,
+without party) with the full results of the Gemeinden's Komm.ONE and
+votemanager pages, which replace the report's rows wherever they hold the
+decisive round. Elections from 18 January 2026 on come from the Gemeinden's new
+Komm.ONE result pages: 135 decided elections up to 13 December 2026 (158
+rounds; 25 of them the "vorläufiges Endergebnis" with every district counted).
+Three first rounds without a majority whose runoff was not yet published, and
+pages showing interim counts, are left out. Write-in votes count in
+`valid_votes` but get no candidate row, and losing candidates of these pages
+are named only in the restricted twin. Twelve rounds that the report
+misdates (dates that are not Sundays: three are the "Stand" stamp of the
+Gemeinde's result page, three have the wrong year or month) carry the date of
+the Gemeinde's notice or result page
+(`data/mayoral_elections/metadata/bw_municipal_date_corrections.csv`); the
+report's 2019 row for Feldberg (Schwarzwald) is the Neuwahl of 27 January,
+not the first round of 13 January.
+
+Niedersachsen's Oberbürgermeisterwahlen of 13 September 2026 come from the
+preliminary result of the Landesamt für Statistik ("Vorläufiges Ergebnis", as
+in the earlier years), their runoffs of 27 September from the cities' result
+pages. Only the elected persons are named; the losing candidates are named in
+the restricted twin only. The Bürgermeister and Samtgemeindebürgermeister
+elections of that day are not yet included.
+
+Sachsen's Bürgermeisteratlas of the Statistisches Landesamt ends in 2025. Seven
+Oberbürgermeisterwahlen of 2026, two of them with a second Wahlgang, come from
+the cities' own result documents; only the elected person is named.
+Aue-Bad Schlema's reports print no Wahlvorschläge, so its candidates have no
+party. Dippoldiswalde's election of 10 May 2026 is missing.
+
 ## Election level (`mayoral_unharm` / `mayoral_harm`)
 
 One row per municipality, election and round.
@@ -1866,7 +2047,7 @@ results carry the `_hw` suffix and Stichwahl results the `_sw` suffix.
 | `election_date`, `election_date_sw`                                                    | Date      | Hauptwahl and Stichwahl dates. `election_date_sw` is `NA` without a runoff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `has_stichwahl`                                                                        | logical   | Whether the cycle went to a runoff.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `turnout`, `turnout_sw`                                                                | numeric   | Turnout in each round.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `candidate_name`, `candidate_last_name`, `candidate_first_name`                        | character | Candidate name. New non-winner names from the municipal votemanager/archive supplement are restricted. `candidate_name` keeps the source string; the last/first parts have academic titles removed. `NA` for losing candidates in Bayern, Sachsen-Anhalt and Thüringen, whose names are kept in the restricted twin only. `NA` also for every Bayern row before 2026: the printed *Bürgermeisterverzeichnisse* and the candidate lists of the Bayerisches Landesamt für Statistik name the winners, but the Landesamt declined permission to redistribute their names, birth years and professions (16.10.2026), so they are in the restricted twin only. The Bayern winners of 2026 are named from the Landesamt’s *Mandatsträger* file. |
+| `candidate_name`, `candidate_last_name`, `candidate_first_name`                        | character | Candidate name. New non-winner names from the municipal votemanager/archive supplement are restricted. `candidate_name` keeps the source string; the last/first parts have academic titles removed. `NA` for losing candidates in Bayern, Sachsen-Anhalt and Thüringen, whose names are kept in the restricted twin only. `NA` also for every Bayern row before 2026: the printed *Bürgermeisterverzeichnisse* and the candidate lists of the Bayerisches Landesamt für Statistik name the winners, but the Landesamt declined permission to redistribute their names, birth years and professions (16.10.2026), so they are in the restricted twin only. The Bayern winners of 2026 are named from the Landesamt’s *Mandatsträger* file. `NA` also for every losing candidate of a 2026 election and of Gifhorn’s Landratswahl of 2025: where a source names them (Schleswig-Holstein, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Baden-Württemberg), they are named in the restricted twin only. Releases before December 2026 named the 2026 losing candidates of Schleswig-Holstein, Hessen and Mecklenburg-Vorpommern. |
 | `candidate_party`                                                                      | character | Nominating list — as with `winner_party`, the formal Wahlvorschlagsträger.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `candidate_party_family`                                                               | character | Party family of `candidate_party` (`code/shared/party_family.R`): `cdu_csu`, `spd`, `gruene`, `linke_pds`, `fdp`, `afd`; `fw_wg` (FREIE WÄHLER or any local Wählergruppe; not the council files’ `freie_wahler`, the party alone); `independent` (Einzelbewerber, parteilos, an own-name label, Sachsen-Anhalt’s blank label); `other` (another party); `joint_list` (two or more of these); `NA` without a label (Baden-Württemberg) or for a category mixing families. Also in `landrat_candidates`.                                                                                                                                                                                                                                    |
 | `candidate_votes_hw`, `candidate_voteshare_hw`, `candidate_rank_hw`, `n_candidates_hw` | numeric   | Hauptwahl votes, share, rank (1 = most votes), and field size.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -1875,7 +2056,7 @@ results carry the `_hw` suffix and Stichwahl results the `_sw` suffix.
 | `flag_superseded`                                                                      | logical   | As in `mayoral_unharm`, made constant within each `(ags, election_date, election_type)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `flag_decisive_round_missing`                                                          | logical   | The cycle has no seated winner in the available records: an unresolved first round, failed vote, declined election or annulled cycle. `is_winner` is `NA` for every candidate. Includes Obersontheim March 2021 and Schwanau May 2022.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `candidate_birth_year`, `candidate_profession`                                         | num/chr   | Available for some states only. Bayern: birth year of the 2026 winners only (*Mandatsträger* file); the register birth years and professions are in the restricted twin only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `office_type`                                                                          | character | Office type; Bayern and Saarland only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `office_type`                                                                          | character | Office type; Bayern, Saarland, Brandenburg and Rheinland-Pfalz (ehrenamtliche Ortsbürgermeister 2024).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 **Predicted candidate characteristics.** Gender and name-origin fields
 are *estimates from names*, not verified attributes, and should be
@@ -1906,11 +2087,11 @@ name-origin and migration-background fields are `NA`.
 
 ## Mayor panels
 
-`mayor_panel` has one row per person per election (48,570 rows, 23,424
+`mayor_panel` has one row per person per election (48,727 rows, 23,500
 distinct mayors, 1945–2026); `mayor_panel_annual` expands this to one
-row per person per year (249,346 rows), forward-filling the term. The
-`_harm` variants add `ags_21` and map to 2021 boundaries (48,538 and
-249,116 rows). Everything “within the municipality” follows a
+row per person per year (249,351 rows), forward-filling the term. The
+`_harm` variants add `ags_21` and map to 2021 boundaries (48,695 and
+249,121 rows). Everything “within the municipality” follows a
 municipality across Kreisreform renumberings of its code (Sachsen-Anhalt
 2007, Sachsen 2008): the mayor keeps one `person_id` and the term count
 continues.
@@ -1963,7 +2144,7 @@ heads of Städteregion Aachen and Regionalverband Saarbrücken),
 1945–2026, 11 states, 263 counties. Published separately from mayoral
 elections.
 
-**Files:** `landrat_unharm` (2,181 x 19), `landrat_candidates` (5,365 x
+**Files:** `landrat_unharm` (2,313 x 19), `landrat_candidates` (5,566 x
 35) in `data/landrat_elections/final/`. Hessen covers all 21 Landkreise
 from 1993 onward (HSL historical file).
 
@@ -1998,6 +2179,21 @@ runoff loser twice (Elbe-Elster and Spree-Neiße 2010) and, in Uckermark
 ballot, its choice is not recorded as a ballot winner;
 `data/landrat_elections/final/README.md` lists all twelve. Filter
 `flag_elected_by_council == FALSE` for Landräte chosen by the voters.
+
+Nordrhein-Westfalen's Landratswahlen of 1999 and 2004 and the by-elections of
+2002 and 2003 come from the final reports of the Landesamt für
+Datenverarbeitung und Statistik, as described in the mayoral section: each
+round's counts and its leader, without names.
+
+Niedersachsen's Landratswahlen and the Region Hannover's election of its
+Regionspräsident of 13 September 2026 come from the preliminary result of the
+Landesamt für Statistik, their runoffs of 27 September and Gifhorn's election
+of 26 October 2025 from the Landkreise's result pages. The Region Hannover's
+runoff has shares only: its report prints no counts. Hessen's Landratswahl in
+the Schwalm-Eder-Kreis (8 and 29 November 2026) comes from the Kreis's
+votemanager, since the HSL table ends before it. In these Niedersachsen and
+Hessen elections only the elected persons are named; the losing candidates are
+named in the restricted twin only.
 
 Only Bayern reaches back to the 1950s. This is a matter of electoral law
 rather than data availability: most states introduced direct Landrat

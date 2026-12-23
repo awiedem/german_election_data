@@ -299,8 +299,10 @@ check_warn(nrow(no_rank1) == 0,
 th_tls2000 <- lc$state == "16" & lc$election_date == as.Date("2000-05-28")
 # Brandenburg follows the same rule since 2026-10-19 (user decision: every
 # Brandenburg loser restricted, whatever the source).
+# NRW 1999-2004 come from the LDS reports without names (12c).
+nrw_lds <- lc$state == "05" & as.Date(lc$election_date) < as.Date("2009-01-01")
 n_na_name_scraped <- lc %>%
-  filter(state %in% c("05","14") |
+  filter((state %in% c("05","14") & !nrw_lds) |
            (state == "12" & is_winner %in% TRUE) |
            (state == "16" & is_winner %in% TRUE & !th_tls2000), is.na(candidate_name)) %>%
   nrow()
@@ -670,6 +672,41 @@ check(nrow(st_added) == 3L && identical(st_added_n$n, c(3L, 5L, 5L)) &&
         all(is.na(st_added$election_date_sw[st_added$ags != "15081000"])),
       "ST annex adds Altmarkkreis Salzwedel 2001 (Ostermann, 5 candidates), Stendal 2005 (Hellmuth, 5), Altmarkkreis 2008 (Ziche, runoff, 3)",
       sprintf("ST annex elections: %s", paste(st_added$ags, st_added$candidate_last_name, collapse = ", ")))
+
+# ============================================================================
+# 12c. NRW 1999-2004 and Saarland 1994-2014 (nrw_/saarland_historical_*.R)
+# ============================================================================
+cat("\n12c. NRW 1999-2004 and Saarland 1994-2014 Landrat rounds\n")
+# NRW: 62 first rounds and 14 runoffs from the LDS final reports, counts and the
+# round leader, one winner per election. Saarland: 13 rounds from the
+# transcriptions only where they exist (consent of the Statistisches Amt
+# Saarland pending). Calibrated: the build of 2026-12-21 has no NRW Landrat row
+# before 2009.
+nrw12c <- l %>% filter(state == "05", as.Date(election_date) < as.Date("2009-01-01"))
+nrw12c_c <- lc %>% filter(state == "05", as.Date(election_date) < as.Date("2009-01-01")) %>%
+  group_by(ags, election_date) %>% summarise(w = sum(is_winner %in% TRUE), .groups = "drop")
+check(sum(nrw12c$round == "hauptwahl") == 62L && sum(nrw12c$round == "stichwahl") == 14L &&
+        all(nrw12c$valid_votes + nrw12c$invalid_votes == nrw12c$number_voters) &&
+        isTRUE(all(abs(nrw12c$winner_votes / nrw12c$valid_votes - nrw12c$winner_voteshare) < 1e-6)) &&
+        nrow(nrw12c_c) == 62L && all(nrw12c_c$w == 1L),
+      "NRW Landrat 1999-2004: 62 + 14 rounds that add up, 62 elections with one winner each",
+      sprintf("NRW Landrat 1999-2004: %d HW / %d SW rounds (62/14), %d elections, %d without one winner",
+              sum(nrw12c$round == "hauptwahl"), sum(nrw12c$round == "stichwahl"),
+              nrow(nrw12c_c), sum(nrw12c_c$w != 1L)))
+# rows enter only with the files and GERDA_SAARLAND_1994_2014=include (consent pending)
+sl12c_present <- identical(Sys.getenv("GERDA_SAARLAND_1994_2014"), "include") &&
+  all(file.exists(file.path("data/mayoral_elections/raw/saarland/historical_1994_2014",
+                            c("saarland_winners_1994_2004.csv", "saarland_direct_2004_2014.csv"))))
+sl12c <- l %>% filter(state == "10", as.Date(election_date) < as.Date("2009-06-30"))
+if (sl12c_present) {
+  warn("Saarland 1994-2014 transcriptions present: consent of the Statistisches Amt Saarland pending, do not publish this build")
+  check(nrow(sl12c) == 13L && sum(l$state == "10" & l$ags == "10045000" & l$election_date == as.Date("2014-05-25")) == 1L,
+        "Saarland Landrat 1996-2009: 13 rounds; Saarpfalz 2014 still once",
+        sprintf("Saarland Landrat 1996-2009: %d rounds (13)", nrow(sl12c)))
+} else {
+  check(nrow(sl12c) == 0L, "Saarland transcriptions not included: no Saarland Landrat row before mid-2009",
+        sprintf("Saarland transcriptions not included but %d Landrat rows before mid-2009", nrow(sl12c)))
+}
 
 # ============================================================================
 # 13. Coverage summary

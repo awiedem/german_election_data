@@ -483,7 +483,15 @@ sums <- df_cw |>
   group_by(ags_25, election_year) |>
   summarise(
     # 1+2+3: Weighted sum
-    across(eligible_voters:valid_votes, ~ sum(.x * pop_cw, na.rm = TRUE)),
+    # From 2022 (as in 02), an unknown count of a predecessor with weight
+    # (Rheinland-Pfalz 2024: the Mehrheitswahl Gemeinden, which have no counts,
+    # and withheld electorates) makes the target's count unknown;
+    # sum(na.rm = TRUE) published it as 0. Earlier years keep the partial sums:
+    # 47 targets of Brandenburg 1993 and MV 1994 have a predecessor without
+    # counts, and changing them is left for a decision.
+    across(eligible_voters:valid_votes,
+           ~ if (election_year[1] > 2021 && any(is.na(.x) & !is.na(pop_cw) & pop_cw > 0)) NA_real_
+             else sum(.x * pop_cw, na.rm = TRUE)),
     # a predecessor with votes but a withheld voter count (NA in municipal_unharm,
     # see voter_count_corrections.csv) makes the target's count unknown, not 0
     .withheld = any(.vw & pop_cw > 0),

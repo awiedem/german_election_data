@@ -8,13 +8,13 @@ Scope: head-of-municipality elections (`Bürgermeisterwahl`, `Oberbürgermeister
 
 | File | Rows | Cols | Unit | Description |
 |---|---|---|---|---|
-| `mayoral_unharm` | 59,925 | 19 | Election | One row per election-round (winner-level summary), original boundaries |
-| `mayoral_harm` | 55,004 | 29 | Election | Same as above, mapped to 2021 municipal boundaries |
-| `mayoral_candidates` | 119,627 | 49 | Candidate | One row per candidate per election cycle (wide format), original boundaries, incl. candidate characteristics |
-| `mayor_panel` | 48,570 | 36 | Person-election | Within-mayor panel with person IDs and ID provenance, original boundaries |
-| `mayor_panel_harm` | 48,538 | 37 | Person-election | Same as above, mapped to 2021 municipal boundaries |
-| `mayor_panel_annual` | 249,346 | 32 | Person-year | Annual panel (forward-filled from elections), original boundaries |
-| `mayor_panel_annual_harm` | 249,116 | 33 | Person-year | Same as above, mapped to 2021 municipal boundaries |
+| `mayoral_unharm` | 62,886 | 19 | Election | One row per election-round (winner-level summary), original boundaries |
+| `mayoral_harm` | 57,965 | 29 | Election | Same as above, mapped to 2021 municipal boundaries |
+| `mayoral_candidates` | 123,165 | 49 | Candidate | One row per candidate per election cycle (wide format), original boundaries, incl. candidate characteristics |
+| `mayor_panel` | 48,727 | 36 | Person-election | Within-mayor panel with person IDs and ID provenance, original boundaries |
+| `mayor_panel_harm` | 48,695 | 37 | Person-election | Same as above, mapped to 2021 municipal boundaries |
+| `mayor_panel_annual` | 249,351 | 32 | Person-year | Annual panel (forward-filled from elections), original boundaries |
+| `mayor_panel_annual_harm` | 249,121 | 33 | Person-year | Same as above, mapped to 2021 municipal boundaries |
 
 All files are available as `.rds` and `.csv`.
 
@@ -57,6 +57,8 @@ Landrat (county head) elections live in their own dataset at `../../landrat_elec
 
 - **2026 Kommunalwahlen (Bayern + Hessen, newest cycle)**: The most recent local elections — **Bayern** (8 March 2026, Stichwahl 22 March) and **Hessen** (15 March 2026, Stichwahlen 29 March / 12 April, plus Jan/June by-elections) — are added from sources newer than the historical files above, each independently spot-verified against official municipality pages and local press (13/13 winners confirmed).
   - **Bayern 2026** (1,920 Gemeinden incl. 50 Oberbürgermeister; 62 Landrat split to the landrat dataset): from the Bayerisches Landesamt für Statistik *Mandatsträger* XLSX (official). Full candidate-level votes + turnout; the elected person's name/gender/birth year/first-Amtsantritt come from the Mandatsträger sheet and are attached to the winning Wahlvorschlag (the panel links re-elected incumbents by Amtsantritt — 1,075 of the 2026 winners were already in office). In the published file only the winner is named; losing candidates' names from the LfStat candidate lists are kept in the restricted twin.
+  - **Other 2026 elections (added December 2026)**: Baden-Württemberg (135 decided elections, 18 January to 13 December), the Oberbürgermeister of Niedersachsen (13 and 27 September) and seven Oberbürgermeister of Sachsen. Some of these counts are preliminary results; the data do not mark them. Details are in the codebook.
+  - **Losing candidates of 2026 are not named** in any state. Their names are kept in the restricted twin.
   - **Hessen 2026** (49 Gemeinden including Hanau OB; 63 rounds) now has **full vote counts throughout**. HSL supplies 48 rounds and the municipal votemanager supplies the 15 formerly covered only by hessenschau percentages. The same municipal supplement also fills older gaps for all 48 municipalities whose later results had never reached HSL. Münster's March re-election and August by-election remain separate terms. The HSL October-table corrections described in known issues §24 are retained.
 
 ---
@@ -180,9 +182,9 @@ One row per candidate per election cycle. Companion to `mayoral_unharm` -- same 
 | Hessen | 1993–2012 elected persons (Hessami 2018) + 2013 winners + 2017–2026 public snapshots; losing candidates 1993–2012 in the restricted twin only | Yes (all winners) | Yes | Yes | -- | -- | Yes |
 | Sachsen-Anhalt | Yes | -- | Yes | Yes | -- | -- | Yes |
 | Thüringen | Elected persons only, from 2006 (OB) and 2020 (all Gemeinden); losing candidates and every name from the TLS reports 2000, 2004 and 2010 in the restricted twin | -- | Yes | Yes | -- | -- | Yes |
-| Niedersachsen | Yes | -- | Yes (99.9%) | Yes | Yes | Yes | Yes |
-| Nordrhein-Westfalen | Yes | -- | Yes (100%) | Yes | -- | -- | Yes |
-| Rheinland-Pfalz | Yes | Yes | Yes (100%) | Yes | -- | -- | -- (% only) |
+| Niedersachsen | Yes; 2026 elected persons only | -- | Yes (99.9%) | Yes | Yes | Yes | Yes |
+| Nordrhein-Westfalen | From 2009; none for 1999--2004 | -- | Yes, from 2009 | Yes | -- | -- | Yes; Bürgermeister 1999--2004 winner's share only |
+| Rheinland-Pfalz | Yes; none for the Ortsbürgermeister of 2024 | Yes | Yes, where named | Yes | -- | -- | -- (% only); full counts for the Ortsbürgermeister of 2024 |
 | Saarland | Yes | Yes | Yes (100%) | Yes | -- | -- | Yes |
 | Sachsen | Partial | -- | Yes (98.6%) | Yes | -- | -- | Yes |
 | Schleswig-Holstein | Yes | -- | Yes (100%) | Yes | -- | -- | Yes |
@@ -345,7 +347,7 @@ Otherwise an open term runs to 2026. A year with no row means the mayor is unkno
 | `candidate_name_origin_conf` | Confidence in origin classification |
 | `candidate_name_origin_method` | Detection method for origin classification |
 
-**Coverage**: 249,346 person-years (unharm) / 249,116 (harm), years 1945--2026. In the `_harm` versions several predecessor mayors can hold office in one 2021 unit in the same year (before a merger): the term counters follow the original municipality, so filter or aggregate by `ags` and `year` as the analysis needs. Candidate characteristics are forward-filled across the term (constant within each mayor-term).
+**Coverage**: 249,351 person-years (unharm) / 249,121 (harm), years 1945--2026. In the `_harm` versions several predecessor mayors can hold office in one 2021 unit in the same year (before a merger): the term counters follow the original municipality, so filter or aggregate by `ags` and `year` as the analysis needs. Candidate characteristics are forward-filled across the term (constant within each mayor-term).
 
 ---
 
@@ -354,11 +356,11 @@ Otherwise an open term runs to 2026. A year with no row means the mayor is unkno
 | State | HW Elections | SW Elections | Detection Method |
 |---|---|---|---|
 | Bayern | 32,460 | 3,322 | `Wahlart` column in raw data (incl. 8/22 March 2026 Kommunalwahl) |
-| Sachsen | 1,910 | 305 | `Status` VE/EE + date matching |
-| Nordrhein-Westfalen | 1,522 | 332 | 60-day cycle detection |
-| Baden-Württemberg | 1,251 | 169 | `Wahlart` H/N/S in the StaLA report (Neuwahl and Stichwahl) + Komm.ONE rounds |
-| Niedersachsen | 1,003 | 240 | Separate Stichwahl PDFs (2006/2013) + round detection |
-| Rheinland-Pfalz | 861 | 222 | `Stichwahltag` column + separate HW/SW results; the 2026 edition marks runoffs with "x" |
+| Sachsen | 1,917 | 307 | `Status` VE/EE + date matching; 2026 from the cities' result documents |
+| Nordrhein-Westfalen | 2,313 | 564 | 60-day cycle detection; for 1999--2004 the round printed in the final reports |
+| Baden-Württemberg | 1,384 | 193 | `Wahlart` H/N/S in the StaLA report (Neuwahl and Stichwahl) + Komm.ONE rounds |
+| Niedersachsen | 1,018 | 249 | Separate Stichwahl PDFs (2006/2013) + round detection |
+| Rheinland-Pfalz | 2,574 | 256 | `Stichwahltag` column + separate HW/SW results; the 2026 edition marks runoffs with "x" |
 | Hessen | 2,499 | 497 | Historical workbook `Stichwahl` marker + paired HW/SW rows; 2026 municipal supplement supplies full counts |
 | Brandenburg | 3,123 | 489 | `Wahlart` column in the Landeswahlleiter workbook; runoff dates and markers in the B VII 3-6 reports; Hauptwahl/Stichwahl on each result report 2004–2013 and on the archived result pages |
 | Sachsen-Anhalt | 4,141 | 473 | Hauptwahl + Stichwahl columns on each source row |

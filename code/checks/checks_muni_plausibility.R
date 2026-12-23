@@ -66,7 +66,11 @@ known <- c(
   "12067481_2008" = "source: postal voters partly missing (Storkow (Mark), 3.005)",
   # small excesses found 2026-10-08; both offices confirmed the published figures
   "13072002_2024" = "Alt Bukow, 3.004: the Landeswahlleitung M-V confirmed the announced figures (e-mail 2026-10-13); kept as published",
-  "15256027_1994" = "Freyburg (Unstrut), 3.016: the StaLA Sachsen-Anhalt confirmed its documents show these figures (Vorgang 2026_1086, 2026-10-13); kept as published"
+  "15256027_1994" = "Freyburg (Unstrut), 3.016: the StaLA Sachsen-Anhalt confirmed its documents show these figures (Vorgang 2026_1086, 2026-10-13); kept as published",
+  # December 2026, NRW volume of 1969: 2,587 valid votes against 2,041 voters and
+  # 2,441 eligible, with 19 seats (one vote each); the scan shows these figures
+  # and the parties add up to them, but the page does not show which is wrong
+  "05533113_1969" = "Dingden, 1.27: the 1969 volume prints more valid votes than eligible voters; kept as printed"
 )
 
 # outputs from before October 2026 have no flag column
@@ -74,6 +78,13 @@ if (!"flag_majority_vote" %in% names(d)) d[, flag_majority_vote := NA_integer_]
 d[, key := paste(ags, election_year, sep = "_")]
 d[, share_sum := rowSums(.SD, na.rm = TRUE), .SDcols = parties]
 d[, max_v := max_votes[substr(ags, 1, 2)]]
+# Nordrhein-Westfalen 1969 (added December 2026): in Gemeinden of up to 3,000
+# inhabitants each voter could mark up to three candidates (KWahlG NW §§ 47-54,
+# Vorbemerkung of the 1969 volume). The volume does not list these Gemeinden,
+# but their councils had 7 or 13 seats, the sizes for that population.
+if ("seats_total" %in% names(d)) {
+  d[substr(ags, 1, 2) == "05" & election_year == 1969 & seats_total %in% c(7, 13), max_v := 3]
+}
 d[, votes_per_voter := valid_votes / number_voters]
 
 viol <- rbind(

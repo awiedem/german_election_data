@@ -252,3 +252,42 @@ data/county_elections/raw/Kreistagswahlen/Brandenburg/2024_html/
 data/municipal_elections/raw/berlin/berlin_2026.xlsx
 data/state_elections/raw/Landtagswahlen/Berlin/Berlin_2026_AGH_BVV.xlsx
 data/state_elections/raw/Landtagswahlen_Wahlkreis/Berlin/BE_2026_Abgeordnetenhauswahl_Wahlbezirk.xlsx
+
+# Rheinland-Pfalz Kommunalwahl 9 June 2024: mirror of the Landeswahlleiter's
+# results app (rlp-kw24.wahlen.23degrees.eu). The JSON files name the
+# Ortsbuergermeister candidates and some list labels name a person, so only
+# README.md and _manifest.csv are tracked; the R stages read the tracked,
+# name-free tables written by 00_rlp_kw2024_parse.py.
+data/municipal_elections/raw/rlp/kw2024_23degrees/assets/
+data/mayoral_elections/raw/rlp/kw2024_ortsbuergermeister_restricted.csv
+
+# Niedersachsen Landrat/OB elections of 13./27.09.2026 (with Gifhorn 2025) and
+# the Hessen Landratswahl Schwalm-Eder-Kreis 2026: the LSN report, the portal
+# files and the parsed tables name every candidate. Losing candidates are named
+# in the restricted twins only (Vincent, 2026-12-22). The tracked copies
+# ni_2026_unharm_public.rds, ni_2026_candidates_public.rds and
+# he_2026_landrat_public.rds name the elected persons only and rebuild the
+# public files in a clone without these files.
+data/mayoral_elections/raw/niedersachsen/Direktwahlen in Niedersachsen 2006-2025/DW2026/DW_Einzel.pdf
+data/mayoral_elections/raw/niedersachsen/votemanager_2026/cache/
+data/mayoral_elections/raw/niedersachsen/votemanager_2026/ni_2026_portal_parsed.csv
+data/mayoral_elections/raw/hessen/votemanager_landrat_2026/cache/
+data/mayoral_elections/raw/hessen/votemanager_landrat_2026/he_2026_landrat_parsed.csv
+
+# 2026 rounds published before December 2026 (Schleswig-Holstein, Hessen,
+# Mecklenburg-Vorpommern): their losing candidates moved to the restricted
+# twins too (Vincent, 2026-12-22). These tables and documents name them. The
+# tracked copies *_public.csv / *_public.rds next to the tables (written by
+# pc26_source() in code/shared/restricted_losers_2026.R) keep every other
+# year and name only the elected persons of 2026; a clone builds the public
+# files from them.
+data/mayoral_elections/raw/sh/sh_mayoral_scraped.csv
+data/mayoral_elections/raw/sh/sh_mayoral_scraped.rds
+data/mayoral_elections/raw/hessen/he_hist_parsed.csv
+data/mayoral_elections/raw/hessen/he2026_parsed.csv
+data/mayoral_elections/raw/hessen/he_votemanager_parsed.csv
+data/mayoral_elections/raw/votemanager/source_candidates_public.csv
+data/mayoral_elections/raw/mecklenburg_vorpommern/mv_parsed.csv
+data/mayoral_elections/raw/mecklenburg_vorpommern/2026_BgmWahl_Schwerin.pdf
+data/mayoral_elections/raw/mecklenburg_vorpommern/wismar_2026/*
+!data/mayoral_elections/raw/mecklenburg_vorpommern/wismar_2026/README.md

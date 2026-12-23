@@ -94,6 +94,8 @@ fx("05913000", 2014, 94, "Dortmund 2014 (kreisfreie Stadt, Landesdatenbank)")
 fx("03159016", 2016, 46, "Göttingen 2016: '-' in the report, list sum")
 fx("06412000", 2026, 93, "Frankfurt am Main 2026 (GERDA's portal file)")
 fx("06435014", 2026, 59, "Hanau 2026 (portal code 415000)")
+fx("08212000", 1980, 65, "Karlsruhe 1980, re-determined on 14.07.1981 (the 1980 volume: 64)")
+fx("08316055", 1980, 12, "Winden im Elztal 1980, re-determined on 14.07.1981 (the 1980 volume: 13)")
 ok(is.na(u[ags == "07339030" & election_year == 2014, seats_total]),
    "Ingelheim 2014 left out (2025 code adds three councils)")
 ok(all(is.na(u[state == "07" & election_year < 1994, seats_total])), "RP before 1994 left out")
@@ -101,11 +103,14 @@ ok(all(is.na(u[state == "14" & election_year == 2019, seats_total])), "Sachsen 2
 
 # 6. Coverage pins (calibrated on the build of 2026-11-21; Sachsen-Anhalt
 # 4572 -> 5265 on 2026-12-02: the 687 Gemeinden of 07.06.2009 and 6 merger
-# elections of 2001-2003 added by the Sachsen-Anhalt council fix) ----------
+# elections of 2001-2003 added by the Sachsen-Anhalt council fix; December
+# 2026: + 20 Schleswig-Holstein, + 2855 Nordrhein-Westfalen and + 3311
+# Baden-Württemberg rows of the council elections before 1990; Sachsen 1439 ->
+# 1857: the 418 Sachsen 2024 rows of the release of 2026-12-21) -------------
 cov <- u[, .(n = sum(!is.na(seats_total))), by = state][order(state)]
-pins <- c("01" = 2156, "02" = 0, "03" = 6060, "04" = 0, "05" = 2749, "06" = 3397, "07" = 13767,
-          "08" = 8844, "09" = 14387, "10" = 104, "11" = 0, "12" = 1666, "13" = 2201,
-          "14" = 1439, "15" = 5265, "16" = 6329)
+pins <- c("01" = 2176, "02" = 0, "03" = 6060, "04" = 0, "05" = 5604, "06" = 3397, "07" = 13767,
+          "08" = 12155, "09" = 14387, "10" = 104, "11" = 0, "12" = 1666, "13" = 2201,
+          "14" = 1857, "15" = 5265, "16" = 6329)
 ok(setequal(cov$state, names(pins)) && all(cov$n == pins[cov$state]), "rows with seats_total per state")
 
 message("all council-size checks passed")

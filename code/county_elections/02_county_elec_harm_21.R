@@ -747,6 +747,11 @@ df_harm_counts <- df_harm |>
 df_cty_agg <- df_harm_counts |>
   group_by(county, election_year, state) |>
   summarise(
+    # A Gemeinde with voters but a withheld electorate (Rheinland-Pfalz 2024,
+    # data/municipal_elections/metadata/rlp_2024_withheld_counts.csv) makes the
+    # county's electorate unknown; summing the others would inflate its turnout.
+    # (Before across(), which replaces the columns by their sums.)
+    .elig_unknown = any(is.na(eligible_voters) & !is.na(number_voters) & number_voters > 0),
     across(
       c(eligible_voters, number_voters, valid_votes, invalid_votes, all_of(party_vars)),
       ~ sum_keep_na(.x)
@@ -763,8 +768,10 @@ df_cty_agg <- df_harm_counts |>
     across(
       c(eligible_voters, number_voters, valid_votes, invalid_votes, all_of(party_vars)),
       ~ round(.x, digits = 0)
-    )
-  )
+    ),
+    eligible_voters = if_else(.elig_unknown, NA_real_, eligible_voters)
+  ) |>
+  select(-.elig_unknown)
 
 # Convert counts back to shares
 df_cty_out <- df_cty_agg |>

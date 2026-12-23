@@ -278,6 +278,7 @@ bayern_file <- "data/mayoral_elections/raw/bayern/20251114_Wahlen_seit_1945.xlsx
 bayern_raw <- read_excel(bayern_file, sheet = "20251114_bewerberRBZ1-7") %>%
   as.data.table()
 source("code/mayoral_elections/by_source_duplicates.R")
+source("code/shared/restricted_losers_2026.R")  # pc26_source(): tracked copies of tables naming 2026 losers
 bayern_raw <- drop_by_source_duplicates(bayern_raw)
 
 # Build base election-level info
@@ -603,6 +604,18 @@ if (length(nrw_list) > 0 && any(sapply(nrw_list, nrow) > 0)) {
   nrw_combined <- data.frame()
 }
 
+# 1999-2004 from the LDS NRW final reports (nrw_historical_1999_2004.R): the
+# elected Bürgermeister only (n_candidates NA), each round's leader for OB and
+# Landrat, runoff rows linked to their first round by pair_key. No names.
+source("code/mayoral_elections/nrw_historical_1999_2004.R")
+nrw_hist_c <- nrw_hist_candidates()
+if (nrow(nrw_combined) > 0 &&
+    max(nrw_hist_c$election_date) >= min(nrw_combined$election_date)) {
+  stop("NRW 1999-2004 candidate rows overlap the IT.NRW workbooks")
+}
+nrw_combined <- bind_rows(as_tibble(nrw_hist_c), nrw_combined)
+cat("NRW 1999-2004 (LDS final reports):", nrow(nrw_hist_c), "candidate rows\n")
+
 nrw_clean <- standardise_candidates(nrw_combined)
 
 cat("NRW: Processed", nrow(nrw_clean), "candidate rows from",
@@ -725,6 +738,19 @@ saarland_merged <- saarland_cand_rows %>%
 
 cat("  Saarland round distribution:\n")
 print(table(saarland_merged$round))
+# 1994-2014 (saarland_historical_1994_2014.R): the elected person (1994-2004) or
+# each round's leader (2004-2014), no names; only where the gitignored inputs are
+# present (consent of the Statistisches Amt Saarland pending).
+source("code/mayoral_elections/saarland_historical_1994_2014.R")
+if (sl_hist_available()) {
+  sl_hist_c <- sl_hist_candidates()
+  if (max(sl_hist_c$election_date) >= min(saarland_merged$election_date)) {
+    stop("Saarland 1994-2014 candidate rows overlap the 2019-2025 workbook")
+  }
+  saarland_merged <- bind_rows(as_tibble(sl_hist_c), saarland_merged)
+  cat("Saarland 1994-2014:", nrow(sl_hist_c), "candidate rows\n")
+}
+
 saarland_clean <- standardise_candidates(saarland_merged)
 
 cat("Saarland: Processed", nrow(saarland_clean), "candidate rows from",
@@ -987,6 +1013,18 @@ sachsen_candidates <- sachsen_candidates %>%
          -.filled, -.prop, -.prekey, -.n_key)
 
 sachsen_clean <- standardise_candidates(sachsen_candidates)
+
+# 2026 OB elections of Große Kreisstädte not yet in the atlas (sn_ob_2026.R).
+# Added after the SIEGER fill and propagation above, which they do not need:
+# winners are named in both rounds and runoffs pair on pair_key.
+source("code/mayoral_elections/sn_ob_2026.R")
+sn26_c <- standardise_candidates(sn26_candidate_rows())
+if (any(sachsen_clean$ags %in% sn26_c$ags & sachsen_clean$election_date >= as.Date("2026-01-01"))) {
+  stop("Sachsen 2026: the atlas now holds 2026 elections of the transcribed ",
+       "cities; drop the rows of sn_ob_2026.R that it covers")
+}
+cat("  Sachsen 2026 OB (city result documents):", nrow(sn26_c), "candidate rows\n")
+sachsen_clean <- bind_rows(sachsen_clean, sn26_c)
 
 cat("Sachsen: Processed", nrow(sachsen_clean), "candidate rows from",
     n_distinct(paste(sachsen_clean$ags, sachsen_clean$election_date)), "elections\n")
@@ -1285,6 +1323,26 @@ rlp_add_cand <- bind_rows(
             is_winner = if_else(is.na(candidate_share), NA, TRUE))
 rlp_combined <- bind_rows(rlp_combined, rlp_add_cand)
 
+# Ortsbürgermeister (ehrenamtlich) of 9 June 2024 and the runoffs of 23 June
+# 2024 from the Landeswahlleiter's results app (rlp_kw2024_ortsbuergermeister.R,
+# shared with 01; Vincent's decision of 2026-12-17: no names, winners
+# included, so the restricted twin has none either). Every Wahlvorschlag with
+# its votes; pair_key links a runoff candidate to their first round, since the
+# list labels ("Einzelbewerber", "Wählergruppe") are shared. n_candidates is
+# each round's own count. A single candidate's row is a Ja/Nein ballot
+# (candidate_votes = Ja votes).
+source("code/mayoral_elections/rlp_kw2024_ortsbuergermeister.R")
+rlp_obm_cand <- as_tibble(rlp_kw2024_ortsbuergermeister()) %>%
+  transmute(ags, ags_name, state, state_name, election_year, election_date,
+            election_type, round, eligible_voters, number_voters, valid_votes,
+            invalid_votes, turnout, candidate_name = NA_character_,
+            candidate_last_name = NA_character_, candidate_first_name = NA_character_,
+            candidate_gender = NA_character_, candidate_party, candidate_votes,
+            candidate_voteshare, candidate_rank, n_candidates, is_winner,
+            office_type, flag_decisive_round_missing, pair_key)
+stopifnot(nrow(rlp_obm_cand) == 2262)
+rlp_combined <- bind_rows(rlp_combined, rlp_obm_cand)
+
 rlp_clean <- standardise_candidates(rlp_combined)
 
 cat("RLP: Processed", nrow(rlp_clean), "candidate rows from",
@@ -1296,9 +1354,11 @@ all_candidate_data[["rlp"]] <- rlp_clean
 # NIEDERSACHSEN (Lower Saxony) - All years (2006-2025)
 # ============================================================================
 
-cat("\n=== Processing Niedersachsen mayoral elections (2006-2025) ===\n")
+cat("\n=== Processing Niedersachsen mayoral elections (2006-2026) ===\n")
 
 ns_base <- "data/mayoral_elections/raw/niedersachsen/Direktwahlen in Niedersachsen 2006-2025"
+# 2026 Landrat/OB (LSN Hauptwahl + portal runoffs) and Gifhorn 2025
+source("code/mayoral_elections/ni_2026.R")
 
 if (requireNamespace("pdftools", quietly = TRUE)) {
 
@@ -2155,6 +2215,13 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
     list(year = 2025L, date = "2025-02-23",
          files = list(
            list(path = "DW2025/DW_Einzel.pdf", parser = "standard")
+         )),
+    # 2026: Landrat/OB only (see ni_2026.R); read with pdftotext because
+    # pdf_text crops these pages. Runoffs and Gifhorn 2025 come from the portals.
+    list(year = 2026L, date = "2026-09-13",
+         files = list(
+           list(path = "DW2026/DW_Einzel.pdf", parser = "standard",
+                engine = "pdftotext", keep_types = ni26_types, ni26 = TRUE)
          ))
   )
 
@@ -2168,7 +2235,13 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
 
     for (fc in yc$files) {
       pdf_path <- file.path(ns_base, fc$path)
+      if (isTRUE(fc$ni26) && !ni26_have_raw()) {
+        # a clone without the gitignored raw files (ni_2026.R)
+        ns_all_results[[length(ns_all_results) + 1]] <- ni26_read_public(ni26_public_cands)
+        next
+      }
       if (!file.exists(pdf_path)) {
+        if (isTRUE(fc$ni26)) stop("NI 2026: ", fc$path, " not found")
         cat("    WARNING: File not found:", fc$path, "\n")
         next
       }
@@ -2177,7 +2250,8 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
       file_year <- yc$year
 
       if (fc$parser == "standard") {
-        pages <- pdftools::pdf_text(pdf_path)
+        pages <- if (identical(fc$engine, "pdftotext")) ni_pdf_pages_pdftotext(pdf_path)
+                 else pdftools::pdf_text(pdf_path)
         german_nums <- isTRUE(fc$german_nums)
         file_round <- if (!is.null(fc$round)) fc$round else "hauptwahl"
         file_results <- list()
@@ -2193,8 +2267,24 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
 
         if (length(file_results) > 0) {
           file_df <- bind_rows(file_results)
+          if (!is.null(fc$keep_types)) {
+            file_df <- file_df[file_df$election_type %in% fc$keep_types, , drop = FALSE]
+          }
           cat("    ", fc$path, ":", nrow(file_df), "candidate rows\n")
           ns_all_results[[length(ns_all_results) + 1]] <- file_df
+          if (isTRUE(fc$ni26)) {
+            ni26_check_scope(file_df, bind_rows(ns_all_results[-length(ns_all_results)]))
+            ni26 <- ni26_candidate_rows(file_df)
+            cat("     NI 2026 portals:", nrow(ni26), "candidate rows",
+                "(runoffs + Gifhorn 2025)\n")
+            # one keyed frame for the first rounds, runoffs and Gifhorn; its
+            # copy names the elected persons only (ni_2026.R)
+            ni26 <- ni26_keyed(bind_rows(file_df, ni26))
+            ni26_write_public(ni26_public_rows(ni26), ni26_public_cands)
+            ns_all_results[[length(ns_all_results)]] <- ni26
+          }
+        } else if (isTRUE(fc$ni26)) {
+          stop("NI 2026: no elections read from ", fc$path)
         }
 
       } else if (fc$parser == "ue_2017") {
@@ -2278,7 +2368,9 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
       # Deduplicate: 2021 has two PDFs (Endergebnis + vorläufiges Ergebnis)
       # with same candidates but different vote counts.
       # Keep only the Endergebnis = the row with the highest eligible_voters.
-      group_by(ags, election_date, round, candidate_name) %>%
+      # pair_key: the 2026 rows' person key (ni_2026.R), so that the tracked
+      # copy's unnamed losing candidates stay apart; NA in every other year.
+      group_by(ags, election_date, round, candidate_name, across(any_of("pair_key"))) %>%
       arrange(desc(eligible_voters)) %>%
       slice(1) %>%
       ungroup() %>%
@@ -2288,11 +2380,19 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
           (candidate_birth_year < 1880 | candidate_birth_year > 2010),
         NA_real_, candidate_birth_year)) %>%
       # Remove rows where ALL candidate data is NA (parsing failures)
-      filter(!is.na(candidate_votes) | !is.na(candidate_name)) %>%
+      # (a 2026 row with a person key is a candidate: Region Hannover's
+      # runoff has shares only, and the copy names the elected person only)
+      filter(!is.na(candidate_votes) | !is.na(candidate_name) |
+               !is.na(if ("pair_key" %in% names(.)) pair_key else NA)) %>%
       # Compute rank and n_candidates per election-round
       group_by(ags, election_date, round) %>%
       mutate(
         candidate_rank = rank(-candidate_votes, ties.method = "min", na.last = "keep"),
+        # Region Hannover's runoff of 27.09.2026 is published as shares only.
+        candidate_rank = if (election_date[1] == ni26_sw_date &&
+                               all(is.na(candidate_votes)))
+          rank(-candidate_voteshare, ties.method = "min", na.last = "keep")
+          else candidate_rank,
         n_candidates = n(),
         is_winner = candidate_rank == 1
       ) %>%
@@ -2338,7 +2438,7 @@ if (requireNamespace("pdftools", quietly = TRUE)) {
 
 cat("\n=== Processing Schleswig-Holstein mayoral elections ===\n")
 
-sh_file <- "data/mayoral_elections/raw/sh/sh_mayoral_scraped.rds"
+sh_file <- pc26_source("data/mayoral_elections/raw/sh/sh_mayoral_scraped.rds")
 
 if (file.exists(sh_file)) {
   sh_raw <- readRDS(sh_file)
@@ -2425,7 +2525,7 @@ if (file.exists(sh_file)) {
 
 cat("\n=== Processing Mecklenburg-Vorpommern mayoral/Landrat elections ===\n")
 
-mv_files <- c("data/mayoral_elections/raw/mecklenburg_vorpommern/mv_parsed.csv",
+mv_files <- c(pc26_source("data/mayoral_elections/raw/mecklenburg_vorpommern/mv_parsed.csv"),
               "data/mayoral_elections/raw/mecklenburg_vorpommern/mv_lup_parsed.csv")
 mv_file <- mv_files[1]  # the LAIV file is required; the Kreis file is optional
 
@@ -2653,6 +2753,7 @@ bw_file <- "data/mayoral_elections/raw/baden_wuerttemberg/bw_parsed.csv"
 bw_komm_file <- "data/mayoral_elections/raw/baden_wuerttemberg/bw_komm_one_parsed.csv"
 bw_augmented <- "data/mayoral_elections/raw/baden_wuerttemberg/bw_komm_one_augmented.csv"
 if (file.exists(bw_augmented)) bw_komm_file <- bw_augmented
+source("code/mayoral_elections/bw_2026_komm_one.R")
 
 if (file.exists(bw_file)) {
   bw_raw <- fread(bw_file, encoding = "UTF-8",
@@ -2714,6 +2815,9 @@ if (file.exists(bw_file)) {
               candidate_first_name = i.candidate_first_name)]
       stopifnot(sum(bk$name_restricted) == nrow(bn))
     }
+    # Elections after 11.01.2026 from Komm.ONE's new result pages
+    # (bw_2026_komm_one.R): no StaLA row, so only complete cycles enter.
+    bk <- bw_candidates_2026(bk, bw_stala)
     bk <- bk %>%
       mutate(
         election_date = as.Date(election_date),
@@ -3243,7 +3347,7 @@ if (file.exists(st_stala_file)) {
 
 cat("\n=== Processing Hessen mayoral/Landrat elections ===\n")
 
-he_file <- "data/mayoral_elections/raw/hessen/he_hist_parsed.csv"
+he_file <- pc26_source("data/mayoral_elections/raw/hessen/he_hist_parsed.csv")
 if (!file.exists(he_file)) he_file <- "data/mayoral_elections/raw/hessen/he_parsed.csv"
 
 if (file.exists(he_file)) {
@@ -3321,6 +3425,17 @@ if (file.exists(he_file)) {
     )
 
   he_clean <- standardise_candidates(he_candidates)
+
+  # Landratswahl Schwalm-Eder-Kreis 08./29.11.2026 (votemanager; he_landrat_2026.R)
+  source("code/mayoral_elections/he_landrat_2026.R")
+  he26lr_c <- standardise_candidates(he26lr_candidate_rows())
+  # A later HSL table or votemanager supplement that holds this election
+  # (on any date from October 2026) would duplicate it.
+  if (any(he_clean$ags %in% he26lr_c$ags & he_clean$election_date >= as.Date("2026-10-01"))) {
+    stop("Hessen 2026: Schwalm-Eder Landrat 2026 is already in another Hessen ",
+         "source; drop he_landrat_2026.R")
+  }
+  he_clean <- bind_rows(he_clean, he26lr_c)
 
   cat("Hessen: Processed", nrow(he_clean), "candidate rows across",
       length(unique(he_clean$election_year)), "years\n")
@@ -3460,7 +3575,7 @@ if (file.exists(by26_file)) {
 
 cat("\n=== Processing Hessen Kommunalwahl 2026 (%-only) ===\n")
 
-he26_file <- "data/mayoral_elections/raw/hessen/he2026_parsed.csv"
+he26_file <- pc26_source("data/mayoral_elections/raw/hessen/he2026_parsed.csv")
 
 if (file.exists(he26_file)) {
   he26_raw <- fread(he26_file, encoding = "UTF-8",
@@ -4458,6 +4573,7 @@ anonymise_restricted_names <- function(df, label) {
       sum(idx & st2 == "12"),
       "; Thüringen TLS reports 2000/2004/2010, winners included: ", sum(idx & st2 == "16"),
       "; Bayern LfStat registers and candidate lists, winners included: ", sum(idx & st2 == "09"),
+      "; losers of 2026 elections and of Gifhorn 2025: ", sum(idx & restricted_loser_2026(df)),
       ")\n", sep = "")
   df
 }
@@ -4524,6 +4640,18 @@ for (.u in list(c("data/mayoral_elections/final/mayoral_unharm", "mayoral_candid
   fwrite(.ud, paste0(.u[1], ".csv"))
   cat("  ", basename(.u[1]), ": party_family written (", sum(!is.na(.ud$party_family)), " of ",
       nrow(.ud), " rounds)\n", sep = "")
+}
+
+# Losing candidates of 2026 elections (and of Gifhorn's Landratswahl of 2025)
+# are named in the twins only (Vincent, 2026-12-22): anonymise_restricted_names()
+# below strips them from the public files, and 01_landrat_combine.R strips them
+# again from its rebuilt file (restricted_loser_2026(), sourced at the top).
+for (.nm in c("mayoral_candidates", "landrat_candidates")) {
+  .df <- get(.nm)
+  .i <- restricted_loser_2026(.df)
+  .df$name_restricted[.i] <- TRUE
+  cat("  ", .nm, ": ", sum(.i), " losing rows of 2026 elections (and Gifhorn 2025) named in the twin only\n", sep = "")
+  assign(.nm, .df)
 }
 
 cat("\n=== Writing RESTRICTED (un-anonymised) candidate twins ===\n")
