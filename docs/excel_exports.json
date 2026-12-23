@@ -12,8 +12,8 @@
     "source": "data/county_elections/final/county_council_seats.csv"
   },
   "data/county_elections/final/county_elec_harm_21_cty": {
-    "rows": 2544,
-    "columns": 604,
+    "rows": 2595,
+    "columns": 609,
     "sheets": 1,
     "percentage_columns": [
       "a_sahra",
@@ -234,6 +234,7 @@
       "eine_welt",
       "einheit",
       "einzelbe",
+      "ep",
       "evd",
       "exortus",
       "f_r_gera",
@@ -242,6 +243,7 @@
       "f_uer",
       "fakt",
       "familie",
+      "fap",
       "fbb",
       "fbm",
       "fbo",
@@ -296,6 +298,7 @@
       "freier_horizont_mse",
       "freier_horizont_vg",
       "frieden",
+      "fsu",
       "ful",
       "future",
       "fuw_s",
@@ -340,6 +343,7 @@
       "gr_nes_forum",
       "graue",
       "graue_rostock",
+      "grl",
       "gruene",
       "gruene_listen",
       "gruene_uwv",
@@ -426,6 +430,7 @@
       "otto_hauke",
       "partei_die_guten",
       "partei_vernunft",
+      "patrioten",
       "pbc",
       "pbp",
       "pdf",
@@ -607,16 +612,16 @@
       "total_vote_share",
       "perc_total_votes_incogruence"
     ],
-    "source_sha256": "7b8150c7c953c5cdf6d62ff1f42801e9ad8de205711f264cfd99039325633995",
-    "rds_sha256": "dfa1b5965d3159ec65fa1da517a0c9e1f543ff085243cee2f55dd92964698394",
+    "source_sha256": "aa86956b0dcda7995f8dbf95087f19edcd76c93f74e8ebe8570903c396c2c79b",
+    "rds_sha256": "307029699bce0d6738613aa01d2063ca069a01f01d09284add828f863c583ed7",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "3126156cdc000dcff8d5c1e5a6087e89d5c00c872d1df7da7a9670a7568f4f5d",
-    "bytes": 594540,
+    "xlsx_sha256": "0eaca3bb86ae26f56eab74f99182ff50a86be026982ea0d1156cd7b34b341b76",
+    "bytes": 605863,
     "source": "data/county_elections/final/county_elec_harm_21_cty.csv"
   },
   "data/county_elections/final/county_elec_harm_21_muni": {
-    "rows": 49006,
-    "columns": 607,
+    "rows": 52412,
+    "columns": 612,
     "sheets": 1,
     "percentage_columns": [
       "other",
@@ -839,6 +844,7 @@
       "eine_welt",
       "einheit",
       "einzelbe",
+      "ep",
       "evd",
       "exortus",
       "f_r_gera",
@@ -847,6 +853,7 @@
       "f_uer",
       "fakt",
       "familie",
+      "fap",
       "fbb",
       "fbm",
       "fbo",
@@ -901,6 +908,7 @@
       "freier_horizont_mse",
       "freier_horizont_vg",
       "frieden",
+      "fsu",
       "ful",
       "future",
       "fuw_s",
@@ -945,6 +953,7 @@
       "gr_nes_forum",
       "graue",
       "graue_rostock",
+      "grl",
       "gruene",
       "gruene_listen",
       "gruene_uwv",
@@ -1030,6 +1039,7 @@
       "otto_hauke",
       "partei_die_guten",
       "partei_vernunft",
+      "patrioten",
       "pbc",
       "pbp",
       "pdf",
@@ -1210,16 +1220,16 @@
       "total_vote_share",
       "perc_total_votes_incogruence"
     ],
-    "source_sha256": "4f2015220fa48276ae087ad5bf9ed5fde5f041623c53fc458fe937afa3676d81",
-    "rds_sha256": "114a17ec569c0ea33dd31a829364b9b216e628845d726f5ac26462d0ec390c9b",
+    "source_sha256": "d8c469ec5fc76568e7cbd1b4090c2d7d78cd9a20466a3f1f59cf3ec223776da1",
+    "rds_sha256": "429dcc0bd4653a91a36b9d508409398cd860b90a343f55da9d4cffdfeda31ce9",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "a325ae5f577ba1e978f0814cdb085c6a5b428569b9b43bd943eb4d9fe33d0676",
-    "bytes": 11335853,
+    "xlsx_sha256": "459f971ce92ada6092d2d00c3061332908682b210eb8b8c8c9bd414d43e9614b",
+    "bytes": 11926829,
     "source": "data/county_elections/final/county_elec_harm_21_muni.csv"
   },
   "data/county_elections/final/county_elec_unharm": {
-    "rows": 78090,
-    "columns": 595,
+    "rows": 86422,
+    "columns": 600,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -1441,6 +1451,7 @@
       "eine_welt",
       "einheit",
       "einzelbe",
+      "ep",
       "evd",
       "exortus",
       "f_r_gera",
@@ -1449,6 +1460,7 @@
       "f_uer",
       "fakt",
       "familie",
+      "fap",
       "fbb",
       "fbm",
       "fbo",
@@ -1503,6 +1515,7 @@
       "freier_horizont_mse",
       "freier_horizont_vg",
       "frieden",
+      "fsu",
       "ful",
       "future",
       "fuw_s",
@@ -1547,6 +1560,7 @@
       "gr_nes_forum",
       "graue",
       "graue_rostock",
+      "grl",
       "gruene",
       "gruene_listen",
       "gruene_uwv",
@@ -1633,6 +1647,7 @@
       "otto_hauke",
       "partei_die_guten",
       "partei_vernunft",
+      "patrioten",
       "pbc",
       "pbp",
       "pdf",
@@ -1808,11 +1823,11 @@
       "waehlergruppen",
       "einzelbewerber"
     ],
-    "source_sha256": "241c6c56838891876b3097cc65929f1afabd56365de940933aa2ac3f4cf3e2b2",
-    "rds_sha256": "028f9e228c6b94ba7d5db9a72151742d678852e43e41b373dd682b7bd661de30",
+    "source_sha256": "1f7f7b737ffb1c5109889812f349c80b7f5cf72338db6c84c756ef542f859fc9",
+    "rds_sha256": "7dd5b4e5b23fc1e9905c06b2f731af34e3209e8ba165961c6d3214d0295b33c5",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "c7e7aa81594c42d6fd73b1af1a3b6fe90a8c8c22a552929953e1fedeb12f3107",
-    "bytes": 11723788,
+    "xlsx_sha256": "9afa2aabd273df36033f9d2087d2d27ffa018b5c8294307f36d552db8c30b197",
+    "bytes": 12746132,
     "source": "data/county_elections/final/county_elec_unharm.csv"
   },
   "data/covars_county/final/cty_area_pop_emp": {
@@ -3050,7 +3065,7 @@
     "source": "data/federal_elections/wahlkreis_level/final/wkr_2021_to_2025_crosswalk.csv"
   },
   "data/landrat_elections/final/landrat_candidates": {
-    "rows": 5365,
+    "rows": 5566,
     "columns": 35,
     "sheets": 1,
     "percentage_columns": [
@@ -3059,30 +3074,30 @@
       "candidate_voteshare_hw",
       "candidate_voteshare_sw"
     ],
-    "source_sha256": "704f03dc2c92a29038cff6ae23f14a5af48d7b73b953d37ec1bd59c4468ad6df",
-    "rds_sha256": "7bb2cca49296585d4728f17244b16996eb339037258d630ad8da772c51266255",
+    "source_sha256": "80464b7dac641f25e387b322c0b184a245d32758220949509530f74dcd0ba103",
+    "rds_sha256": "f4b28540685ca35d15db75afa6c6acce585907bd65213f177db628e2e9009993",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "cd4f34ec954068a99c9898c18ab5025d4132cc85ac5dbb686472252b632b20d8",
-    "bytes": 713702,
+    "xlsx_sha256": "7a9f07ee442efbaa35a2d48d6b78aa3c86b1ec43f328d796fab6b0def6c2de7a",
+    "bytes": 742748,
     "source": "data/landrat_elections/final/landrat_candidates.csv"
   },
   "data/landrat_elections/final/landrat_unharm": {
-    "rows": 2181,
+    "rows": 2313,
     "columns": 19,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "3b1f4051d59e4aa44630f13f88958098fe4f5504d68251d704b5c66a1dc12aa6",
-    "rds_sha256": "ef28fe3672d6efc60058a13251aa8a30344d2c71156c072e0510faca034f93c1",
+    "source_sha256": "75e439b8d4709a5600f74751c995846333e87f466e1f6e05f8c7ef7e69f271cb",
+    "rds_sha256": "5af85d90712431e56e4178d0397ecd38b99aaa0d4395aa6ee503f27221499194",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "55fb19a6a02f5d8354c9792fe3b0711aeb9f406538d7be7972cc115d4238e904",
-    "bytes": 250730,
+    "xlsx_sha256": "dc5365ceb7219b33615fbac00ba8385350ca2ac8e55820a4b8634efb6dda8cff",
+    "bytes": 266571,
     "source": "data/landrat_elections/final/landrat_unharm.csv"
   },
   "data/mayoral_elections/final/mayor_panel": {
-    "rows": 48570,
+    "rows": 48727,
     "columns": 36,
     "sheets": 1,
     "percentage_columns": [
@@ -3092,15 +3107,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "f0d61bdd5c9123120ff3ad8a8f2662ed60510d78c2a2ad5bc25d10271d109167",
-    "rds_sha256": "dbb994a668a9cb4c7be70439a79002940f95acc7d4f2634bff618cf6e780722a",
+    "source_sha256": "5498078cffed8a2adccb83dca4e8d02364060f79b0d563ada8e0d7249c4cbc0a",
+    "rds_sha256": "2e3f694d5942ebec82a289c2aae67fc7c6e5fb1c039e308fe1a2005315cec565",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "59911ac750548214bdddc198351fd8a1f8fbdbd18015d2b4bf7a13177699ad9e",
-    "bytes": 7165464,
+    "xlsx_sha256": "5b98ebd0ea2f5170d0570ff5f491dabc660e12c8715a6a8671918381f6419955",
+    "bytes": 7191338,
     "source": "data/mayoral_elections/final/mayor_panel.csv"
   },
   "data/mayoral_elections/final/mayor_panel_annual": {
-    "rows": 249346,
+    "rows": 249351,
     "columns": 32,
     "sheets": 1,
     "percentage_columns": [
@@ -3109,15 +3124,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "464efb2aebeecec7a0e5fc9d19b947ed710d4605b988f37c08cc8f0049baad7e",
-    "rds_sha256": "81ad330b141a7394e3be1cbb9b9de3f2e78246017fdee69969539349684aa3bb",
+    "source_sha256": "6cd492d2ff86413a492708a4f590a5b60990750b8af8cddae7bf73d5fa7dfa7d",
+    "rds_sha256": "517c18e88672c253a98e34085ea03fe93216664cef7839617e21ce7a3cdaf2ec",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "d3925f1f588d24b32a27ee2ab1cb76332334c41e148a2c8d25b52fdafcb2eae4",
-    "bytes": 27009592,
+    "xlsx_sha256": "6891bbce2b2fd6e103727a2c5d6ee2b94857c9ff74c04b6af3ab3c7ec3ccb9ef",
+    "bytes": 27032010,
     "source": "data/mayoral_elections/final/mayor_panel_annual.csv"
   },
   "data/mayoral_elections/final/mayor_panel_annual_harm": {
-    "rows": 249116,
+    "rows": 249121,
     "columns": 33,
     "sheets": 1,
     "percentage_columns": [
@@ -3126,15 +3141,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "c65e75341f0ac3bfd7d441ecf045f9fc144807228bc796d3fa44867c4f6e7ae2",
-    "rds_sha256": "bf09d5203db0eb6d87906cf630a074f1fdbc039ab56857f3e71608ed3c1c36af",
+    "source_sha256": "d68165dea4593de480d4b12fb1f49b7055f1709cf65c1b6ecb2670ae97a05d71",
+    "rds_sha256": "f2b6b877a570a532e7ca6e95892e9d9dcc30a568dce97fcac6bb92fbffe4d936",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "b3861964287acae4f69d2943f2f3c1df0bdaa34e86e87f75ab03947cc28653b4",
-    "bytes": 27967454,
+    "xlsx_sha256": "50605f03403c345efefc940b81f96c75705fb0e1e8c00809824b7410bbbbb269",
+    "bytes": 27992361,
     "source": "data/mayoral_elections/final/mayor_panel_annual_harm.csv"
   },
   "data/mayoral_elections/final/mayor_panel_harm": {
-    "rows": 48538,
+    "rows": 48695,
     "columns": 37,
     "sheets": 1,
     "percentage_columns": [
@@ -3144,15 +3159,15 @@
       "candidate_gender_prob",
       "candidate_migration_bg_prob"
     ],
-    "source_sha256": "b18ba1aff165ab4fcbc9c88ccddfd382bbc63cdf357bc5f38ff3697e72b96263",
-    "rds_sha256": "499986aa2dc2e3d0bf8dfa027298b8e95eee248d88adeee2d3998fb25b4f3e95",
+    "source_sha256": "e048dec0f07a6507ec2ae5d4c27dbac84d69d1423b9347769559bbd53238dd7b",
+    "rds_sha256": "6068b15e7e36d6da93015be207ff5321d1f7397e88f381b4406df1caeef7847b",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "adf423c2970fb2c72254e0df083a3f6fc4d79c482a2cbf6722a0d8917fd443d9",
-    "bytes": 7402260,
+    "xlsx_sha256": "2ebd81f3f716b67f33769769300d3542ed5b33eadbfe8507385c32ca24b34370",
+    "bytes": 7429053,
     "source": "data/mayoral_elections/final/mayor_panel_harm.csv"
   },
   "data/mayoral_elections/final/mayoral_candidates": {
-    "rows": 119627,
+    "rows": 123165,
     "columns": 49,
     "sheets": 1,
     "percentage_columns": [
@@ -3164,45 +3179,45 @@
       "candidate_migration_bg_prob",
       "candidate_surname_county_share"
     ],
-    "source_sha256": "e2af6ed6d082810b89cc498656f8dc609db234b6ed25b278625deecf3849bd2b",
-    "rds_sha256": "f0eaf567c882f900670e15e53a72215f3a25b179c6dbad9eaf7575035edce116",
+    "source_sha256": "59f1fdb5ad47eabd9a8e9598b37621abe9b19ffce81121729c99744bc7a67984",
+    "rds_sha256": "335c084980a4a223316b9703acd38ed356f473fd4d188a4b01c8616b24292b63",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "8ea69fce294e2d0ffac541ad990dab2ca99318c26b6c1cb0d7498221faaca8fd",
-    "bytes": 17320822,
+    "xlsx_sha256": "d957a5ecc2ea03c1c6213ab3e0caab0ccd52254e9f75523ff022a476ae93f491",
+    "bytes": 17761201,
     "source": "data/mayoral_elections/final/mayoral_candidates.csv"
   },
   "data/mayoral_elections/final/mayoral_harm": {
-    "rows": 55004,
+    "rows": 57965,
     "columns": 29,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "834dd879825ca40c18941ee621dc39d147bc6a69478ffe414f65d1fa33d2209c",
-    "rds_sha256": "ce6897560a794ce39d3772e4efbb154b218e0b8eb11bf43d4369cf687ac5c711",
+    "source_sha256": "966ba427e1c932f496a908678826fe4ee9b83f3586ad5a8a01c458349cdab852",
+    "rds_sha256": "490b542f8ec820234cb43737dc884ca757bfc183f620f15536091005ea7a50c0",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "8cea0f8257c701a1dc84c48f0c00c8916338e998dfeb59a0fedc076b829860a5",
-    "bytes": 7977614,
+    "xlsx_sha256": "f5f737357f04ac311cb231f1ba448ca960565268b5026d416d0a0475bdca1cab",
+    "bytes": 8357164,
     "source": "data/mayoral_elections/final/mayoral_harm.csv"
   },
   "data/mayoral_elections/final/mayoral_unharm": {
-    "rows": 59925,
+    "rows": 62886,
     "columns": 19,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
       "winner_voteshare"
     ],
-    "source_sha256": "2cafe6baf9081293cf3962cb8ca6fac31c46e1fc94bffc3e47ff6ec811d552ca",
-    "rds_sha256": "e2e3782b2a8628cbeae9548a8153953ec0527399c1a1f4c7a3341d76b1479804",
+    "source_sha256": "6a24895fa390b8039600dc19cf8aab9e1bf3a1bce1e6fda94e0d3129b48f03f7",
+    "rds_sha256": "964e839f912bbfdcc6627f91631e945a7ef52da4cb96dfa9599e3c96cd167daa",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "8f60994df95bed6d291ef4d7e79f74b7bbf1fdf3e663774a397309dbfdfd69d8",
-    "bytes": 6297652,
+    "xlsx_sha256": "ff72d846b79915ad8a6bac7342e18e4bc7c91180196d9bcf288bef39a6e5c3f0",
+    "bytes": 6571837,
     "source": "data/mayoral_elections/final/mayoral_unharm.csv"
   },
   "data/municipal_elections/final/municipal_harm": {
-    "rows": 68086,
+    "rows": 70389,
     "columns": 60,
     "sheets": 1,
     "percentage_columns": [
@@ -3222,15 +3237,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "338b06991e7db9df0385e46ea565cf4112223d422f456dd5e1edf7a91bc7af21",
-    "rds_sha256": "a736e8c0fe826f665dd6d4c7c575eaf1857c9f3eca17177847e6125c9f4ebda3",
+    "source_sha256": "59cf0d26b923401594d8bf43197dd855cc93e9f6ffa0f90e503b59873afcdedb",
+    "rds_sha256": "80e63515c577244481d2349b3370ab6361b29e10bc627f88cd7093ac27680276",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "aa6bf2367df74424448717bc3423e3298ae5d8c204ece9b2536d395e5c8b1442",
-    "bytes": 11297166,
+    "xlsx_sha256": "16b5fb4f1897ca6c5b16e3d53792c4376289ef96ffb5869ee67df28ca35552a6",
+    "bytes": 11585882,
     "source": "data/municipal_elections/final/municipal_harm.csv"
   },
   "data/municipal_elections/final/municipal_harm_25": {
-    "rows": 79318,
+    "rows": 81620,
     "columns": 60,
     "sheets": 1,
     "percentage_columns": [
@@ -3250,15 +3265,15 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "9d14cec2181752d61e5d4f6ecd7277e054e0b6914f400043312ce193a0305bc6",
-    "rds_sha256": "77dfa0180182272c775ea92016a6263f5fe1d4bf20775c3e15706e43b4bac67c",
+    "source_sha256": "d66d0047d85adef5ab52398a21dd5cd18cf88aa28607209c364697cd7389ba98",
+    "rds_sha256": "3007ec5a7c5f211c23ecc700fb03b62d3e026aba3f9d1a1a035dfd7cda636643",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "a3dd983c106589f84209a42f138be21c4640711a3744a8da00e330d2065a266b",
-    "bytes": 12972108,
+    "xlsx_sha256": "56a1370a312663c0f08f8008e98c956d19c89e03e6b1c163f5183473ba35fc7c",
+    "bytes": 13251353,
     "source": "data/municipal_elections/final/municipal_harm_25.csv"
   },
   "data/municipal_elections/final/municipal_unharm": {
-    "rows": 93464,
+    "rows": 101949,
     "columns": 54,
     "sheets": 1,
     "percentage_columns": [
@@ -3278,11 +3293,11 @@
       "iii_weg",
       "other"
     ],
-    "source_sha256": "3b31d820aaa6e3925e86173d7c724f93a19982c569bbd5ebd81e7fe9e68b07df",
-    "rds_sha256": "7b0c861ec31c95bf684a3be98c46f0e4dfefa75fc4c214bd7877e17cb9245523",
+    "source_sha256": "2294f3124208b81133fea8aa8239e249d652b9745386dae310f67af902491a63",
+    "rds_sha256": "49b95e29ce120673348e9bb14afa0bcbfb6833b16b2aa64103ff3831986382b2",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "e532a276d12200714bfd80fa2ae46a9bd33bac3050afc294085e9236c33ca689",
-    "bytes": 14648433,
+    "xlsx_sha256": "5732f800f340aca54c87d14dbf21ad3611cbd452a1b8a7e8f0e81c47df4627c2",
+    "bytes": 15965683,
     "source": "data/municipal_elections/final/municipal_unharm.csv"
   },
   "data/state_elections/final/ltw_wkr_unharm": {
