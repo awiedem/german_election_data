@@ -17,7 +17,7 @@
 | NRW councils | Votes and seats sum to totals in all rows. 1979, 1984 and 1989 equal every printed total. 1969: 197 of 205 Amt and Kreis sums agree; the other 8 are contradictions inside the volume. The 1975 volume prints no totals, so only the row checks apply. |
 | NRW crosswalk | Weights sum to 1 for all 1,274 units. All 1,274 codes come from the official lists of 1971 (one, Rheda-Wiedenbrück, after correcting a misprint). Every block of the changes of 1972, 1973 and 1975 adds up to its printed population total. All 984 municipalities of 31 December 1974 and all 393 of 1975 are reached; the 1979 codes equal the 396 units of 1979. |
 | NRW direct elections | Totals by party equal the published ones |
-| Saarland | 70 elections, as the source states; votes and voters add up in all rows of the table with counts |
+| Saarland (tables removed on 25 December, see HANDOVER.md) | 70 elections, as the source states; votes and voters add up in all rows of the table with counts |
 
 The BW and SH volumes of 1974–1984 were read by Claude Haiku 5.5 and Sonnet 5.5; the SH volumes of 1986 and 1990 and the BW Kreistag pages of 1984 by Apple's text recognition on this Mac (`code/24`–`31`), with hand-read cells in `evidence/sh_1986_1990_corrections.csv` and `evidence/bw_kreistag_1984_corrections.csv`; the NRW council volumes by Apple's text recognition. Corrected values are in `evidence/`. Two errors in the same Kreis and column that cancel out would not be found. The nine BW Stadtkreise passed only the row checks.
 
