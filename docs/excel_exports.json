@@ -1895,11 +1895,11 @@
     "columns": 11,
     "sheets": 1,
     "percentage_columns": [],
-    "source_sha256": "758e025f0604af1c461bced8d6231a51110b26058fde6754941e80e47d53db02",
-    "rds_sha256": "07800bc09df49cdb9c2c626f14194f8daf8f41002e760e131f1684151ccdb8b8",
+    "source_sha256": "3fec8534241aff09ca2530b3bd4cd735ca3e2e4b0faadbf05ab666c0e9c41b94",
+    "rds_sha256": "9c9a7a1c8fb1505449dd3f42c0792a3aa35489dd2fe2afc19319267477233ab7",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "4c4bc01d59944c4eecf07578001ba4e0493cab24635d65c76771e1c48591d8e8",
-    "bytes": 18829756,
+    "xlsx_sha256": "47f7125ed1a51d977b7200236fe8969a63e6e9d27a172e8d1030e05c21bad638",
+    "bytes": 18664195,
     "source": "data/crosswalks/final/ags_crosswalks.csv"
   },
   "data/crosswalks/final/crosswalk_ags_2021_2022_to_2023": {
@@ -2404,7 +2404,7 @@
   },
   "data/federal_elections/municipality_level/final/federal_muni_harm_21": {
     "rows": 133003,
-    "columns": 153,
+    "columns": 152,
     "sheets": 1,
     "percentage_columns": [
       "turnout",
@@ -2524,11 +2524,11 @@
       "far_left_w_linke",
       "perc_total_votes_incogruence"
     ],
-    "source_sha256": "6f092df3d244ada88679a4cf2fd56306aa90a4b2a50c793643e3626b68a29165",
-    "rds_sha256": "ed8b1af6fecc0f396b983679424751e4c8e27e370d83e7be38dc3dba48152191",
+    "source_sha256": "50e23ce7dd72aad89ef23eba3b871256a279e4ae322a070a37b262cff6586750",
+    "rds_sha256": "56b331405925cb2008d8a7ee06d91cef2a1f192f1a644be8a397cc67196ec1e7",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "5efb60bd79374c42f32def290ffc52f1e4a467d3ac51dbd9fc84c6024f485a42",
-    "bytes": 52410570,
+    "xlsx_sha256": "1810f6a226c2b7cd1495f8fd769db5dac284889291274508edfb045a72983479",
+    "bytes": 52414706,
     "source": "data/federal_elections/municipality_level/final/federal_muni_harm_21.csv"
   },
   "data/federal_elections/municipality_level/final/federal_muni_harm_25": {
@@ -3695,7 +3695,7 @@
     "source": "data/state_elections/final/ltw_wkr_unharm_long.csv"
   },
   "data/state_elections/final/state_harm": {
-    "rows": 69670,
+    "rows": 69616,
     "columns": 445,
     "sheets": 1,
     "percentage_columns": [
@@ -4132,11 +4132,11 @@
       "cdu_csu",
       "total_vote_share"
     ],
-    "source_sha256": "ad277bc7dcd1e72dfc30624874143ab66ce0b7e9f00a8cd003ba19ce682a3f59",
-    "rds_sha256": "73797bd65c320133b220e6486b92126c7fea95375b37b90ddea127415e143d6d",
+    "source_sha256": "73d699d90060f469e57edfb1c9b6729fa93f6e86c3823c6bb0a0c70abbc349d4",
+    "rds_sha256": "955d614651c1a97cf9ec24c7bffe6da5bced40ba755fb410da647ecb94ef8768",
     "exporter_sha256": "4d5c91569a3b59603d1e61d35a722dede862feb577dc75109eccfefdc526bfb2",
-    "xlsx_sha256": "9438d3fc180e2743aed97946fc131c148da89c75e285df641e1b5fdc37d81553",
-    "bytes": 16191681,
+    "xlsx_sha256": "8afa34e0178062b800f8ba206c67848055776651f5bea81abb24e8d547482b24",
+    "bytes": 16189941,
     "source": "data/state_elections/final/state_harm.csv"
   },
   "data/state_elections/final/state_harm_21": {

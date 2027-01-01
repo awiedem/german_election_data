@@ -74,13 +74,15 @@ affected.
 Shares are proportions, but the denominator is part of the dataset
 contract:
 
-| File family                                 | Share-to-count calculation | Vote unit                                                                                      |
-|:--------------------------------------------|:---------------------------|:-----------------------------------------------------------------------------------------------|
-| Federal county and municipality share files | `share * number_voters`    | Selected second-vote party count; denominator includes voters casting invalid votes            |
-| Federal constituency share files            | `share * valid_votes`      | Votes for the selected `stimme`                                                                |
-| State municipality share files              | `share * valid_votes`      | Party/list votes; Bayern uses Gesamtstimmen, Hamburg/Bremen multi-vote totals where applicable |
-| State constituency share files              | `share * valid_votes`      | Votes for the selected `stimme`                                                                |
-| European municipality share files           | `share * valid_votes`      | Party votes (one vote per voter)                                                               |
+| File family                                               | Share-to-count calculation | Vote unit                                                                                      |
+|:----------------------------------------------------------|:---------------------------|:-----------------------------------------------------------------------------------------------|
+| Federal county and municipality share files, unharmonized | `share * number_voters`    | Selected second-vote party count; denominator includes voters casting invalid votes            |
+| Federal county and municipality share files, harmonized   | `share * valid_votes`      | Second-vote party count; denominator is the sum of party votes, about equal to `valid_votes`   |
+| Federal first-vote municipality files                     | `share * valid_votes`      | First-vote (Erststimme) count                                                                  |
+| Federal constituency share files                          | `share * valid_votes`      | Votes for the selected `stimme`                                                                |
+| State municipality share files                            | `share * valid_votes`      | Party/list votes; Bayern uses Gesamtstimmen, Hamburg/Bremen multi-vote totals where applicable |
+| State constituency share files                            | `share * valid_votes`      | Votes for the selected `stimme`                                                                |
+| European municipality share files                         | `share * valid_votes`      | Party votes (one vote per voter)                                                               |
 
 **Imputed denominators and rounding.** State harmonization fills missing
 `valid_votes` with positive voter counts, then positive eligible counts,
@@ -91,13 +93,16 @@ not observed party votes. Harmonized counts are rounded to integers, so
 the share round-trip can also introduce small differences. Completeness
 metadata counts nonmissing stored values, including these proxies.
 
-For known positive denominators, a federal county/municipality share can
-be converted to a valid-vote share by
-`share * number_voters / valid_votes`. This changes the denominator
-only; it does not align result versions. Do not add turnout, count
-columns, flags, covariates or overlapping derived shares to individual
-party shares. A sum of federal county/municipality party shares need not
-be 1 because the denominator includes invalid votes.
+For known positive denominators, a share in an unharmonized federal
+county or municipality file (second votes) can be converted to a
+valid-vote share by `share * number_voters / valid_votes`. This changes
+the denominator only; it does not align result versions. Do not apply it
+to the harmonized files, whose shares are already based on valid votes;
+multiplying those by `number_voters` overstates party votes by about 1%.
+Do not add turnout, count columns, flags, covariates or overlapping
+derived shares to individual party shares. In the unharmonized federal
+county and municipality files, party shares need not sum to 1 because
+the denominator includes invalid votes.
 
 **Federal 2021 has two result versions.** In `federal_cty_unharm`,
 `sum(spd * number_voters)` gives 11,955,434: the [original certified
@@ -123,8 +128,8 @@ ParlGov and PolPaL party IDs (see “Party crosswalk”).
 
 Values are **vote shares as proportions (0–1)**, not percentages. The
 denominator differs by pipeline and is stated in each dataset section —
-most use `valid_votes`, the federal municipality- and county-level files
-use `number_voters`.
+most use `valid_votes`; the unharmonized federal municipality- and
+county-level files (second votes) use `number_voters`.
 
 Recurring aggregate columns:
 
@@ -246,10 +251,11 @@ or `TRUE`/`FALSE`.
 
 Bundestag results. Municipality level 1980–2025, county level 1953–2025,
 constituency level 1949–2025; first votes per municipality 1980–2025
-(without 1987). Vote shares in the municipality- and county-level files
-are proportions of **`number_voters`**, following the original GERDA
-convention; the Wahlkreis files and the first-vote municipality files
-use `valid_votes`.
+(without 1987). Vote shares in the unharmonized municipality- and
+county-level files are proportions of **`number_voters`**, following the
+original GERDA convention. The harmonized files divide by the sum of
+party votes, which is about equal to `valid_votes`; the Wahlkreis files
+and the first-vote municipality files use `valid_votes`.
 
 ## Municipality level
 
@@ -262,7 +268,7 @@ mail-in votes, below) in
 
 `federal_muni_raw` (160,313 x 145) is the ingested source data before
 standardization. `federal_muni_unharm` (152,018 x 144) is standardized
-on each year’s own boundaries. `federal_muni_harm_21` (133,003 x 153)
+on each year’s own boundaries. `federal_muni_harm_21` (133,003 x 152)
 and `federal_muni_harm_25` (132,631 x 151) are harmonized to 2021 and
 2025 boundaries and start in 1980; until 1987 they cover West Germany only.
 
@@ -2211,7 +2217,7 @@ dataset and publishable in their own right.
 
 | Variable                                         | Type      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 |:-------------------------------------------------|:----------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ags` / `county_code`                            | character | Source municipality or county code, as of `year`. In `ags_crosswalks` this column is stored as numeric; cast it with `as.character()` (and restore leading zeros) before joining.                                                                                                                                                                                                                                                                                                                                                                                |
+| `ags` / `county_code`                            | character | Source municipality or county code, as of `year`. Eight digits with leading zeros for municipalities.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ags_name` / `county_name`                       | character | Source name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `year`                                           | integer   | Year whose boundaries the source code refers to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ags_21` / `ags_25` / `county_code_21`           | character | Target code under the harmonized boundary definition.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

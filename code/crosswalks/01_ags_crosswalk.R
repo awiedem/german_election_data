@@ -85,8 +85,11 @@ cw_list <- excel_sheets(excel_file) %>%
 cw_combined <- bind_rows(cw_combined, cw_list) |>
   relocate(year, .after = ags_name) |>
   arrange(ags, year) |>
-  # ags_21 must be character to preserve leading zeros in harmonized output
-  mutate(ags_21 = sprintf("%08.0f", as.numeric(ags_21)))
+  # both codes must be character to preserve leading zeros
+  mutate(
+    ags = sprintf("%08.0f", as.numeric(ags)),
+    ags_21 = sprintf("%08.0f", as.numeric(ags_21))
+  )
 
 glimpse(cw_combined)
 
@@ -303,9 +306,7 @@ harmonization_counts <- cw_combined %>%
   group_by(year) %>%
   summarise(
     n_ags = n(),
-    # ags is numeric in this file and ags_21 an 8-character string, so pad before
-    # comparing: otherwise every code below 10000000 counts as harmonized.
-    n_ags_harmonized = sum(pop_cw < 1 | sprintf("%08.0f", as.numeric(ags)) != ags_21),
+    n_ags_harmonized = sum(pop_cw < 1 | ags != ags_21),
     # calculate total population & area for ags with pop_cw < 1
     total_population_harmonized = sum(population[pop_cw < 1], na.rm = TRUE),
     total_area_harmonized = sum(area[pop_cw < 1], na.rm = TRUE),

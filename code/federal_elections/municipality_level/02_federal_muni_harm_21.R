@@ -1125,6 +1125,10 @@ cat("[OK] flag_unsuccessful_naive_merge is 0/1 in every row and matches its sour
 df_harm <- df_harm |>
   mutate(flag_covars_carried_forward = as.integer(election_year > 2024))
 
+# `ags` already is the 2021 code. The bound 2021 rows bring an all-NA `ags_21` along.
+if ("ags_21" %in% names(df_harm)) stopifnot(all(is.na(df_harm$ags_21)))
+df_harm <- df_harm |> dplyr::select(-dplyr::any_of("ags_21"))
+
 ## Save this now:
 
 # Write .csv file
