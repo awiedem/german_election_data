@@ -1,0 +1,11 @@
+\title{$title$$if(subtitle)$\\[0.5em]{\large $subtitle$}$endif$}
+\author{%
+$for(by-author)$
+\parbox[t]{0.43\textwidth}{\centering
+$it.name.literal$\\
+{\small $for(it.affiliations)$$it.name$$sep$; $endfor$}}%
+$sep$
+\and
+$endfor$
+}
+\date{$date$}

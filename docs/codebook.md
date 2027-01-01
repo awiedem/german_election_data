@@ -10,7 +10,7 @@ German Election Database — variable reference for all published datasets
 
 **Andreas Wiedemann** — Princeton University
 
-2026-12-17
+2027-01-01
 
 # About this codebook
 
@@ -497,11 +497,12 @@ column, which fills `cdu` outside Bayern and `csu` in Bayern.
 
 **Shares of valid votes.** Party shares, `cdu_csu`, `far_right`,
 `far_left` and `far_left_w_linke` are proportions of `valid_votes`, as
-in the constituency file; the second-vote municipality files divide by
-`number_voters`. `number_voters` is `valid_votes` + `invalid_votes`. The
-columns are those of the shared blocks (identifiers, counts, turnout,
-party columns) plus `wkr_nr` and the flags below; the mail-in
-bookkeeping columns of the second-vote files are not included.
+in the constituency file. The unharmonized second-vote files divide by
+`number_voters`, the harmonized ones by the sum of party votes.
+`number_voters` is `valid_votes` + `invalid_votes`. The columns are
+those of the shared blocks (identifiers, counts, turnout, party columns)
+plus `wkr_nr` and the flags below; the mail-in bookkeeping columns of
+the second-vote files are not included.
 
 **Joint mail-in districts.** Their votes are allocated as in the
 second-vote files: to the member municipalities in proportion to their
@@ -639,8 +640,9 @@ municipalities by polling-card holders, party by party. State totals match
 (598 x 56), `wkr_2021_to_2025_crosswalk` (299 x 11) in
 `data/federal_elections/wahlkreis_level/final/`.
 
-Unlike the other federal files, vote shares here are proportions of
-`valid_votes`, and results are split by ballot.
+Vote shares are proportions of `valid_votes`; the unharmonized
+second-vote files for municipalities and counties divide by
+`number_voters`. Results are split by ballot.
 
 **Coverage.** All 21 elections, 1949–2025, each on its own
 constituencies: 242 in 1949 and 1953, 247 in 1957 and 1961, 248 in
