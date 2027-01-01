@@ -1,7 +1,7 @@
 ### federal_muni_harm_21 audit
 #
 # Health check for data/federal_elections/municipality_level/final/federal_muni_harm_21.rds
-# (Bundestagswahlen 1990-2025 on 2021 municipal boundaries). Run after
+# (Bundestagswahlen 1980-2025 on 2021 municipal boundaries). Run after
 # code/federal_elections/municipality_level/02_federal_muni_harm_21.R completes.
 #
 # History, and why this file is now an audit rather than a notebook:
@@ -33,6 +33,7 @@ suppressMessages({
 })
 
 setwd(here::here())
+source("code/shared/federal_pre1990.R")
 
 failed <- 0
 warned <- 0
@@ -47,7 +48,7 @@ unharm <- read_rds("data/federal_elections/municipality_level/final/federal_muni
 
 parties <- df %>% dplyr::select(cdu:zentrum) %>% colnames()
 STATES  <- sprintf("%02d", 1:16)
-YEARS   <- c(1990, 1994, 1998, 2002, 2005, 2009, 2013, 2017, 2021, 2025)
+YEARS   <- c(gerda_pre1990_years, 1990, 1994, 1998, 2002, 2005, 2009, 2013, 2017, 2021, 2025)
 
 cat("=====================================================================\n")
 cat("federal_muni_harm_21 audit\n")
@@ -104,14 +105,21 @@ cat("\n2. State coverage across election years\n")
 
 cov <- df %>% mutate(st = substr(ags, 1, 2)) %>% count(st, election_year)
 
-missing_st <- expand.grid(st = STATES, election_year = YEARS, stringsAsFactors = FALSE) %>%
-  anti_join(cov, by = c("st", "election_year"))
+# Before 1990 only the ten West German states (01-10) voted; Berlin (West) did not
+# elect its members of the Bundestag directly.
+expected_st <- expand.grid(st = STATES, election_year = YEARS, stringsAsFactors = FALSE) %>%
+  filter(election_year >= 1990 | st <= "10")
+missing_st <- anti_join(expected_st, cov, by = c("st", "election_year"))
+extra_st   <- anti_join(cov, expected_st, by = c("st", "election_year"))
 check(nrow(missing_st) == 0,
-      sprintf("all 16 states populated in all %d election years", length(YEARS)),
+      "all 16 states populated in every election from 1990 on, and states 01-10 in 1980-1987",
       sprintf("%d state-year cell(s) hold zero municipalities, e.g. %s",
               nrow(missing_st),
               paste(utils::head(paste0(missing_st$st, "/", missing_st$election_year), 8),
                     collapse = ", ")))
+check(nrow(extra_st) == 0, "no East German or Berlin rows before 1990",
+      sprintf("unexpected state-year(s): %s",
+              paste(paste0(extra_st$st, "/", extra_st$election_year), collapse = ", ")))
 
 # On fixed 2021 boundaries a state's municipality count may only move by the
 # handful of pre-2021 units the crosswalk cannot collapse. Worst observed
@@ -201,7 +209,22 @@ check(unflagged == 0,
 # valid + invalid must reconstruct number_voters. Crosswalk-weighted allocation
 # rounds, so the smallest municipalities drift by a vote or two; anything larger
 # is a real allocation error. Worst observed 2026-07: 8 votes.
+# Two Saarland rows of 1980 do not add up in the official file itself
+# (BTW80_Zweitstimmen_Gemeinden.txt, columns B, ungültige, gültige). They are
+# held to exactly the source's gap and left out of the general bound.
+source_gap <- tibble(ags = c("10043116", "10046117"), election_year = 1980, gap = c(70, 10))
+gap_rows <- source_gap %>%
+  left_join(df %>% dplyr::select(ags, election_year, number_voters, valid_votes, invalid_votes),
+            by = c("ags", "election_year")) %>%
+  mutate(found = number_voters - valid_votes - invalid_votes)
+check(isTRUE(all(gap_rows$found == gap_rows$gap)),
+      "the two 1980 rows that do not add up in the source keep exactly the source's gap (70 and 10 votes)",
+      sprintf("1980 source gaps changed: %s",
+              paste(sprintf("%s expected %d, found %s", gap_rows$ags, as.integer(gap_rows$gap),
+                            gap_rows$found), collapse = ", ")))
+
 resid <- abs(df$number_voters - (df$valid_votes + df$invalid_votes))
+resid[paste(df$ags, df$election_year) %in% paste(source_gap$ags, source_gap$election_year)] <- NA
 check(max(resid, na.rm = TRUE) <= 50,
       sprintf("valid + invalid reconstructs number_voters (max residual %d votes; %d rows off by > 1)",
               as.integer(max(resid, na.rm = TRUE)), sum(resid > 1, na.rm = TRUE)),
@@ -222,7 +245,9 @@ check(max(resid, na.rm = TRUE) <= 50,
 
 cat("\n5. Harmonisation against federal_muni_unharm\n")
 
-u <- unharm %>% filter(election_year %in% YEARS)
+# The harmonizer removes two Kreis rows of 1980 and 1983 that belong to no Gemeinde
+# (type "drop" in pre1990_code_changes.csv), so they are removed here too.
+u <- unharm %>% gerda_pre1990_drop() %>% filter(election_year %in% YEARS)
 
 recon <- function(hh, uu, value) {
   full_join(
@@ -305,7 +330,7 @@ coverage_from <- function(col, first_year, min_cov = 0.97) {
                       collapse = ", ")))
 }
 
-for (pw in list(list(col = "afd", from = 2013), list(col = "bsw", from = 2025))) {
+for (pw in list(list(col = "linke_pds", from = 1990), list(col = "afd", from = 2013), list(col = "bsw", from = 2025))) {
   early <- df %>% filter(election_year < pw$from, !is.na(.data[[pw$col]]))
   check(nrow(early) == 0,
         sprintf("%s is NA in every election before %d", pw$col, pw$from),
@@ -315,7 +340,7 @@ for (pw in list(list(col = "afd", from = 2013), list(col = "bsw", from = 2025)))
   coverage_from(pw$col, pw$from)
 }
 
-for (p in c("cdu_csu", "spd", "fdp", "gruene", "linke_pds")) coverage_from(p, min(YEARS))
+for (p in c("cdu_csu", "spd", "fdp", "gruene")) coverage_from(p, min(YEARS))
 
 
 # 8. Year-on-year plausibility --------------------------------------------
@@ -406,15 +431,15 @@ if (length(extra) == 0) {
 
 
 # 10. Dead columns --------------------------------------------------------
-# All-NA party columns are correct: those parties only ever stood before 1990,
-# and harm_21 begins in 1990. All-NA columns outside the party block are residue.
+# An all-NA party column would be a party that stood in none of the elections
+# since 1980; none is known. All-NA columns outside the party block are residue.
 
 cat("\n10. Dead columns\n")
 
 all_na     <- names(df)[vapply(df, function(x) all(is.na(x)), logical(1))]
 dead_party <- intersect(all_na, parties)
 dead_other <- setdiff(all_na, parties)
-cat(sprintf("   %d all-NA party columns (parties that only stood pre-1990, expected): %s\n",
+cat(sprintf("   %d all-NA party columns (parties that stood in no election in the file): %s\n",
             length(dead_party), paste(dead_party, collapse = ", ")))
 if (length(dead_other) == 0) {
   pass("no all-NA columns outside the party block")

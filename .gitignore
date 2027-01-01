@@ -34,7 +34,11 @@ docs/m_error_general.tex
 
 # Claude Code
 CLAUDE.md
-.claude/
+# Local settings stay ignored; the shared verify skill is tracked.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
 
 # Python virtual environment (review/)
 review/.venv/
